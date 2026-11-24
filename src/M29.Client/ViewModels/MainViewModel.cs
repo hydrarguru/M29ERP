@@ -23,6 +23,7 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAdmin))]
+    [NotifyCanExecuteChangedFor(nameof(ShowAdminCommand))]
     public partial UserDto? CurrentUser { get; set; }
 
     public bool IsAdmin => CurrentUser?.Role == Roles.Admin;
@@ -41,6 +42,9 @@ public partial class MainViewModel : ViewModelBase
             (job, customerId) => CurrentPage = new JobEditViewModel(_api, job, customerId, _ => CurrentPage = list!));
         CurrentPage = list;
     }
+
+    [RelayCommand(CanExecute = nameof(IsAdmin))]
+    private void ShowAdmin() => CurrentPage = new AdminViewModel(_api);
 
     [RelayCommand]
     private void Logout()

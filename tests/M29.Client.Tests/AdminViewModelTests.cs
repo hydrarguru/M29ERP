@@ -1,0 +1,157 @@
+using System.Net;
+using M29.Client.Api;
+using M29.Client.ViewModels;
+using M29.Contracts;
+
+namespace M29.Client.Tests;
+
+public class AdminViewModelTests
+{
+    private static FakeApiClient Api()
+    {
+        var api = new FakeApiClient
+        {
+            Login = r => Task.FromResult(new LoginResponse("t", new UserDto(1, r.Email, "X", r.Email.StartsWith("admin") ? Roles.Admin : Roles.Employee, true))),
+        };
+        api.Columns.AddRange([new ColumnDto(10, "A", 0), new ColumnDto(20, "B", 1), new ColumnDto(30, "C", 2)]);
+        api.Categories.Add(new CategoryDto(3, "Montage"));
+        api.Users.Add(new UserDto(5, "anna@m29.se", "Anna", Roles.Employee, true));
+        return api;
+    }
+
+    private static async Task<MainViewModel> LoggedInAs(FakeApiClient api, string email)
+    {
+        var main = new MainViewModel(api);
+        var login = (LoginViewModel)main.CurrentPage;
+        login.Email = email;
+        login.Password = "pw";
+        await login.LoginCommand.ExecuteAsync(null);
+        return main;
+    }
+
+    [Fact]
+    public async Task Admin_menu_hidden_for_employee()
+    {
+        var employee = await LoggedInAs(Api(), "anna@m29.se");
+        var admin = await LoggedInAs(Api(), "admin@m29.se");
+
+        Assert.False(employee.ShowAdminCommand.CanExecute(null));
+        Assert.True(admin.ShowAdminCommand.CanExecute(null));
+        admin.ShowAdminCommand.Execute(null);
+        Assert.IsType<AdminViewModel>(admin.CurrentPage);
+    }
+
+    [Fact]
+    public async Task Move_column_up_sends_new_order()
+    {
+        var api = Api();
+        var vm = new ColumnAdminViewModel(api);
+        await vm.LoadAsync();
+
+        await vm.MoveUpCommand.ExecuteAsync(vm.Columns[2]);
+
+        Assert.Equal([10, 30, 20], Assert.Single(api.Calls.OfType<ReorderRequest>()).Ids);
+        Assert.False(vm.MoveUpCommand.CanExecute(vm.Columns[0]));
+        Assert.False(vm.MoveDownCommand.CanExecute(vm.Columns[^1]));
+    }
+
+    [Fact]
+    public async Task Delete_column_in_use_shows_message()
+    {
+        var api = Api();
+        var vm = new ColumnAdminViewModel(api);
+        await vm.LoadAsync();
+        api.NextError = new ApiException(HttpStatusCode.Conflict);
+
+        await vm.DeleteCommand.ExecuteAsync(vm.Columns[0]);
+
+        Assert.Equal("Kolumnen har uppdrag och kan inte tas bort.", vm.Message);
+    }
+
+    [Fact]
+    public async Task Add_and_rename_column()
+    {
+        var api = Api();
+        var vm = new ColumnAdminViewModel(api);
+        await vm.LoadAsync();
+
+        vm.NewName = " Arkiv ";
+        await vm.AddCommand.ExecuteAsync(null);
+        vm.Selected = vm.Columns[0];
+        vm.EditName = "Inkommet";
+        await vm.RenameCommand.ExecuteAsync(null);
+
+        Assert.Contains(("save-column", (int?)null, new SaveNameRequest("Arkiv")), api.Calls.OfType<(string, int?, SaveNameRequest)>());
+        Assert.Contains(("save-column", (int?)10, new SaveNameRequest("Inkommet")), api.Calls.OfType<(string, int?, SaveNameRequest)>());
+    }
+
+    [Fact]
+    public async Task Delete_category_in_use_shows_message()
+    {
+        var api = Api();
+        var vm = new CategoryAdminViewModel(api);
+        await vm.LoadAsync();
+        api.NextError = new ApiException(HttpStatusCode.Conflict);
+
+        await vm.DeleteCommand.ExecuteAsync(vm.Categories[0]);
+
+        Assert.Equal("Kategorin används och kan inte tas bort.", vm.Message);
+    }
+
+    [Fact]
+    public async Task Deactivate_user_sends_active_false()
+    {
+        var api = Api();
+        var vm = new UserAdminViewModel(api);
+        await vm.LoadAsync();
+
+        await vm.ToggleActiveCommand.ExecuteAsync(vm.Users[0]);
+
+        var (id, request) = Assert.Single(api.Calls.OfType<(int, UpdateUserRequest)>());
+        Assert.Equal((5, new UpdateUserRequest("Anna", Roles.Employee, false, null)), (id, request));
+    }
+
+    [Fact]
+    public async Task Create_user_sends_role_and_clears_form()
+    {
+        var api = Api();
+        var vm = new UserAdminViewModel(api);
+        await vm.LoadAsync();
+        vm.NewEmail = "ny@m29.se";
+        vm.NewName = "Ny Person";
+        vm.NewPassword = "password-1";
+        vm.NewIsAdmin = true;
+
+        await vm.CreateCommand.ExecuteAsync(null);
+
+        Assert.Equal(new CreateUserRequest("ny@m29.se", "Ny Person", "password-1", Roles.Admin), Assert.Single(api.Calls.OfType<CreateUserRequest>()));
+        Assert.Equal("", vm.NewPassword);
+    }
+
+    [Fact]
+    public async Task Duplicate_email_shows_message()
+    {
+        var api = Api();
+        var vm = new UserAdminViewModel(api) { NewEmail = "anna@m29.se", NewName = "Anna", NewPassword = "password-1" };
+        api.NextError = new ApiException(HttpStatusCode.Conflict);
+
+        await vm.CreateCommand.ExecuteAsync(null);
+
+        Assert.Equal("E-postadressen används redan.", vm.Message);
+    }
+
+    [Fact]
+    public async Task Reset_password_sends_new_password()
+    {
+        var api = Api();
+        var vm = new UserAdminViewModel(api);
+        await vm.LoadAsync();
+        vm.Selected = vm.Users[0];
+        vm.ResetPassword = "new-password-1";
+
+        await vm.ResetPasswordCommand.ExecuteAsync(null);
+
+        var (_, request) = Assert.Single(api.Calls.OfType<(int, UpdateUserRequest)>());
+        Assert.Equal("new-password-1", request.NewPassword);
+    }
+}
