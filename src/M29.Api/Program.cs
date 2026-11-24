@@ -2,6 +2,7 @@ using M29.Api.Auth;
 using M29.Api.Categories;
 using M29.Api.Columns;
 using M29.Api.Customers;
+using M29.Api.Jobs;
 using M29.Api.Db;
 using M29.Api.Users;
 
@@ -28,6 +29,7 @@ api.MapUserEndpoints();
 api.MapCustomerEndpoints();
 api.MapCategoryEndpoints();
 api.MapColumnEndpoints();
+api.MapJobEndpoints();
 
 app.Run();
 
