@@ -1,10 +1,13 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Dapper;
+using M29.Contracts;
 using M29.Api.Db;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Time.Testing;
 using MySqlConnector;
 using Testcontainers.MariaDb;
 
@@ -21,7 +24,7 @@ public sealed class ApiFixture : IAsyncLifetime
     private readonly MariaDbContainer _db = new MariaDbBuilder("mariadb:11.4").Build();
     private WebApplicationFactory<Program> _factory = null!;
 
-    public FakeTimeProvider Time { get; } = new(DefaultNow);
+    public TestClock Time { get; } = new() { Now = DefaultNow };
 
     public string ConnectionString => _db.GetConnectionString();
 
@@ -34,7 +37,7 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("Jwt:Key", "test-signing-key-that-is-long-enough-for-hs256");
             builder.UseSetting("Admin:Email", AdminEmail);
             builder.UseSetting("Admin:Password", AdminPassword);
-            builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time)));
+            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time)));
         });
         _ = _factory.Server;
     }
@@ -45,11 +48,40 @@ public sealed class ApiFixture : IAsyncLifetime
         await _db.DisposeAsync();
     }
 
+    public const string EmployeeEmail = "employee@m29.test";
+    public const string EmployeePassword = "employee-password-1";
+
     public HttpClient CreateClient() => _factory.CreateClient();
+
+    public Task<HttpClient> LoginAsAdminAsync() => LoginAsync(AdminEmail, AdminPassword);
+
+    public async Task<HttpClient> LoginAsEmployeeAsync()
+    {
+        var admin = await LoginAsAdminAsync();
+        var users = await admin.GetFromJsonAsync<List<UserDto>>("/api/users");
+        if (users!.All(u => u.Email != EmployeeEmail))
+        {
+            var created = await admin.PostAsJsonAsync("/api/users",
+                new CreateUserRequest(EmployeeEmail, "Anna Anställd", EmployeePassword, Roles.Employee));
+            created.EnsureSuccessStatusCode();
+        }
+
+        return await LoginAsync(EmployeeEmail, EmployeePassword);
+    }
+
+    public async Task<HttpClient> LoginAsync(string email, string password)
+    {
+        var client = CreateClient();
+        var response = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, password));
+        response.EnsureSuccessStatusCode();
+        var login = await response.Content.ReadFromJsonAsync<LoginResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.Token);
+        return client;
+    }
 
     public async Task ResetAsync()
     {
-        Time.SetUtcNow(DefaultNow);
+        Time.Now = DefaultNow;
         await using var connection = new MySqlConnection(ConnectionString);
         await connection.ExecuteAsync(
             "DELETE FROM jobs; DELETE FROM customers; DELETE FROM categories; DELETE FROM board_columns;");
@@ -76,4 +108,13 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
     public ValueTask InitializeAsync() => new(Fixture.ResetAsync());
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+
+public sealed class TestClock : TimeProvider
+{
+    public DateTimeOffset Now { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => Now;
+
+    public void Advance(TimeSpan by) => Now += by;
 }
