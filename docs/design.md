@@ -1,0 +1,67 @@
+# M29 ERP – design
+
+## Kontext
+M29 Kreateam behöver ett internt verktyg för produktions- och projektledning: kunder, numrerade uppdrag på en Kanban-tavla, offerter med inköpspris och påslag, tidrapport mot offererade timmar, filer, mejlkopior, lägesrapporter och avvikelser. Krav: C# och Avalonia, flera användare, Windows, macOS och webb.
+
+## Beslut (tagna med användaren)
+- **Server:** ASP.NET Core-API (.NET 10 LTS) på egen Linux-VPS i Docker bakom Caddy (HTTPS). MariaDB finns redan. Klienter når aldrig databasen direkt.
+- **Databasåtkomst:** Dapper + MySqlConnector med handskriven SQL. Schemat versioneras som numrerade SQL-skript som API:t kör vid start. EF Core valdes bort eftersom Pomelo (MariaDB-providern) bara finns för EF Core 9.
+- **Klient:** en Avalonia-app (MVVM) med tre mål: Desktop (Windows, macOS) och Browser (WASM via `Avalonia.Browser` 12.x, serveras statiskt av Caddy på samma domän, så ingen CORS behövs).
+- **Inloggning:** egna konton med hashade lösenord och JWT. Roller: **Admin** (ser inköpspris och påslag, hanterar användare, kolumner och kategorier) och **Anställd** (ser inte marginaler).
+- **Numrering:** kund får löpnummer från 1001. Uppdrag = `kundnr-ÅÅMM-löp`, t.ex. `1042-2611-01`. Löpnumret räknas per kund och månad. ÅÅMM tas från datumet uppdraget skapas.
+- **Kanban:** standardkolumnerna Förfrågan, Offert skickad, Godkänd, Produktion, Levererad, Fakturerad. Admin kan byta namn på, sortera, lägga till och ta bort kolumner.
+- **Offert:** valfritt antal redigerbara rader. Materialrad: inköpspris × antal × (1 + påslag %). Arbetsrad: timmar × timpris. Moms 25 % på totalen. Offerten tas fram som PDF med logga via QuestPDF (Community-licens). Skicka mejl från appen läggs i TODO.
+- **Tidrapport:** person, datum, timmar, uppdrag, aktivitet och kommentar. Jämförs mot offertens arbetstimmar plus godkända ÄTA-timmar.
+- **Avvikelser:** tre typer. ÄTA/tillägg och Fel/reklamation registreras manuellt. Överskriden tid/budget beräknas automatiskt.
+- **Lägesrapport:** en intern logg med daterade poster (författare, text, bilder). En extern PDF görs av utvalda poster.
+- **Leverantörsofferter v1:** bara som bifogad fil på uppdraget. Belopp och koppling till offertrad läggs i TODO.
+- **Mejl v1:** manuell import av .eml/.msg som sparas på uppdraget (rubrik, avsändare, datum och originalfil). Automatisk Gmail/M365/IMAP läggs i TODO.
+- **Fillagring:** kunden kör Nextcloud hos Inleed. `IFileStore` får två implementationer: lokal disk (utveckling och tester) och Nextcloud via WebDAV (`/remote.php/dav/files/{user}/...`) med ett eget tjänstekonto och app-lösenord. SSH/SFTP används inte för filerna, eftersom filer som skrivs direkt i Nextclouds datamapp inte syns förrän `occ files:scan` körts. Inloggningsuppgifterna ligger som miljövariabler på VPS:en, aldrig i repot.
+- **Synliga mappar i Nextcloud:** personalen ska kunna bläddra bland filerna direkt i Nextcloud. Struktur: `M29 ERP/<kundnr> <kundnamn>/<uppdragsnr> <titel>/` med undermapparna `Bilder`, `Mejl`, `Leverantörsofferter`, `Offerter` och `Rapporter`. Nextcloud är källan till sanning för filer: appen listar mappens innehåll live via WebDAV (PROPFIND) i stället för att spara fillistor i databasen. Mappar hittas på kund- och uppdragsnumret i början av namnet, så de fungerar även om någon byter namn på dem i Nextcloud. Mappen skapas när uppdraget skapas. Leverantörsofferter ligger i samma mappträd och är synliga för alla med åtkomst i Nextcloud (accepterat av användaren). Rollen Anställd döljer alltså bara inköpspris och påslag i appens offertvy, inte i filerna.
+- **Språk:** UI på svenska, kod på engelska.
+
+## Mina val (kan rättas)
+- **Kategorier:** en lista som admin redigerar, en kategori per uppdrag.
+- **Kund:** namn, orgnr, kontaktperson, e-post, telefon och adress.
+- **Offerter:** flera per uppdrag (versioner) med status Utkast, Skickad, Godkänd eller Avböjd. Bara en godkänd offert räknas mot tidrapporten.
+- **ÄTA:** beskrivning, timmar, belopp och status (Föreslagen, Godkänd, Avböjd).
+- **Reklamation:** beskrivning, orsak, åtgärd och kostnad.
+- **Budgetvarning:** gul vid 80 % och röd vid 100 % av offererade timmar.
+- **Kanban-uppdatering:** tavlan laddas om manuellt eller när fönstret får fokus. En versionskolumn (heltal som räknas upp vid varje ändring) gör att den senare av två samtidiga ändringar nekas i stället för att skriva över den första. SignalR-liveuppdatering läggs i TODO.
+- **Bilder och länkar:** uppladdade bilder plus en lista med URL:er och beskrivning per uppdrag.
+
+## Lösningsstruktur
+```
+M29ERP.sln
+src/M29.Contracts        DTO:er delade av API och klient
+src/M29.Api              ASP.NET Core, Dapper, SQL-migreringar, QuestPDF, IFileStore
+src/M29.Client           Avalonia-vyer och ViewModels (CommunityToolkit.Mvvm), API-klient
+src/M29.Client.Desktop   Desktop-värd
+src/M29.Client.Browser   WASM-värd
+tests/M29.Api.Tests      xUnit, enhetstester + integrationstester (WebApplicationFactory + Testcontainers MariaDB)
+tests/M29.Client.Tests   ViewModel-tester mot fejkad API-klient
+deploy/                  docker-compose.yml, Caddyfile
+docs/                    design, drift (docs/deploy.md)
+TODO.md                  framtida funktioner
+```
+
+## Etapper (en git-gren och PR per etapp)
+1. **Kärna:** solution, inloggning och användare (Admin/Anställd), kunder, kategorier, uppdrag med numrering, start, leverans och ansvarig, Kanban med redigerbara kolumner och dra-och-släpp, Docker- och Caddy-drift.
+2. **Offert:** offertrader, beräkning, versioner och status, PDF med logga. Inköpspris och påslag döljs för Anställd både i API och UI.
+3. **Tidrapport:** inmatning per dag och jämförelse mot offert med budgetvarning.
+4. **Filer:** `IFileStore`, bilder, länkar, mejlimport (.eml/.msg) och leverantörsofferter som filer. I webbläsaren används filväljare.
+5. **Uppföljning:** lägesrapport (intern logg och extern PDF) samt ÄTA och reklamation.
+
+Varje etapp byggs med TDD. Följande ska ha tester: numreringen (inklusive två uppdrag som skapas samtidigt, så att samma nummer inte delas ut två gånger, säkrat med ett unikt index och nytt försök), offertberäkningen (avrundning till öre, moms), att Anställd inte kan se inköpspris i API-svaret, Kanban-flytt med concurrency-konflikt och budgetvarningens gränser.
+
+Framtida funktioner finns i `TODO.md` i projektroten.
+
+## Verifiering
+- `dotnet test` (kräver Docker lokalt för Testcontainers med MariaDB).
+- `dotnet format --verify-no-changes`.
+- `docker compose up` i `deploy/`, logga in från Desktop-klienten och från webbläsaren. Skapa kund och uppdrag, kontrollera numret, flytta ett kort mellan kolumner och kontrollera att ändringen syns efter omladdning i den andra klienten.
+- Etapp 2 och framåt: generera en PDF och granska den visuellt.
+
+## Öppet
+- Nextcloud-adress och tjänstekonto bekräftas innan etapp 4.
+- Idag används bara Nextcloud för fillagring, inget projektverktyg. Beslut: appen skapar en ny `M29 ERP`-mapp bredvid de befintliga mapparna och rör aldrig de gamla.
