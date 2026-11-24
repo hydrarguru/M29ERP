@@ -10,9 +10,16 @@ public sealed class TokenService(IConfiguration configuration, TimeProvider time
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(12);
 
-    public static SymmetricSecurityKey SigningKey(IConfiguration configuration) =>
-        new(Encoding.UTF8.GetBytes(configuration["Jwt:Key"]
-            ?? throw new InvalidOperationException("Jwt:Key is not configured.")));
+    public const int MinKeyBytes = 32;
+
+    public static SymmetricSecurityKey SigningKey(IConfiguration configuration)
+    {
+        var key = configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+        var bytes = Encoding.UTF8.GetBytes(key);
+        return bytes.Length >= MinKeyBytes
+            ? new SymmetricSecurityKey(bytes)
+            : throw new InvalidOperationException($"Jwt:Key must be at least {MinKeyBytes} bytes.");
+    }
 
     public string Create(UserDto user)
     {

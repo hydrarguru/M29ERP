@@ -13,6 +13,7 @@ builder.Services.AddM29Auth();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
+TokenService.SigningKey(app.Configuration);
 
 await using (var connection = await app.Services.GetRequiredService<Database>().OpenAsync())
 {

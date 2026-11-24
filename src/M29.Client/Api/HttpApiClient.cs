@@ -1,80 +1,86 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json.Serialization.Metadata;
 using M29.Contracts;
 
 namespace M29.Client.Api;
 
 public sealed class HttpApiClient(HttpClient http) : IApiClient
 {
+    private static ClientJson Json => ClientJson.Default;
+
     public event Action? Unauthorized;
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request)
     {
-        var response = await http.PostAsJsonAsync("api/auth/login", request);
+        var response = await http.PostAsJsonAsync("api/auth/login", request, Json.LoginRequest);
         if (!response.IsSuccessStatusCode) throw new ApiException(response.StatusCode);
-        var login = (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
+        var login = (await response.Content.ReadFromJsonAsync(Json.LoginResponse))!;
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
         return login;
     }
 
     public void Logout() => http.DefaultRequestHeaders.Authorization = null;
 
-    public Task<IReadOnlyList<UserDto>> GetUsersAsync(bool activeOnly) => GetAsync<IReadOnlyList<UserDto>>($"api/users?activeOnly={activeOnly}");
+    public Task<IReadOnlyList<UserDto>> GetUsersAsync(bool activeOnly) => GetAsync($"api/users?activeOnly={activeOnly}", Json.IReadOnlyListUserDto);
 
-    public Task<UserDto> CreateUserAsync(CreateUserRequest request) => SendAsync<UserDto>(HttpMethod.Post, "api/users", request);
+    public Task<UserDto> CreateUserAsync(CreateUserRequest request) =>
+        SendAsync(HttpMethod.Post, "api/users", JsonContent.Create(request, Json.CreateUserRequest), Json.UserDto);
 
-    public Task<UserDto> UpdateUserAsync(int id, UpdateUserRequest request) => SendAsync<UserDto>(HttpMethod.Put, $"api/users/{id}", request);
+    public Task<UserDto> UpdateUserAsync(int id, UpdateUserRequest request) =>
+        SendAsync(HttpMethod.Put, $"api/users/{id}", JsonContent.Create(request, Json.UpdateUserRequest), Json.UserDto);
 
-    public Task<IReadOnlyList<CustomerDto>> GetCustomersAsync() => GetAsync<IReadOnlyList<CustomerDto>>("api/customers");
+    public Task<IReadOnlyList<CustomerDto>> GetCustomersAsync() => GetAsync("api/customers", Json.IReadOnlyListCustomerDto);
 
     public Task<CustomerDto> SaveCustomerAsync(int? id, SaveCustomerRequest request) =>
-        id is null
-            ? SendAsync<CustomerDto>(HttpMethod.Post, "api/customers", request)
-            : SendAsync<CustomerDto>(HttpMethod.Put, $"api/customers/{id}", request);
+        SendAsync(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/customers" : $"api/customers/{id}",
+            JsonContent.Create(request, Json.SaveCustomerRequest), Json.CustomerDto);
 
     public Task DeleteCustomerAsync(int id) => SendAsync(HttpMethod.Delete, $"api/customers/{id}", null);
 
-    public Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync() => GetAsync<IReadOnlyList<CategoryDto>>("api/categories");
+    public Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync() => GetAsync("api/categories", Json.IReadOnlyListCategoryDto);
 
     public Task<CategoryDto> SaveCategoryAsync(int? id, SaveNameRequest request) =>
-        id is null
-            ? SendAsync<CategoryDto>(HttpMethod.Post, "api/categories", request)
-            : SendAsync<CategoryDto>(HttpMethod.Put, $"api/categories/{id}", request);
+        SendAsync(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/categories" : $"api/categories/{id}",
+            JsonContent.Create(request, Json.SaveNameRequest), Json.CategoryDto);
 
     public Task DeleteCategoryAsync(int id) => SendAsync(HttpMethod.Delete, $"api/categories/{id}", null);
 
-    public Task<IReadOnlyList<ColumnDto>> GetColumnsAsync() => GetAsync<IReadOnlyList<ColumnDto>>("api/columns");
+    public Task<IReadOnlyList<ColumnDto>> GetColumnsAsync() => GetAsync("api/columns", Json.IReadOnlyListColumnDto);
 
     public Task<ColumnDto> SaveColumnAsync(int? id, SaveNameRequest request) =>
-        id is null
-            ? SendAsync<ColumnDto>(HttpMethod.Post, "api/columns", request)
-            : SendAsync<ColumnDto>(HttpMethod.Put, $"api/columns/{id}", request);
+        SendAsync(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/columns" : $"api/columns/{id}",
+            JsonContent.Create(request, Json.SaveNameRequest), Json.ColumnDto);
 
     public Task DeleteColumnAsync(int id) => SendAsync(HttpMethod.Delete, $"api/columns/{id}", null);
 
-    public Task ReorderColumnsAsync(ReorderRequest request) => SendAsync(HttpMethod.Put, "api/columns/order", request);
+    public Task ReorderColumnsAsync(ReorderRequest request) =>
+        SendAsync(HttpMethod.Put, "api/columns/order", JsonContent.Create(request, Json.ReorderRequest));
 
     public Task<IReadOnlyList<JobDto>> GetJobsAsync(int? customerId) =>
-        GetAsync<IReadOnlyList<JobDto>>(customerId is null ? "api/jobs" : $"api/jobs?customerId={customerId}");
+        GetAsync(customerId is null ? "api/jobs" : $"api/jobs?customerId={customerId}", Json.IReadOnlyListJobDto);
 
-    public Task<JobDto> CreateJobAsync(SaveJobRequest request) => SendAsync<JobDto>(HttpMethod.Post, "api/jobs", request);
+    public Task<JobDto> CreateJobAsync(SaveJobRequest request) =>
+        SendAsync(HttpMethod.Post, "api/jobs", JsonContent.Create(request, Json.SaveJobRequest), Json.JobDto);
 
-    public Task<JobDto> UpdateJobAsync(int id, UpdateJobRequest request) => SendAsync<JobDto>(HttpMethod.Put, $"api/jobs/{id}", request);
+    public Task<JobDto> UpdateJobAsync(int id, UpdateJobRequest request) =>
+        SendAsync(HttpMethod.Put, $"api/jobs/{id}", JsonContent.Create(request, Json.UpdateJobRequest), Json.JobDto);
 
-    public Task<JobDto> MoveJobAsync(int id, MoveJobRequest request) => SendAsync<JobDto>(HttpMethod.Post, $"api/jobs/{id}/move", request);
+    public Task<JobDto> MoveJobAsync(int id, MoveJobRequest request) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{id}/move", JsonContent.Create(request, Json.MoveJobRequest), Json.JobDto);
 
-    private Task<T> GetAsync<T>(string path) => SendAsync<T>(HttpMethod.Get, path, null);
+    private Task<T> GetAsync<T>(string path, JsonTypeInfo<T> result) => SendAsync(HttpMethod.Get, path, null, result);
 
-    private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body)
+    private async Task<T> SendAsync<T>(HttpMethod method, string path, HttpContent? content, JsonTypeInfo<T> result)
     {
-        var response = await SendAsync(method, path, body);
-        return (await response.Content.ReadFromJsonAsync<T>())!;
+        var response = await SendAsync(method, path, content);
+        return (await response.Content.ReadFromJsonAsync(result))!;
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body)
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? content)
     {
-        using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body, body.GetType()) };
+        using var request = new HttpRequestMessage(method, path) { Content = content };
         var response = await http.SendAsync(request);
         if (response.StatusCode == HttpStatusCode.Unauthorized) Unauthorized?.Invoke();
         if (!response.IsSuccessStatusCode) throw new ApiException(response.StatusCode);

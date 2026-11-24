@@ -1,0 +1,13 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/* \
+    && dotnet workload install wasm-tools
+WORKDIR /src
+COPY global.json Directory.Build.props ./
+COPY src/M29.Contracts/ src/M29.Contracts/
+COPY src/M29.Client/ src/M29.Client/
+COPY src/M29.Client.Browser/ src/M29.Client.Browser/
+RUN dotnet publish src/M29.Client.Browser -c Release -o /out
+
+FROM caddy:2
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /out/wwwroot /srv
