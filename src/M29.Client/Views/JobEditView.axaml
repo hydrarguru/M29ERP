@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:M29.Client.ViewModels"
+             xmlns:c="using:M29.Contracts"
+             x:Class="M29.Client.Views.JobEditView"
+             x:DataType="vm:JobEditViewModel">
+    <ScrollViewer>
+        <StackPanel Width="520" Spacing="8" Margin="16" HorizontalAlignment="Left">
+            <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Text="Kund *" />
+            <ComboBox ItemsSource="{Binding CustomerOptions}" SelectedItem="{Binding SelectedCustomer}"
+                      IsEnabled="{Binding CanChangeCustomer}" HorizontalAlignment="Stretch" AutomationProperties.Name="Kund">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="c:CustomerDto">
+                        <TextBlock>
+                            <Run Text="{Binding Number}" Foreground="#667085" />
+                            <Run Text="{Binding Name}" />
+                        </TextBlock>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="Titel *" />
+            <TextBox Text="{Binding Title}" AutomationProperties.Name="Titel" />
+            <TextBlock Text="Beskrivning" />
+            <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" AutomationProperties.Name="Beskrivning" />
+            <TextBlock Text="Kategori" />
+            <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Kategori">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="c:CategoryDto">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="Ansvarig" />
+            <ComboBox ItemsSource="{Binding ResponsibleOptions}" SelectedItem="{Binding SelectedResponsible}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Ansvarig">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="c:UserDto">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Start" />
+                    <CalendarDatePicker SelectedDate="{Binding StartDate}" AutomationProperties.Name="Startdatum" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Leverans" />
+                    <CalendarDatePicker SelectedDate="{Binding DeliveryDate}" AutomationProperties.Name="Leveransdatum" />
+                </StackPanel>
+            </StackPanel>
+            <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Spara" Command="{Binding SaveCommand}" IsDefault="True" />
+                <Button Content="Avbryt" Command="{Binding CancelCommand}" IsCancel="True" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

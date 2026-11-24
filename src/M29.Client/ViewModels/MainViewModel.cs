@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using M29.Client.Api;
 using M29.Contracts;
 
@@ -28,10 +29,37 @@ public partial class MainViewModel : ViewModelBase
 
     public void Navigate(ViewModelBase page) => CurrentPage = page;
 
+    [RelayCommand]
+    private void ShowBoard() => CurrentPage = new BoardViewModel(_api, TimeProvider.System, OpenJobFrom);
+
+    [RelayCommand]
+    private void ShowCustomers()
+    {
+        CustomerListViewModel? list = null;
+        list = new CustomerListViewModel(_api,
+            customer => CurrentPage = new CustomerEditViewModel(_api, customer, _ => CurrentPage = list!),
+            (job, customerId) => CurrentPage = new JobEditViewModel(_api, job, customerId, _ => CurrentPage = list!));
+        CurrentPage = list;
+    }
+
+    [RelayCommand]
+    private void Logout()
+    {
+        _api.Logout();
+        CurrentUser = null;
+        CurrentPage = new LoginViewModel(_api, OnLoggedIn);
+    }
+
+    private void OpenJobFrom(JobDto? job)
+    {
+        var back = CurrentPage;
+        CurrentPage = new JobEditViewModel(_api, job, null, _ => CurrentPage = back);
+    }
+
     private void OnLoggedIn(UserDto user)
     {
         CurrentUser = user;
-        CurrentPage = new BoardViewModel(_api, TimeProvider.System, _ => { });
+        ShowBoard();
     }
 
     private void OnUnauthorized()

@@ -18,6 +18,8 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
         return login;
     }
 
+    public void Logout() => http.DefaultRequestHeaders.Authorization = null;
+
     public Task<IReadOnlyList<UserDto>> GetUsersAsync(bool activeOnly) => GetAsync<IReadOnlyList<UserDto>>($"api/users?activeOnly={activeOnly}");
 
     public Task<UserDto> CreateUserAsync(CreateUserRequest request) => SendAsync<UserDto>(HttpMethod.Post, "api/users", request);

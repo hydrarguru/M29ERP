@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:M29.Client.ViewModels"
+             x:Class="M29.Client.Views.CustomerEditView"
+             x:DataType="vm:CustomerEditViewModel">
+    <ScrollViewer>
+        <StackPanel Width="480" Spacing="8" Margin="16" HorizontalAlignment="Left">
+            <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Text="Namn *" />
+            <TextBox Text="{Binding Name}" AutomationProperties.Name="Namn" />
+            <TextBlock Text="Organisationsnummer" />
+            <TextBox Text="{Binding OrgNo}" AutomationProperties.Name="Organisationsnummer" />
+            <TextBlock Text="Kontaktperson" />
+            <TextBox Text="{Binding ContactPerson}" AutomationProperties.Name="Kontaktperson" />
+            <TextBlock Text="E-post" />
+            <TextBox Text="{Binding Email}" AutomationProperties.Name="E-post" />
+            <TextBlock Text="Telefon" />
+            <TextBox Text="{Binding Phone}" AutomationProperties.Name="Telefon" />
+            <TextBlock Text="Adress" />
+            <TextBox Text="{Binding Address}" AcceptsReturn="True" Height="72" AutomationProperties.Name="Adress" />
+            <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Spara" Command="{Binding SaveCommand}" IsDefault="True" />
+                <Button Content="Avbryt" Command="{Binding CancelCommand}" IsCancel="True" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

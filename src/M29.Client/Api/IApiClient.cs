@@ -8,6 +8,8 @@ public interface IApiClient
 
     Task<LoginResponse> LoginAsync(LoginRequest request);
 
+    void Logout();
+
     Task<IReadOnlyList<UserDto>> GetUsersAsync(bool activeOnly);
 
     Task<UserDto> CreateUserAsync(CreateUserRequest request);

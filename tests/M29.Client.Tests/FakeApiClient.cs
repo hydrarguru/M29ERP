@@ -32,6 +32,10 @@ public sealed class FakeApiClient : IApiClient
 
     public Task<LoginResponse> LoginAsync(LoginRequest request) => Login(request);
 
+    public bool LoggedOut { get; private set; }
+
+    public void Logout() => LoggedOut = true;
+
     public Task<IReadOnlyList<UserDto>> GetUsersAsync(bool activeOnly) =>
         Task.FromResult<IReadOnlyList<UserDto>>(Users.Where(u => !activeOnly || u.Active).ToList());
 

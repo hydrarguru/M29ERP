@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:M29.Client.ViewModels"
+             xmlns:c="using:M29.Contracts"
+             x:Class="M29.Client.Views.CustomerListView"
+             x:DataType="vm:CustomerListViewModel">
+    <Grid ColumnDefinitions="360,*" Margin="16">
+        <DockPanel Grid.Column="0" Margin="0,0,16,0">
+            <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+                <TextBlock Text="Kunder" FontSize="20" FontWeight="SemiBold" />
+                <TextBox Text="{Binding Search}" Watermark="Sök namn eller kundnummer" AutomationProperties.Name="Sök kund" />
+                <Button Content="Ny kund" Command="{Binding NewCustomerCommand}" />
+                <TextBlock Text="{Binding Error}" Foreground="#B42318"
+                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="c:CustomerDto">
+                        <TextBlock>
+                            <Run Text="{Binding Number}" Foreground="#667085" />
+                            <Run Text="{Binding Name}" />
+                        </TextBlock>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+        <DockPanel Grid.Column="1" IsVisible="{Binding SelectedCustomer, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+                <TextBlock Text="{Binding SelectedCustomer.Name}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Content="Redigera kund" Command="{Binding EditCustomerCommand}" />
+                <Button Content="Nytt uppdrag" Command="{Binding NewJobCommand}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Jobs}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="c:JobDto">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Öppna"
+                                    Command="{Binding $parent[UserControl].((vm:CustomerListViewModel)DataContext).OpenJobCommand}"
+                                    CommandParameter="{Binding}" />
+                            <TextBlock VerticalAlignment="Center">
+                                <Run Text="{Binding Number}" Foreground="#667085" />
+                                <Run Text="{Binding Title}" />
+                            </TextBlock>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+    </Grid>
+</UserControl>

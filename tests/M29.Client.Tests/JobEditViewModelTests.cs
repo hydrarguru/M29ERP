@@ -1,0 +1,134 @@
+using System.Net;
+using M29.Client.Api;
+using M29.Client.ViewModels;
+using M29.Contracts;
+
+namespace M29.Client.Tests;
+
+public class JobEditViewModelTests
+{
+    private static FakeApiClient Api()
+    {
+        var api = new FakeApiClient();
+        api.Customers.Add(new CustomerDto(1, 1001, "Kund AB", null, null, null, null, null));
+        api.Categories.Add(new CategoryDto(3, "Montage"));
+        api.Users.AddRange([new UserDto(1, "a@m29.se", "Aktiv", Roles.Employee, true), new UserDto(2, "s@m29.se", "Slutat", Roles.Employee, false)]);
+        api.Columns.Add(new ColumnDto(10, "Förfrågan", 0));
+        return api;
+    }
+
+    private static async Task<JobEditViewModel> NewJob(FakeApiClient api, Action<JobDto?>? close = null)
+    {
+        var vm = new JobEditViewModel(api, null, null, close ?? (_ => { }));
+        await vm.LoadAsync();
+        return vm;
+    }
+
+    [Fact]
+    public async Task Save_disabled_until_required_fields_set()
+    {
+        var vm = await NewJob(Api());
+
+        Assert.False(vm.SaveCommand.CanExecute(null));
+        vm.Title = "Mässmonter";
+        Assert.False(vm.SaveCommand.CanExecute(null));
+        vm.SelectedCustomer = vm.CustomerOptions[0];
+        Assert.True(vm.SaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Delivery_before_start_shows_error_without_calling_api()
+    {
+        var api = Api();
+        var vm = await NewJob(api);
+        vm.Title = "Mässmonter";
+        vm.SelectedCustomer = vm.CustomerOptions[0];
+        vm.StartDate = new DateTime(2026, 11, 30);
+        vm.DeliveryDate = new DateTime(2026, 11, 29);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("Leveransdatum kan inte vara före startdatum.", vm.Error);
+        Assert.Empty(api.Calls);
+    }
+
+    [Fact]
+    public async Task Responsible_list_contains_only_active_users_plus_none()
+    {
+        var vm = await NewJob(Api());
+
+        Assert.Equal(["Ingen ansvarig", "Aktiv"], vm.ResponsibleOptions.Select(u => u.Name));
+    }
+
+    [Fact]
+    public async Task Existing_job_keeps_inactive_responsible_in_list()
+    {
+        var api = Api();
+        var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, 2, null, null, 10, 0, 3);
+        var vm = new JobEditViewModel(api, job, null, _ => { });
+        await vm.LoadAsync();
+
+        Assert.Equal("Slutat", vm.SelectedResponsible?.Name);
+        Assert.False(vm.CanChangeCustomer);
+    }
+
+    [Fact]
+    public async Task New_job_sends_dates_and_optional_fields()
+    {
+        var api = Api();
+        JobDto? closedWith = null;
+        var vm = await NewJob(api, j => closedWith = j);
+        vm.Title = " Mässmonter ";
+        vm.SelectedCustomer = vm.CustomerOptions[0];
+        vm.SelectedCategory = vm.CategoryOptions[1];
+        vm.SelectedResponsible = vm.ResponsibleOptions[0];
+        vm.StartDate = new DateTime(2026, 11, 2);
+        vm.DeliveryDate = new DateTime(2026, 11, 30);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(new SaveJobRequest(1, "Mässmonter", null, 3, null, new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 30)),
+            Assert.Single(api.Calls.OfType<SaveJobRequest>()));
+        Assert.NotNull(closedWith);
+    }
+
+    [Fact]
+    public async Task New_job_from_customer_folder_preselects_customer()
+    {
+        var api = Api();
+        var vm = new JobEditViewModel(api, null, 1, _ => { });
+
+        await vm.LoadAsync();
+
+        Assert.Equal(1, vm.SelectedCustomer?.Id);
+    }
+
+    [Fact]
+    public async Task Conflict_shows_swedish_message()
+    {
+        var api = Api();
+        var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 3);
+        var vm = new JobEditViewModel(api, job, null, _ => { });
+        await vm.LoadAsync();
+        api.NextError = new ApiException(HttpStatusCode.Conflict);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("Uppdraget har ändrats av någon annan. Stäng och öppna det igen.", vm.Error);
+    }
+
+    [Fact]
+    public async Task Update_sends_version()
+    {
+        var api = Api();
+        var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, 3, null, null, null, 10, 0, 3);
+        var vm = new JobEditViewModel(api, job, null, _ => { });
+        await vm.LoadAsync();
+        vm.Title = "Ny titel";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var (id, request) = Assert.Single(api.Calls.OfType<(int, UpdateJobRequest)>());
+        Assert.Equal((9, 3, "Ny titel", (int?)3), (id, request.Version, request.Job.Title, request.Job.CategoryId));
+    }
+}
