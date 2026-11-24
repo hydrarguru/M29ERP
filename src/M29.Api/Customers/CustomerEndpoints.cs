@@ -31,12 +31,16 @@ public static class CustomerEndpoints
             if (string.IsNullOrWhiteSpace(request.Name)) return Results.Problem("Name is required.", statusCode: 400);
 
             await using var connection = await db.OpenAsync();
-            var id = await DuplicateKey.RetryAsync(() => connection.ExecuteScalarAsync<int>(
-                $"""
-                INSERT INTO customers (number, name, org_no, contact_person, email, phone, address)
-                SELECT COALESCE(MAX(number), 1000) + 1, @Name, @OrgNo, @ContactPerson, @Email, @Phone, @Address FROM customers;
-                SELECT LAST_INSERT_ID();
-                """, Trimmed(request)));
+            var id = await DuplicateKey.RetryAsync(async () =>
+            {
+                var number = await connection.ExecuteScalarAsync<int>("SELECT COALESCE(MAX(number), 1000) + 1 FROM customers");
+                return await connection.ExecuteScalarAsync<int>(
+                    """
+                    INSERT INTO customers (number, name, org_no, contact_person, email, phone, address)
+                    VALUES (@Number, @Name, @OrgNo, @ContactPerson, @Email, @Phone, @Address);
+                    SELECT LAST_INSERT_ID();
+                    """, Trimmed(request) with { Number = number });
+            });
             return Results.Created($"/api/customers/{id}", await FindAsync(connection, id));
         });
 
@@ -72,9 +76,9 @@ public static class CustomerEndpoints
         connection.QuerySingleOrDefaultAsync<CustomerDto>($"SELECT {Columns} FROM customers WHERE id = @id", new { id });
 
     private static CustomerRow Trimmed(SaveCustomerRequest r) =>
-        new(0, r.Name.Trim(), Blank(r.OrgNo), Blank(r.ContactPerson), Blank(r.Email), Blank(r.Phone), Blank(r.Address));
+        new(0, 0, r.Name.Trim(), Blank(r.OrgNo), Blank(r.ContactPerson), Blank(r.Email), Blank(r.Phone), Blank(r.Address));
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private sealed record CustomerRow(int Id, string Name, string? OrgNo, string? ContactPerson, string? Email, string? Phone, string? Address);
+    private sealed record CustomerRow(int Id, int Number, string Name, string? OrgNo, string? ContactPerson, string? Email, string? Phone, string? Address);
 }
