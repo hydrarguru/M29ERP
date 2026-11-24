@@ -5,7 +5,7 @@ CREATE TABLE users (
     password_hash VARCHAR(500) NOT NULL,
     role ENUM('Admin', 'Employee') NOT NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE
-) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_swedish_ci;
 
 CREATE TABLE customers (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -16,18 +16,18 @@ CREATE TABLE customers (
     email VARCHAR(254) NULL,
     phone VARCHAR(50) NULL,
     address VARCHAR(500) NULL
-) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_swedish_ci;
 
 CREATE TABLE categories (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE
-) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_swedish_ci;
 
 CREATE TABLE board_columns (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     position INT NOT NULL
-) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_swedish_ci;
 
 CREATE TABLE jobs (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -50,4 +50,4 @@ CREATE TABLE jobs (
     CONSTRAINT fk_jobs_category FOREIGN KEY (category_id) REFERENCES categories (id),
     CONSTRAINT fk_jobs_user FOREIGN KEY (responsible_user_id) REFERENCES users (id),
     CONSTRAINT fk_jobs_column FOREIGN KEY (column_id) REFERENCES board_columns (id)
-) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_swedish_ci;

@@ -1,0 +1,80 @@
+using Dapper;
+using M29.Api.Auth;
+using M29.Api.Db;
+using M29.Contracts;
+using MySqlConnector;
+
+namespace M29.Api.Customers;
+
+public static class CustomerEndpoints
+{
+    private const string Columns = "id, number, name, org_no AS OrgNo, contact_person AS ContactPerson, email, phone, address";
+
+    public static void MapCustomerEndpoints(this IEndpointRouteBuilder api)
+    {
+        var customers = api.MapGroup("/customers");
+
+        customers.MapGet("/", async (Database db) =>
+        {
+            await using var connection = await db.OpenAsync();
+            return Results.Ok(await connection.QueryAsync<CustomerDto>($"SELECT {Columns} FROM customers ORDER BY name"));
+        });
+
+        customers.MapGet("/{id:int}", async (Database db, int id) =>
+        {
+            await using var connection = await db.OpenAsync();
+            return await FindAsync(connection, id) is { } customer ? Results.Ok(customer) : Results.NotFound();
+        });
+
+        customers.MapPost("/", async (Database db, SaveCustomerRequest request) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Name)) return Results.Problem("Name is required.", statusCode: 400);
+
+            await using var connection = await db.OpenAsync();
+            var id = await DuplicateKey.RetryAsync(() => connection.ExecuteScalarAsync<int>(
+                $"""
+                INSERT INTO customers (number, name, org_no, contact_person, email, phone, address)
+                SELECT COALESCE(MAX(number), 1000) + 1, @Name, @OrgNo, @ContactPerson, @Email, @Phone, @Address FROM customers;
+                SELECT LAST_INSERT_ID();
+                """, Trimmed(request)));
+            return Results.Created($"/api/customers/{id}", await FindAsync(connection, id));
+        });
+
+        customers.MapPut("/{id:int}", async (Database db, int id, SaveCustomerRequest request) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Name)) return Results.Problem("Name is required.", statusCode: 400);
+
+            await using var connection = await db.OpenAsync();
+            var rows = await connection.ExecuteAsync(
+                """
+                UPDATE customers SET name = @Name, org_no = @OrgNo, contact_person = @ContactPerson,
+                    email = @Email, phone = @Phone, address = @Address
+                WHERE id = @Id
+                """, Trimmed(request) with { Id = id });
+            return rows > 0 ? Results.Ok(await FindAsync(connection, id)) : Results.NotFound();
+        });
+
+        customers.MapDelete("/{id:int}", async (Database db, int id) =>
+        {
+            await using var connection = await db.OpenAsync();
+            if (await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM jobs WHERE customer_id = @id)", new { id }))
+            {
+                return Results.Problem("Customer has jobs.", statusCode: 409);
+            }
+
+            return await connection.ExecuteAsync("DELETE FROM customers WHERE id = @id", new { id }) > 0
+                ? Results.NoContent()
+                : Results.NotFound();
+        }).RequireAuthorization(AuthSetup.AdminPolicy);
+    }
+
+    private static Task<CustomerDto?> FindAsync(MySqlConnection connection, int id) =>
+        connection.QuerySingleOrDefaultAsync<CustomerDto>($"SELECT {Columns} FROM customers WHERE id = @id", new { id });
+
+    private static CustomerRow Trimmed(SaveCustomerRequest r) =>
+        new(0, r.Name.Trim(), Blank(r.OrgNo), Blank(r.ContactPerson), Blank(r.Email), Blank(r.Phone), Blank(r.Address));
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private sealed record CustomerRow(int Id, string Name, string? OrgNo, string? ContactPerson, string? Email, string? Phone, string? Address);
+}

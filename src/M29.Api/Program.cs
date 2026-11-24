@@ -1,4 +1,5 @@
 using M29.Api.Auth;
+using M29.Api.Customers;
 using M29.Api.Db;
 using M29.Api.Users;
 
@@ -22,6 +23,7 @@ var api = app.MapGroup("/api");
 api.MapGet("/health", () => Results.Json(new { status = "ok" })).AllowAnonymous();
 api.MapAuthEndpoints();
 api.MapUserEndpoints();
+api.MapCustomerEndpoints();
 
 app.Run();
 
