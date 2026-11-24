@@ -36,7 +36,7 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
         }
         catch (HttpRequestException)
         {
-            Error = "Kunde inte nå servern.";
+            Error = ErrorMessages.Network;
         }
     }
 

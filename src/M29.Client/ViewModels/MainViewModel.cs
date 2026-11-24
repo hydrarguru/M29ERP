@@ -31,7 +31,7 @@ public partial class MainViewModel : ViewModelBase
     private void OnLoggedIn(UserDto user)
     {
         CurrentUser = user;
-        CurrentPage = new BoardViewModel(_api);
+        CurrentPage = new BoardViewModel(_api, TimeProvider.System, _ => { });
     }
 
     private void OnUnauthorized()

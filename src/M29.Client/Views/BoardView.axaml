@@ -3,5 +3,74 @@
              xmlns:vm="using:M29.Client.ViewModels"
              x:Class="M29.Client.Views.BoardView"
              x:DataType="vm:BoardViewModel">
-    <TextBlock Text="Tavla" />
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+            <TextBox Text="{Binding Filter}" Watermark="Sök nummer, titel eller kund" Width="320"
+                     AutomationProperties.Name="Sök på tavlan" />
+            <Button Content="Nytt uppdrag" Command="{Binding NewJobCommand}" />
+            <Button Content="Ladda om" Click="OnReloadClick" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" Foreground="#B54708" Margin="0,0,0,8" TextWrapping="Wrap"
+                   IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Columns}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="12" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BoardColumnViewModel">
+                        <Border Width="260" Padding="8" CornerRadius="6" Background="#F2F4F7"
+                                DragDrop.AllowDrop="True" Tag="{Binding}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Margin="4,0,0,8" FontWeight="SemiBold">
+                                    <Run Text="{Binding Name}" />
+                                    <Run Text="{Binding Cards.Count, StringFormat='({0})'}" Foreground="#667085" />
+                                </TextBlock>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding Cards}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:JobCardViewModel">
+                                                <Border Padding="10" CornerRadius="6" Background="White" BorderBrush="#D0D5DD" BorderThickness="1"
+                                                        Tag="{Binding}" Cursor="Hand" PointerPressed="OnCardPointerPressed">
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="{Binding Number}" FontSize="12" Foreground="#667085" />
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding CustomerName}" TextWrapping="Wrap" />
+                                                        <TextBlock IsVisible="{Binding DeliveryDate, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                                   Text="{Binding DeliveryDate, StringFormat='Leverans {0:yyyy-MM-dd}'}" FontSize="12" />
+                                                        <TextBlock IsVisible="{Binding IsOverdue}" Text="Försenad" FontSize="12"
+                                                                   FontWeight="SemiBold" Foreground="#B42318" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                                                            <Button Content="←" ToolTip.Tip="Flytta till föregående kolumn"
+                                                                    AutomationProperties.Name="Flytta till föregående kolumn"
+                                                                    Command="{Binding $parent[UserControl].((vm:BoardViewModel)DataContext).MoveLeftCommand}"
+                                                                    CommandParameter="{Binding}" />
+                                                            <Button Content="→" ToolTip.Tip="Flytta till nästa kolumn"
+                                                                    AutomationProperties.Name="Flytta till nästa kolumn"
+                                                                    Command="{Binding $parent[UserControl].((vm:BoardViewModel)DataContext).MoveRightCommand}"
+                                                                    CommandParameter="{Binding}" />
+                                                            <Button Content="Öppna"
+                                                                    Command="{Binding $parent[UserControl].((vm:BoardViewModel)DataContext).OpenJobCommand}"
+                                                                    CommandParameter="{Binding}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>
