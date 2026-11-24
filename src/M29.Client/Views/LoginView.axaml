@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:M29.Client.ViewModels"
+             x:Class="M29.Client.Views.LoginView"
+             x:DataType="vm:LoginViewModel">
+    <StackPanel Width="320" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock Text="M29 Projektverktyg" FontSize="24" FontWeight="SemiBold" />
+        <TextBlock Text="E-post" />
+        <TextBox Text="{Binding Email}" AutomationProperties.Name="E-post" />
+        <TextBlock Text="Lösenord" />
+        <TextBox Text="{Binding Password}" PasswordChar="•" AutomationProperties.Name="Lösenord" />
+        <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Button Content="Logga in" Command="{Binding LoginCommand}" IsDefault="True" HorizontalAlignment="Stretch" />
+    </StackPanel>
+</UserControl>

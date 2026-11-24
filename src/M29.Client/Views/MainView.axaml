@@ -1,0 +1,7 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:M29.Client.ViewModels"
+             x:Class="M29.Client.Views.MainView"
+             x:DataType="vm:MainViewModel">
+    <ContentControl Content="{Binding CurrentPage}" />
+</UserControl>

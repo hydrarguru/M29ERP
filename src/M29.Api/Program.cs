@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddM29Auth();
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
 
@@ -17,6 +18,12 @@ await using (var connection = await app.Services.GetRequiredService<Database>().
 {
     Migrator.Run(connection);
     await AdminBootstrap.EnsureAdminAsync(connection, app.Configuration);
+}
+
+if (app.Environment.IsDevelopment())
+{
+    // Only the local browser client runs on another origin; in production Caddy serves both from one domain.
+    app.UseCors();
 }
 
 app.UseAuthentication();

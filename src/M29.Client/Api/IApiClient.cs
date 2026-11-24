@@ -1,0 +1,44 @@
+using M29.Contracts;
+
+namespace M29.Client.Api;
+
+public interface IApiClient
+{
+    event Action? Unauthorized;
+
+    Task<LoginResponse> LoginAsync(LoginRequest request);
+
+    Task<IReadOnlyList<UserDto>> GetUsersAsync(bool activeOnly);
+
+    Task<UserDto> CreateUserAsync(CreateUserRequest request);
+
+    Task<UserDto> UpdateUserAsync(int id, UpdateUserRequest request);
+
+    Task<IReadOnlyList<CustomerDto>> GetCustomersAsync();
+
+    Task<CustomerDto> SaveCustomerAsync(int? id, SaveCustomerRequest request);
+
+    Task DeleteCustomerAsync(int id);
+
+    Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync();
+
+    Task<CategoryDto> SaveCategoryAsync(int? id, SaveNameRequest request);
+
+    Task DeleteCategoryAsync(int id);
+
+    Task<IReadOnlyList<ColumnDto>> GetColumnsAsync();
+
+    Task<ColumnDto> SaveColumnAsync(int? id, SaveNameRequest request);
+
+    Task DeleteColumnAsync(int id);
+
+    Task ReorderColumnsAsync(ReorderRequest request);
+
+    Task<IReadOnlyList<JobDto>> GetJobsAsync(int? customerId);
+
+    Task<JobDto> CreateJobAsync(SaveJobRequest request);
+
+    Task<JobDto> UpdateJobAsync(int id, UpdateJobRequest request);
+
+    Task<JobDto> MoveJobAsync(int id, MoveJobRequest request);
+}
