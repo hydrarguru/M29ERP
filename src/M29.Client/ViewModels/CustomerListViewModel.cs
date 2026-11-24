@@ -29,32 +29,24 @@ public partial class CustomerListViewModel(IApiClient api, Action<CustomerDto?> 
 
     public async Task LoadAsync()
     {
-        try
+        Error = await ErrorMessages.RunAsync(async () =>
         {
             _all = await _api.GetCustomersAsync();
             ApplySearch();
-        }
-        catch (HttpRequestException)
-        {
-            Error = ErrorMessages.Network;
-        }
+        });
     }
 
     public async Task LoadJobsAsync()
     {
         Jobs.Clear();
         if (SelectedCustomer is null) return;
-        try
+        Error = await ErrorMessages.RunAsync(async () =>
         {
             foreach (var job in (await _api.GetJobsAsync(SelectedCustomer.Id)).OrderByDescending(j => j.Number))
             {
                 Jobs.Add(job);
             }
-        }
-        catch (HttpRequestException)
-        {
-            Error = ErrorMessages.Network;
-        }
+        });
     }
 
     partial void OnSearchChanged(string value) => ApplySearch();

@@ -57,4 +57,27 @@ public class CustomerViewModelTests
         Assert.Equal(["Beta AB"], filtered);
         Assert.Equal(["1002-2611-01"], list.Jobs.Select(j => j.Number));
     }
+
+    [Fact]
+    public async Task List_load_rejected_by_api_shows_error_instead_of_throwing()
+    {
+        var api = new FakeApiClient { NextError = new M29.Client.Api.ApiException(System.Net.HttpStatusCode.InternalServerError) };
+        var vm = new CustomerListViewModel(api, _ => { }, (_, _) => { });
+
+        await vm.LoadAsync();
+
+        Assert.Equal(ErrorMessages.Unexpected, vm.Error);
+    }
+
+    [Fact]
+    public async Task Jobs_load_rejected_by_api_shows_error_instead_of_throwing()
+    {
+        var api = new FakeApiClient();
+        var vm = new CustomerListViewModel(api, _ => { }, (_, _) => { });
+        api.NextError = new M29.Client.Api.ApiException(System.Net.HttpStatusCode.Unauthorized);
+
+        vm.SelectedCustomer = new CustomerDto(1, 1001, "Kund AB", null, null, null, null, null);
+
+        Assert.Equal(ErrorMessages.Unexpected, vm.Error);
+    }
 }

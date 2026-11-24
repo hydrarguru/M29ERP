@@ -30,6 +30,13 @@ public sealed class FakeApiClient : IApiClient
         return Task.FromResult(result);
     }
 
+    private Task<T> Get<T>(T result)
+    {
+        if (NextError is not { } error) return Task.FromResult(result);
+        NextError = null;
+        return Task.FromException<T>(error);
+    }
+
     public Task<LoginResponse> LoginAsync(LoginRequest request) => Login(request);
 
     public bool LoggedOut { get; private set; }
@@ -45,7 +52,7 @@ public sealed class FakeApiClient : IApiClient
     public Task<UserDto> UpdateUserAsync(int id, UpdateUserRequest request) =>
         Record((id, request), new UserDto(id, Users.Single(u => u.Id == id).Email, request.Name, request.Role, request.Active));
 
-    public Task<IReadOnlyList<CustomerDto>> GetCustomersAsync() => Task.FromResult<IReadOnlyList<CustomerDto>>(Customers.ToList());
+    public Task<IReadOnlyList<CustomerDto>> GetCustomersAsync() => Get<IReadOnlyList<CustomerDto>>(Customers.ToList());
 
     public Task<CustomerDto> SaveCustomerAsync(int? id, SaveCustomerRequest request)
     {
@@ -62,7 +69,7 @@ public sealed class FakeApiClient : IApiClient
 
     public Task DeleteCategoryAsync(int id) => Record(("delete-category", id), 0);
 
-    public Task<IReadOnlyList<ColumnDto>> GetColumnsAsync() => Task.FromResult<IReadOnlyList<ColumnDto>>(Columns.OrderBy(c => c.Position).ToList());
+    public Task<IReadOnlyList<ColumnDto>> GetColumnsAsync() => Get<IReadOnlyList<ColumnDto>>(Columns.OrderBy(c => c.Position).ToList());
 
     public Task<ColumnDto> SaveColumnAsync(int? id, SaveNameRequest request) =>
         Record(("save-column", id, request), new ColumnDto(id ?? Columns.Count + 1, request.Name, Columns.Count));
@@ -72,7 +79,7 @@ public sealed class FakeApiClient : IApiClient
     public Task ReorderColumnsAsync(ReorderRequest request) => Record(request, 0);
 
     public Task<IReadOnlyList<JobDto>> GetJobsAsync(int? customerId) =>
-        Task.FromResult<IReadOnlyList<JobDto>>(Jobs.Where(j => customerId is null || j.CustomerId == customerId).ToList());
+        Get<IReadOnlyList<JobDto>>(Jobs.Where(j => customerId is null || j.CustomerId == customerId).ToList());
 
     public Task<JobDto> CreateJobAsync(SaveJobRequest request) =>
         Record(request, Job(Jobs.Count + 1, request));

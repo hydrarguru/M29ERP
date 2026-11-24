@@ -136,6 +136,7 @@ public partial class CategoryAdminViewModel(IApiClient api) : ViewModelBase
 public partial class UserAdminViewModel(IApiClient api) : ViewModelBase
 {
     private const string InvalidUser = "Kontrollera uppgifterna. Lösenordet måste ha minst 8 tecken.";
+    public const string LastAdmin = "Minst en aktiv admin måste finnas kvar.";
     private readonly IApiClient _api = api;
 
     public ObservableCollection<UserDto> Users { get; } = [];
@@ -178,12 +179,14 @@ public partial class UserAdminViewModel(IApiClient api) : ViewModelBase
 
     [RelayCommand]
     private Task ToggleActiveAsync(UserDto user) =>
-        ChangeAsync(() => _api.UpdateUserAsync(user.Id, new UpdateUserRequest(user.Name, user.Role, !user.Active, null)));
+        ChangeAsync(() => _api.UpdateUserAsync(user.Id, new UpdateUserRequest(user.Name, user.Role, !user.Active, null)), DescribeLastAdmin);
 
     [RelayCommand]
     private Task ToggleAdminAsync(UserDto user) =>
         ChangeAsync(() => _api.UpdateUserAsync(user.Id,
-            new UpdateUserRequest(user.Name, user.Role == Roles.Admin ? Roles.Employee : Roles.Admin, user.Active, null)));
+            new UpdateUserRequest(user.Name, user.Role == Roles.Admin ? Roles.Employee : Roles.Admin, user.Active, null)), DescribeLastAdmin);
+
+    private static string? DescribeLastAdmin(HttpStatusCode status) => status == HttpStatusCode.Conflict ? LastAdmin : null;
 
     [RelayCommand(CanExecute = nameof(CanResetPassword))]
     private async Task ResetPasswordAsync()

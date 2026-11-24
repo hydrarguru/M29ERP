@@ -53,7 +53,7 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
 
     public async Task LoadAsync()
     {
-        try
+        Error = await ErrorMessages.RunAsync(async () =>
         {
             var customers = await _api.GetCustomersAsync();
             var categories = await _api.GetCategoriesAsync();
@@ -73,11 +73,7 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
             Description = _existing.Description;
             StartDate = _existing.StartDate?.ToDateTime(TimeOnly.MinValue);
             DeliveryDate = _existing.DeliveryDate?.ToDateTime(TimeOnly.MinValue);
-        }
-        catch (HttpRequestException)
-        {
-            Error = ErrorMessages.Network;
-        }
+        });
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]

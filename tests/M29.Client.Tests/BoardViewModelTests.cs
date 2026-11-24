@@ -157,6 +157,17 @@ public class BoardViewModelTests
 
         Assert.Equal([api.Jobs[0], null], opened);
     }
+
+    [Fact]
+    public async Task Load_rejected_by_api_shows_notice_instead_of_throwing()
+    {
+        var api = Api();
+        api.NextError = new ApiException(HttpStatusCode.Unauthorized);
+
+        var board = await LoadedBoard(api);
+
+        Assert.Equal(ErrorMessages.Unexpected, board.Notice);
+    }
 }
 
 public sealed class FixedClock(DateTimeOffset now) : TimeProvider
@@ -164,4 +175,5 @@ public sealed class FixedClock(DateTimeOffset now) : TimeProvider
     public override DateTimeOffset GetUtcNow() => now;
 
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
+
 }

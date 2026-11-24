@@ -112,6 +112,22 @@ public class AdminViewModelTests
     }
 
     [Fact]
+    public async Task Removing_last_admin_shows_message()
+    {
+        var api = Api();
+        var vm = new UserAdminViewModel(api);
+        await vm.LoadAsync();
+
+        api.NextError = new ApiException(HttpStatusCode.Conflict);
+        await vm.ToggleActiveCommand.ExecuteAsync(vm.Users[0]);
+        var deactivate = vm.Message;
+        api.NextError = new ApiException(HttpStatusCode.Conflict);
+        await vm.ToggleAdminCommand.ExecuteAsync(vm.Users[0]);
+
+        Assert.Equal((UserAdminViewModel.LastAdmin, UserAdminViewModel.LastAdmin), (deactivate, vm.Message));
+    }
+
+    [Fact]
     public async Task Create_user_sends_role_and_clears_form()
     {
         var api = Api();

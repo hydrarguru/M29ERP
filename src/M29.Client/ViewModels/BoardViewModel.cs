@@ -29,16 +29,12 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
 
     public async Task LoadAsync()
     {
-        try
+        Notice = await ErrorMessages.RunAsync(async () =>
         {
             _columns = await _api.GetColumnsAsync();
             _jobs = await _api.GetJobsAsync(null);
             Rebuild();
-        }
-        catch (HttpRequestException)
-        {
-            Notice = ErrorMessages.Network;
-        }
+        });
     }
 
     public async Task MoveAsync(JobCardViewModel card, int targetColumnId, int targetPosition)

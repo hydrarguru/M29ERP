@@ -131,4 +131,15 @@ public class JobEditViewModelTests
         var (id, request) = Assert.Single(api.Calls.OfType<(int, UpdateJobRequest)>());
         Assert.Equal((9, 3, "Ny titel", (int?)3), (id, request.Version, request.Job.Title, request.Job.CategoryId));
     }
+
+    [Fact]
+    public async Task Load_rejected_by_api_shows_error_instead_of_throwing()
+    {
+        var api = Api();
+        api.NextError = new ApiException(HttpStatusCode.Unauthorized);
+
+        var vm = await NewJob(api);
+
+        Assert.Equal(ErrorMessages.Unexpected, vm.Error);
+    }
 }
