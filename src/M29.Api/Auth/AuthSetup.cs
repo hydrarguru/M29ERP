@@ -1,6 +1,10 @@
+using System.Threading.RateLimiting;
+using Dapper;
+using M29.Api.Db;
 using M29.Contracts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 
 namespace M29.Api.Auth;
@@ -8,6 +12,8 @@ namespace M29.Api.Auth;
 public static class AuthSetup
 {
     public const string AdminPolicy = "Admin";
+    public const string LoginPolicy = "Login";
+    public const int LoginAttemptsPerMinute = 10;
 
     public static void AddM29Auth(this IServiceCollection services)
     {
@@ -17,6 +23,7 @@ public static class AuthSetup
             .Configure<IConfiguration, TimeProvider>((options, configuration, time) =>
             {
                 options.MapInboundClaims = false;
+                options.Events = new JwtBearerEvents { OnTokenValidated = RejectStaleUserAsync };
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = false,
@@ -31,8 +38,35 @@ public static class AuthSetup
                     },
                 };
             });
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            // Only Caddy can reach the API (no published port), so its X-Forwarded-For is trusted.
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(LoginPolicy, context => context.Connection.RemoteIpAddress is { } ip
+                ? RateLimitPartition.GetFixedWindowLimiter(ip.ToString(), _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = LoginAttemptsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                })
+                : RateLimitPartition.GetNoLimiter(""));
+        });
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(AdminPolicy, policy => policy.RequireRole(Roles.Admin));
+    }
+
+    private static async Task RejectStaleUserAsync(TokenValidatedContext context)
+    {
+        var principal = context.Principal!;
+        await using var connection = await context.HttpContext.RequestServices.GetRequiredService<Database>().OpenAsync();
+        var role = await connection.ExecuteScalarAsync<string?>(
+            "SELECT role FROM users WHERE id = @id AND active", new { id = principal.FindFirst("sub")?.Value });
+        if (role is null || role != principal.FindFirst("role")?.Value) context.Fail("User is inactive or their role has changed.");
     }
 }

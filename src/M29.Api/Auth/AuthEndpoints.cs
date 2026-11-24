@@ -13,6 +13,6 @@ public static class AuthEndpoints
             await using var connection = await db.OpenAsync();
             var user = await UserStore.VerifyAsync(connection, request.Email.Trim(), request.Password);
             return user is null ? Results.Unauthorized() : Results.Ok(new LoginResponse(tokens.Create(user), user));
-        }).AllowAnonymous();
+        }).AllowAnonymous().RequireRateLimiting(AuthSetup.LoginPolicy);
     }
 }

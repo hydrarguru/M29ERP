@@ -81,4 +81,46 @@ public class UserTests(ApiFixture fixture) : ApiTest(fixture)
         var login = await Fixture.CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest(user.Email, "new-password-1"), Ct);
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
+
+    private async Task<(HttpClient Admin, UserDto User, HttpClient UserClient)> LoggedInUserAsync(string role)
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var request = NewUser(role);
+        var user = await (await admin.PostAsJsonAsync("/api/users", request, Ct)).Content.ReadFromJsonAsync<UserDto>(Ct);
+        return (admin, user!, await Fixture.LoginAsync(request.Email, request.Password));
+    }
+
+    [Fact]
+    public async Task Token_of_deactivated_user_is_rejected()
+    {
+        var (admin, user, client) = await LoggedInUserAsync(Roles.Employee);
+
+        await admin.PutAsJsonAsync($"/api/users/{user.Id}", new UpdateUserRequest(user.Name, user.Role, false, null), Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/users", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_of_demoted_admin_is_rejected()
+    {
+        var (admin, user, client) = await LoggedInUserAsync(Roles.Admin);
+
+        await admin.PutAsJsonAsync($"/api/users/{user.Id}", new UpdateUserRequest(user.Name, Roles.Employee, true, null), Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/users", NewUser(), Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Last_active_admin_cannot_be_deactivated_or_demoted()
+    {
+        await Fixture.ExecuteAsync($"UPDATE users SET active = FALSE WHERE role = 'Admin' AND email <> '{ApiFixture.AdminEmail}'");
+        var admin = await Fixture.LoginAsAdminAsync();
+        var self = (await admin.GetFromJsonAsync<List<UserDto>>("/api/users", Ct))!.Single(u => u.Email == ApiFixture.AdminEmail);
+
+        var deactivate = await admin.PutAsJsonAsync($"/api/users/{self.Id}", new UpdateUserRequest(self.Name, Roles.Admin, false, null), Ct);
+        var demote = await admin.PutAsJsonAsync($"/api/users/{self.Id}", new UpdateUserRequest(self.Name, Roles.Employee, true, null), Ct);
+        var rename = await admin.PutAsJsonAsync($"/api/users/{self.Id}", new UpdateUserRequest("Admin", Roles.Admin, true, null), Ct);
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.OK), (deactivate.StatusCode, demote.StatusCode, rename.StatusCode));
+    }
 }

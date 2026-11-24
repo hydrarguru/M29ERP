@@ -42,6 +42,11 @@ public static class UserStore
         return (await FindAsync(connection, id))!;
     }
 
+    public static async Task<bool> WouldRemoveLastAdminAsync(MySqlConnection connection, int id, UpdateUserRequest request) =>
+        (request.Role != Roles.Admin || !request.Active)
+        && !await connection.ExecuteScalarAsync<bool>(
+            "SELECT EXISTS (SELECT 1 FROM users WHERE role = @Admin AND active AND id <> @id)", new { id, Admin = Roles.Admin });
+
     public static async Task<bool> UpdateAsync(MySqlConnection connection, int id, UpdateUserRequest request)
     {
         var rows = await connection.ExecuteAsync(

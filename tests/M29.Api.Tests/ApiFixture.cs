@@ -88,6 +88,12 @@ public sealed class ApiFixture : IAsyncLifetime
         await connection.ExecuteAsync(Migrator.ReadScript("0002_default_columns.sql"));
     }
 
+    public async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new MySqlConnection(ConnectionString);
+        await connection.ExecuteAsync(sql);
+    }
+
     public async Task<T> QueryOneAsync<T>(string sql)
     {
         await using var connection = new MySqlConnection(ConnectionString);

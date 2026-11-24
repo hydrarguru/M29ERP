@@ -21,12 +21,15 @@ await using (var connection = await app.Services.GetRequiredService<Database>().
     await AdminBootstrap.EnsureAdminAsync(connection, app.Configuration);
 }
 
+app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     // Only the local browser client runs on another origin; in production Caddy serves both from one domain.
     app.UseCors();
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

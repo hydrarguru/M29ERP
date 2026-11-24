@@ -39,6 +39,7 @@ public static class UserEndpoints
             if (UserStore.Validate(request.Name, request.Role, request.NewPassword) is { } error) return Results.Problem(error, statusCode: 400);
 
             await using var connection = await db.OpenAsync();
+            if (await UserStore.WouldRemoveLastAdminAsync(connection, id, request)) return Results.Problem("At least one active admin must remain.", statusCode: 409);
             return await UserStore.UpdateAsync(connection, id, request)
                 ? Results.Ok(await UserStore.FindAsync(connection, id))
                 : Results.NotFound();

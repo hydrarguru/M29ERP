@@ -21,6 +21,26 @@ public class AuthTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Repeated_logins_from_one_client_ip_are_throttled()
+    {
+        var attacker = Fixture.CreateClient();
+        attacker.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.9");
+        var other = Fixture.CreateClient();
+        other.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.10");
+        var wrong = new LoginRequest(ApiFixture.AdminEmail, "wrong");
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i <= M29.Api.Auth.AuthSetup.LoginAttemptsPerMinute; i++)
+        {
+            statuses.Add((await attacker.PostAsJsonAsync("/api/auth/login", wrong, Ct)).StatusCode);
+        }
+
+        var fromOther = await other.PostAsJsonAsync("/api/auth/login", new LoginRequest(ApiFixture.AdminEmail, ApiFixture.AdminPassword), Ct);
+        Assert.All(statuses[..^1], s => Assert.Equal(HttpStatusCode.Unauthorized, s));
+        Assert.Equal((HttpStatusCode.TooManyRequests, HttpStatusCode.OK), (statuses[^1], fromOther.StatusCode));
+    }
+
+    [Fact]
     public async Task Login_with_wrong_password_returns_401()
     {
         var response = await Fixture.CreateClient().PostAsJsonAsync("/api/auth/login",
