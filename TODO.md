@@ -12,8 +12,13 @@
 - Import av befintliga Nextcloud-mappar och kunder (kräver att dagens mappstruktur kartläggs)
 - Veckovy och fasta aktivitetslistor i tidrapporten
 - Låsning och attest av tid på fakturerade uppdrag, export av tidrapporter
-- Spara offert-PDF:er och lägesrapporter i Nextcloud-mapparna `Offerter` och `Rapporter` (mapparna skapas redan)
+- Spara offert-PDF:er i Nextcloud-mappen `Offerter` (mappen skapas redan)
 - Sök i mejlens innehåll och automatisk mejlimport till uppdraget
 - Behörighet per mapp och virusskanning av uppladdade filer
 - Uppladdning över 25 MB (strömmande) och miniatyrer i bildlistan
 - Lås per uppdrag mot dubbla Nextcloud-mappar vid två samtidiga första filanrop
+- Överskriden kostnad som avvikelse (kräver en timkostnad per timme)
+- Mejla lägesrapporten från appen
+- ÄTA och reklamationer på offert-PDF:en eller som egen PDF
+- Bilagor på ÄTA och reklamationer
+- Miniatyrer av lägesrapportens bilder och omordning av poster

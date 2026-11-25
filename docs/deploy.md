@@ -38,7 +38,7 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
 
 ## Nextcloud
 
-Filer (bilder, mejl och leverantörsofferter) ligger i kundens Nextcloud hos Inleed, under mappen `M29 ERP`. API:t når den via WebDAV med ett eget tjänstekonto.
+Filer (bilder, mejl, leverantörsofferter samt lägesrapporternas bilder och PDF:er i `Rapporter`) ligger i kundens Nextcloud hos Inleed, under mappen `M29 ERP`. API:t når den via WebDAV med ett eget tjänstekonto.
 
 1. Skapa ett tjänstekonto i Nextcloud och ett app-lösenord för det (Inställningar → Säkerhet → Skapa ny app-lösenord).
 2. Lägg adressen, kontonamnet och app-lösenordet i `deploy/.env` på VPS:en: `Nextcloud__Url` (till exempel `https://moln.example.se`, utan sökväg), `Nextcloud__User` och `Nextcloud__AppPassword`. Lösenordet skrivs aldrig i chatt eller i repot.
