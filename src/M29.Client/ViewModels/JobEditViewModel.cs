@@ -57,13 +57,7 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     [NotifyPropertyChangedFor(nameof(HoursText), nameof(Level))]
     public partial JobHoursDto? Hours { get; set; }
 
-    public string? HoursText => Hours switch
-    {
-        null => null,
-        { BudgetHours: null } => $"Tid: {TimeBudget.Hours(Hours.ReportedHours)} (ingen godkänd offert)",
-        { BudgetHours: 0 } => $"Tid: {TimeBudget.Hours(Hours.ReportedHours)} av {TimeBudget.Hours(0)}",
-        { BudgetHours: { } budget } => $"Tid: {TimeBudget.Hours(Hours.ReportedHours)} av {TimeBudget.Hours(budget)} ({Math.Floor(Hours.ReportedHours / budget * 100)} %)",
-    };
+    public string? HoursText => BudgetText.Describe(Hours);
 
     public string Level => Hours?.Level ?? BudgetLevel.None;
 

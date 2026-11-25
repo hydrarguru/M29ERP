@@ -79,4 +79,38 @@ public interface IApiClient
     Task<JobLinkDto> AddLinkAsync(int jobId, SaveJobLinkRequest request);
 
     Task DeleteLinkAsync(int id);
+
+    Task<IReadOnlyList<ExtraWorkDto>> GetExtraWorksAsync(int jobId);
+
+    Task<ExtraWorkDto> CreateExtraWorkAsync(int jobId, SaveExtraWorkRequest request);
+
+    Task<ExtraWorkDto> UpdateExtraWorkAsync(int id, UpdateExtraWorkRequest request);
+
+    Task<ExtraWorkDto> SetExtraWorkStatusAsync(int id, SetExtraWorkStatusRequest request);
+
+    Task DeleteExtraWorkAsync(int id, int version);
+
+    Task<IReadOnlyList<ClaimDto>> GetClaimsAsync(int jobId);
+
+    Task<ClaimDto> CreateClaimAsync(int jobId, SaveClaimRequest request);
+
+    Task<ClaimDto> UpdateClaimAsync(int id, UpdateClaimRequest request);
+
+    Task DeleteClaimAsync(int id, int version);
+
+    Task<IReadOnlyList<StatusEntryDto>> GetStatusEntriesAsync(int jobId);
+
+    Task<StatusEntryDto> CreateStatusEntryAsync(int jobId, SaveStatusEntryRequest request);
+
+    Task<StatusEntryDto> UpdateStatusEntryAsync(int id, UpdateStatusEntryRequest request);
+
+    Task DeleteStatusEntryAsync(int id, int version);
+
+    Task<FileDto> UploadStatusImageAsync(int entryId, string fileName, byte[] content);
+
+    Task<byte[]> DownloadStatusImageAsync(int entryId, string name);
+
+    Task DeleteStatusImageAsync(int entryId, string name);
+
+    Task<byte[]> CreateStatusReportAsync(int jobId, StatusReportRequest request);
 }

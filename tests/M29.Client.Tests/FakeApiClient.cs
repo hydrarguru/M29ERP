@@ -191,6 +191,95 @@ public sealed class FakeApiClient : IApiClient
         return Record(("delete-link", id), 0);
     }
 
+    public List<ExtraWorkDto> ExtraWorks { get; } = [];
+    public List<ClaimDto> Claims { get; } = [];
+    public List<StatusEntryDto> StatusEntries { get; } = [];
+    public byte[] ReportPdf { get; set; } = "%PDF"u8.ToArray();
+    public Exception? ReportError { get; set; }
+
+    public Task<IReadOnlyList<ExtraWorkDto>> GetExtraWorksAsync(int jobId) => Get<IReadOnlyList<ExtraWorkDto>>(ExtraWorks.Where(e => e.JobId == jobId).ToList());
+
+    public Task<ExtraWorkDto> CreateExtraWorkAsync(int jobId, SaveExtraWorkRequest request)
+    {
+        var created = new ExtraWorkDto(ExtraWorks.Count + 1, jobId, request.Description, request.Hours, request.Amount, ExtraWorkStatus.Proposed, 1, "Anna", DateTime.UtcNow, 1);
+        ExtraWorks.Add(created);
+        return Record(("create-extra", jobId, request), created);
+    }
+
+    public Task<ExtraWorkDto> UpdateExtraWorkAsync(int id, UpdateExtraWorkRequest request) =>
+        Record(("update-extra", id, request), ExtraWorks.Single(e => e.Id == id) with { Description = request.Extra.Description, Hours = request.Extra.Hours, Amount = request.Extra.Amount, Version = request.Version + 1 });
+
+    public Task<ExtraWorkDto> SetExtraWorkStatusAsync(int id, SetExtraWorkStatusRequest request)
+    {
+        var updated = ExtraWorks.Single(e => e.Id == id) with { Status = request.Status, Version = request.Version + 1 };
+        ExtraWorks[ExtraWorks.FindIndex(e => e.Id == id)] = updated;
+        return Record(("extra-status", id, request), updated);
+    }
+
+    public Task DeleteExtraWorkAsync(int id, int version)
+    {
+        ExtraWorks.RemoveAll(e => e.Id == id);
+        return Record(("delete-extra", id, version), 0);
+    }
+
+    public Task<IReadOnlyList<ClaimDto>> GetClaimsAsync(int jobId) => Get<IReadOnlyList<ClaimDto>>(Claims.Where(c => c.JobId == jobId).ToList());
+
+    public Task<ClaimDto> CreateClaimAsync(int jobId, SaveClaimRequest request)
+    {
+        var created = new ClaimDto(Claims.Count + 1, jobId, request.Description, request.Cause, request.Action, request.Cost, 1, "Anna", DateTime.UtcNow, 1);
+        Claims.Add(created);
+        return Record(("create-claim", jobId, request), created);
+    }
+
+    public Task<ClaimDto> UpdateClaimAsync(int id, UpdateClaimRequest request) =>
+        Record(("update-claim", id, request), Claims.Single(c => c.Id == id) with { Description = request.Claim.Description, Cause = request.Claim.Cause, Action = request.Claim.Action, Cost = request.Claim.Cost, Version = request.Version + 1 });
+
+    public Task DeleteClaimAsync(int id, int version)
+    {
+        Claims.RemoveAll(c => c.Id == id);
+        return Record(("delete-claim", id, version), 0);
+    }
+
+    public Task<IReadOnlyList<StatusEntryDto>> GetStatusEntriesAsync(int jobId) => Get<IReadOnlyList<StatusEntryDto>>(StatusEntries.Where(e => e.JobId == jobId).ToList());
+
+    public Task<StatusEntryDto> CreateStatusEntryAsync(int jobId, SaveStatusEntryRequest request)
+    {
+        var created = new StatusEntryDto(StatusEntries.Count + 1, jobId, request.Date, request.Text, 1, "Anna", [], DateTime.UtcNow, 1);
+        StatusEntries.Add(created);
+        return Record(("create-entry", jobId, request), created);
+    }
+
+    public Task<StatusEntryDto> UpdateStatusEntryAsync(int id, UpdateStatusEntryRequest request) =>
+        Record(("update-entry", id, request), StatusEntries.Single(e => e.Id == id) with { Date = request.Entry.Date, Text = request.Entry.Text, Version = request.Version + 1 });
+
+    public Task DeleteStatusEntryAsync(int id, int version)
+    {
+        StatusEntries.RemoveAll(e => e.Id == id);
+        return Record(("delete-entry", id, version), 0);
+    }
+
+    public Task<FileDto> UploadStatusImageAsync(int entryId, string fileName, byte[] content)
+    {
+        var index = StatusEntries.FindIndex(e => e.Id == entryId);
+        if (index >= 0) StatusEntries[index] = StatusEntries[index] with { Images = [.. StatusEntries[index].Images, $"{entryId}-{fileName}"] };
+        return Record(("upload-image", entryId, fileName, content.Length), new FileDto($"{entryId}-{fileName}", content.Length, DateTime.UtcNow, null, null, null));
+    }
+
+    public Task<byte[]> DownloadStatusImageAsync(int entryId, string name) => Record(("download-image", entryId, name), FileContent);
+
+    public Task DeleteStatusImageAsync(int entryId, string name)
+    {
+        var index = StatusEntries.FindIndex(e => e.Id == entryId);
+        if (index >= 0) StatusEntries[index] = StatusEntries[index] with { Images = StatusEntries[index].Images.Where(i => i != name).ToList() };
+        return Record(("delete-image", entryId, name), 0);
+    }
+
+    public Task<byte[]> CreateStatusReportAsync(int jobId, StatusReportRequest request)
+    {
+        if (ReportError is { } error) return Task.FromException<byte[]>(error);
+        return Record(("report", jobId, request.EntryIds), ReportPdf);
+    }
+
     private TimeEntryDto TimeEntry(int id, SaveTimeEntryRequest r, int version)
     {
         var job = Jobs.FirstOrDefault(j => j.Id == r.JobId);

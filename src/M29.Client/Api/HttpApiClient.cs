@@ -119,6 +119,51 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
 
     public Task DeleteLinkAsync(int id) => SendAsync(HttpMethod.Delete, $"api/links/{id}", null);
 
+    public Task<IReadOnlyList<ExtraWorkDto>> GetExtraWorksAsync(int jobId) => GetAsync($"api/jobs/{jobId}/extra-works", Json.IReadOnlyListExtraWorkDto);
+
+    public Task<ExtraWorkDto> CreateExtraWorkAsync(int jobId, SaveExtraWorkRequest request) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{jobId}/extra-works", JsonContent.Create(request, Json.SaveExtraWorkRequest), Json.ExtraWorkDto);
+
+    public Task<ExtraWorkDto> UpdateExtraWorkAsync(int id, UpdateExtraWorkRequest request) =>
+        SendAsync(HttpMethod.Put, $"api/extra-works/{id}", JsonContent.Create(request, Json.UpdateExtraWorkRequest), Json.ExtraWorkDto);
+
+    public Task<ExtraWorkDto> SetExtraWorkStatusAsync(int id, SetExtraWorkStatusRequest request) =>
+        SendAsync(HttpMethod.Post, $"api/extra-works/{id}/status", JsonContent.Create(request, Json.SetExtraWorkStatusRequest), Json.ExtraWorkDto);
+
+    public Task DeleteExtraWorkAsync(int id, int version) => SendAsync(HttpMethod.Delete, $"api/extra-works/{id}?version={version}", null);
+
+    public Task<IReadOnlyList<ClaimDto>> GetClaimsAsync(int jobId) => GetAsync($"api/jobs/{jobId}/claims", Json.IReadOnlyListClaimDto);
+
+    public Task<ClaimDto> CreateClaimAsync(int jobId, SaveClaimRequest request) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{jobId}/claims", JsonContent.Create(request, Json.SaveClaimRequest), Json.ClaimDto);
+
+    public Task<ClaimDto> UpdateClaimAsync(int id, UpdateClaimRequest request) =>
+        SendAsync(HttpMethod.Put, $"api/claims/{id}", JsonContent.Create(request, Json.UpdateClaimRequest), Json.ClaimDto);
+
+    public Task DeleteClaimAsync(int id, int version) => SendAsync(HttpMethod.Delete, $"api/claims/{id}?version={version}", null);
+
+    public Task<IReadOnlyList<StatusEntryDto>> GetStatusEntriesAsync(int jobId) => GetAsync($"api/jobs/{jobId}/status-entries", Json.IReadOnlyListStatusEntryDto);
+
+    public Task<StatusEntryDto> CreateStatusEntryAsync(int jobId, SaveStatusEntryRequest request) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{jobId}/status-entries", JsonContent.Create(request, Json.SaveStatusEntryRequest), Json.StatusEntryDto);
+
+    public Task<StatusEntryDto> UpdateStatusEntryAsync(int id, UpdateStatusEntryRequest request) =>
+        SendAsync(HttpMethod.Put, $"api/status-entries/{id}", JsonContent.Create(request, Json.UpdateStatusEntryRequest), Json.StatusEntryDto);
+
+    public Task DeleteStatusEntryAsync(int id, int version) => SendAsync(HttpMethod.Delete, $"api/status-entries/{id}?version={version}", null);
+
+    public Task<FileDto> UploadStatusImageAsync(int entryId, string fileName, byte[] content) =>
+        SendAsync(HttpMethod.Post, $"api/status-entries/{entryId}/images", new MultipartFormDataContent { { new ByteArrayContent(content), "file", fileName } }, Json.FileDto);
+
+    public async Task<byte[]> DownloadStatusImageAsync(int entryId, string name) =>
+        await (await SendAsync(HttpMethod.Get, $"api/status-entries/{entryId}/images/{Uri.EscapeDataString(name)}", null)).Content.ReadAsByteArrayAsync();
+
+    public Task DeleteStatusImageAsync(int entryId, string name) =>
+        SendAsync(HttpMethod.Delete, $"api/status-entries/{entryId}/images/{Uri.EscapeDataString(name)}", null);
+
+    public async Task<byte[]> CreateStatusReportAsync(int jobId, StatusReportRequest request) =>
+        await (await SendAsync(HttpMethod.Post, $"api/jobs/{jobId}/status-reports/pdf", JsonContent.Create(request, Json.StatusReportRequest))).Content.ReadAsByteArrayAsync();
+
     private static string Query(params (string Name, string? Value)[] parameters) =>
         string.Concat(parameters.Where(p => p.Value is not null).Select((p, i) => $"{(i == 0 ? '?' : '&')}{p.Name}={p.Value}"));
 
