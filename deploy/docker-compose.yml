@@ -5,6 +5,7 @@ services:
       dockerfile: deploy/Dockerfile.api
     restart: unless-stopped
     env_file: .env
+    networks: [m29]
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -13,6 +14,7 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.web
     restart: unless-stopped
+    networks: [m29]
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env}
     ports:
@@ -23,6 +25,12 @@ services:
       - caddy_config:/config
     depends_on:
       - api
+
+networks:
+  m29:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
 
 volumes:
   caddy_data:

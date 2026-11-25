@@ -14,11 +14,13 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
 
     ```sql
     CREATE DATABASE m29erp CHARACTER SET utf8mb4 COLLATE utf8mb4_swedish_ci;
-    CREATE USER 'm29erp'@'%' IDENTIFIED BY 'ett-starkt-lösenord';
-    GRANT ALL PRIVILEGES ON m29erp.* TO 'm29erp'@'%';
+    CREATE USER 'm29erp'@'172.28.%' IDENTIFIED BY 'ett-starkt-lösenord';
+    GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON m29erp.* TO 'm29erp'@'172.28.%';
     ```
 
-    Användaren behöver kunna ansluta från Docker-nätverket. Se därför till att MariaDB lyssnar på en adress som containrarna når (`bind-address` i MariaDB:s konfiguration). Begränsa sedan åtkomsten med brandväggen, så att port 3306 inte är öppen mot internet.
+    Docker Compose-nätverket `m29` har fast adressintervall `172.28.0.0/16` (se `deploy/docker-compose.yml`), så användaren får bara ansluta därifrån. DDL-rättigheterna behövs för migreringarna. Se till att MariaDB lyssnar på en adress som containrarna når (`bind-address` i MariaDB:s konfiguration). Begränsa sedan åtkomsten med brandväggen, så att port 3306 inte är öppen mot internet.
+
+    Vilken källadress MariaDB ser beror på Docker-installationen. Kontrollera efter första starten med `SELECT host FROM information_schema.processlist WHERE user = 'm29erp';`. Om adressen inte börjar på `172.28.` (till exempel gateway-adressen), skapa användaren för den adressen i stället.
 
 2. Klona repot på VPS:en och skapa `deploy/.env` från mallen:
 
@@ -26,7 +28,15 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
     cp deploy/.env.example deploy/.env
     ```
 
-    Fyll i domän, anslutningssträng, en lång slumpad `Jwt__Key` (`openssl rand -base64 48`) och den första adminens e-post och lösenord. Filen checkas aldrig in.
+    Fyll i följande. Filen checkas aldrig in, och bara `DOMAIN` når webbcontainern.
+
+    | Variabel | Innehåll |
+    |---|---|
+    | `DOMAIN` | Domänen Caddy ger certifikat till |
+    | `ConnectionStrings__Default` | Anslutning till MariaDB, med lösenordet från steg 1 |
+    | `Jwt__Key` | Minst 32 slumpade byte (`openssl rand -base64 48`). API:t startar inte utan den |
+    | `Admin__Email`, `Admin__Password` | Första administratören, används bara när användartabellen är tom |
+    | `Nextcloud__Url`, `Nextcloud__User`, `Nextcloud__AppPassword` | Se avsnittet Nextcloud |
 
 3. Starta:
 
@@ -34,7 +44,7 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
     docker compose -f deploy/docker-compose.yml up -d --build
     ```
 
-    Vid start kör API:t databasmigreringarna och skapar den första admin om det inte finns några användare. Logga sedan in och byt lösenord för admin under Admin → Användare.
+    Vid start kör API:t databasmigreringarna och skapar den första admin om det inte finns några användare. Kontrollera att det fungerar med `curl https://<domän>/api/health` (svarar `{"status":"ok"}`). Startfel syns i `docker compose -f deploy/docker-compose.yml logs api`. Logga sedan in och byt lösenord för admin under Admin → Användare.
 
 ## Nextcloud
 
@@ -55,7 +65,7 @@ git pull
 docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
-Migreringarna körs automatiskt när API:t startar.
+Migreringarna körs automatiskt när API:t startar och kan inte backas. Ta därför en backup (se nedan) före varje uppdatering. Vid fel: återställ backupen och starta den tidigare versionen (`git checkout <tidigare version>`).
 
 ## Backup
 
@@ -64,6 +74,16 @@ Säkerhetskopiera databasen varje natt, till exempel med cron:
 ```bash
 mysqldump --single-transaction m29erp | gzip > /var/backups/m29erp-$(date +%F).sql.gz
 ```
+
+Filerna ligger i Nextcloud och ingår inte i databasbackupen. Säkerhetskopieringen av dem hör till Nextcloud-driften hos Inleed.
+
+Återställ till en tom databas med:
+
+```bash
+gunzip < /var/backups/m29erp-ÅÅÅÅ-MM-DD.sql.gz | mysql m29erp
+```
+
+Testa återställningen en gång mot en tillfällig databas innan du litar på backupen.
 
 ## Desktop-klienten
 
