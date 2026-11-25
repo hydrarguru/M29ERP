@@ -54,6 +54,8 @@ public sealed class ApiFixture : IAsyncLifetime
     public const string EmployeeEmail = "employee@m29.test";
     public const string EmployeePassword = "employee-password-1";
 
+    public string FilesRoot => _filesRoot;
+
     public IServiceProvider Services => _factory.Services;
 
     public HttpClient CreateClient(Action<IServiceCollection>? configure = null) =>

@@ -42,24 +42,11 @@ public class JobTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(["Bilder", "Leverantörsofferter", "Mejl", "Offerter", "Rapporter"], items.Select(i => i.Name));
     }
 
-    private sealed class FailingStore : IFileStore
-    {
-        public Task<IReadOnlyList<StoredItem>> ListAsync(string folder) => throw new FileStoreException("down");
-
-        public Task EnsureFolderAsync(string folder) => throw new FileStoreException("down");
-
-        public Task WriteAsync(string path, Stream content) => throw new FileStoreException("down");
-
-        public Task<Stream?> OpenReadAsync(string path) => throw new FileStoreException("down");
-
-        public Task<bool> DeleteAsync(string path) => throw new FileStoreException("down");
-    }
-
     [Fact]
     public async Task Create_job_succeeds_when_the_file_store_is_down()
     {
         var client = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
-            services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FailingStore())));
+            services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FailingFileStore())));
         var customer = await CreateCustomerAsync(client);
         var job = await CreateJobAsync(client, Job(customer.Id));
         Assert.Equal("1001-2611-01", job.Number);
