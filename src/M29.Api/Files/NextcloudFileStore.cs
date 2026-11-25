@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace M29.Api.Files;
@@ -37,13 +38,20 @@ public sealed class NextcloudFileStore : IFileStore
         Require(response);
 
         var self = Uri.UnescapeDataString(new Uri(url).AbsolutePath).TrimEnd('/');
-        var document = XDocument.Parse(await response.Content.ReadAsStringAsync());
-        return document.Descendants(Dav + "response")
-            .Select(r => (Href: Uri.UnescapeDataString(new Uri(new Uri(url), (string)r.Element(Dav + "href")!).AbsolutePath).TrimEnd('/'), Node: r))
-            .Where(r => r.Href != self)
-            .Select(r => ToItem(r.Href, r.Node))
-            .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        try
+        {
+            var document = XDocument.Parse(await response.Content.ReadAsStringAsync());
+            return document.Descendants(Dav + "response")
+                .Select(r => (Href: Uri.UnescapeDataString(new Uri(new Uri(url), (string)r.Element(Dav + "href")!).AbsolutePath).TrimEnd('/'), Node: r))
+                .Where(r => r.Href != self)
+                .Select(r => ToItem(r.Href, r.Node))
+                .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception e) when (e is XmlException or UriFormatException or ArgumentNullException or InvalidOperationException)
+        {
+            throw new FileStoreException("The file server sent an unreadable answer.", e);
+        }
     }
 
     public async Task EnsureFolderAsync(string folder)

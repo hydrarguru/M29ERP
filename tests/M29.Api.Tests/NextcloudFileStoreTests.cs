@@ -163,4 +163,20 @@ public class NextcloudFileStoreTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Nextcloud:Url"] = "https://cloud.test" }).Build();
         Assert.Contains("Nextcloud:User", Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddM29Files(configuration)).Message);
     }
+
+    [Fact]
+    public async Task List_with_non_xml_answer_throws_FileStoreException()
+    {
+        var (store, _) = Create(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html><body>Maintenance</body>") });
+
+        await Assert.ThrowsAsync<FileStoreException>(() => store.ListAsync("M29 ERP"));
+    }
+
+    [Fact]
+    public async Task List_with_truncated_xml_throws_FileStoreException()
+    {
+        var (store, _) = Create(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<d:multistatus xmlns:d=\"DAV:\"><d:resp") });
+
+        await Assert.ThrowsAsync<FileStoreException>(() => store.ListAsync("M29 ERP"));
+    }
 }

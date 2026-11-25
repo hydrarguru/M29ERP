@@ -34,4 +34,13 @@ public class FileRulesTests
         Assert.Equal("bild (3).png", FileRules.Unique("bild.png", ["Bild.PNG", "bild (2).png"]));
         Assert.Equal("noext (2)", FileRules.Unique("noext", ["noext"]));
     }
+
+    [Fact]
+    public void SafeName_keeps_extension_when_name_is_too_long()
+    {
+        var name = FileRules.SafeName(new string('a', 200) + ".pdf");
+
+        Assert.True(name.Length <= 150);
+        Assert.EndsWith(".pdf", name);
+    }
 }

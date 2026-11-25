@@ -74,6 +74,7 @@ public static class FileEndpoints
             IsPlainName(name)
                 ? WithFolderAsync(db, folders, jobId, folder, async (path, connection) =>
                 {
+                    if ((await store.ListAsync(path)).Any(i => i.IsFolder && i.Name == name)) return Results.NotFound();
                     if (!await store.DeleteAsync($"{path}/{name}")) return Results.NotFound();
                     await connection.ExecuteAsync("DELETE FROM job_mails WHERE job_id = @jobId AND file_name = @name", new { jobId, name });
                     return Results.NoContent();

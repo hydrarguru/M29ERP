@@ -24,7 +24,17 @@ public static class FileRules
         };
     }
 
-    public static string SafeName(string fileName) => FolderNames.Clean(fileName[(fileName.LastIndexOfAny(['/', '\\']) + 1)..], 150);
+    private const int MaxNameLength = 150;
+    private const int MaxExtensionLength = 20;
+
+    public static string SafeName(string fileName)
+    {
+        var name = fileName[(fileName.LastIndexOfAny(['/', '\\']) + 1)..];
+        var extension = Path.GetExtension(name);
+        if (extension.Length > MaxExtensionLength) extension = "";
+        var stem = FolderNames.Clean(name[..^extension.Length], MaxNameLength - extension.Length);
+        return FolderNames.Clean(stem + extension, MaxNameLength);
+    }
 
     public static string Unique(string name, IEnumerable<string> existing)
     {
