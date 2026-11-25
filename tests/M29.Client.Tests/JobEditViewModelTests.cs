@@ -104,6 +104,20 @@ public class JobEditViewModelTests
     }
 
     [Fact]
+    public void Open_offers_only_for_existing_job()
+    {
+        var api = Api();
+        JobDto? opened = null;
+        var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 3);
+        var existing = new JobEditViewModel(api, job, null, _ => { }, j => opened = j);
+        var created = new JobEditViewModel(api, null, null, _ => { }, j => opened = j);
+
+        Assert.False(created.OpenOffersCommand.CanExecute(null));
+        existing.OpenOffersCommand.Execute(null);
+        Assert.Equal(job, opened);
+    }
+
+    [Fact]
     public async Task Conflict_shows_swedish_message()
     {
         var api = Api();

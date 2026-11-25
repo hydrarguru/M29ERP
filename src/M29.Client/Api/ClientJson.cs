@@ -20,4 +20,8 @@ namespace M29.Client.Api;
 [JsonSerializable(typeof(SaveJobRequest))]
 [JsonSerializable(typeof(UpdateJobRequest))]
 [JsonSerializable(typeof(MoveJobRequest))]
+[JsonSerializable(typeof(IReadOnlyList<OfferDto>))]
+[JsonSerializable(typeof(CreateOfferRequest))]
+[JsonSerializable(typeof(UpdateOfferRequest))]
+[JsonSerializable(typeof(SetOfferStatusRequest))]
 internal sealed partial class ClientJson : JsonSerializerContext;

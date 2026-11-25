@@ -11,6 +11,7 @@ public sealed class FakeApiClient : IApiClient
     public List<CategoryDto> Categories { get; } = [];
     public List<ColumnDto> Columns { get; } = [];
     public List<JobDto> Jobs { get; } = [];
+    public List<OfferDto> Offers { get; } = [];
     public List<object> Calls { get; } = [];
     public Exception? NextError { get; set; }
 
@@ -89,6 +90,29 @@ public sealed class FakeApiClient : IApiClient
 
     public Task<JobDto> MoveJobAsync(int id, MoveJobRequest request) =>
         Record((id, request), Jobs.Single(j => j.Id == id) with { ColumnId = request.ColumnId, Position = request.Position, Version = request.Version + 1 });
+
+    public Task<IReadOnlyList<OfferDto>> GetOffersAsync(int jobId) =>
+        Get<IReadOnlyList<OfferDto>>(Offers.Where(o => o.JobId == jobId).OrderBy(o => o.VersionNo).ToList());
+
+    public Task<OfferDto> CreateOfferAsync(int jobId, CreateOfferRequest request)
+    {
+        var source = Offers.FirstOrDefault(o => o.Id == request.CopyFromOfferId);
+        var created = new OfferDto(Offers.Count + 100, jobId, Offers.Count(o => o.JobId == jobId) + 1, OfferStatus.Draft, source?.Note,
+            DateTime.UtcNow, null, source?.Rows ?? [], source?.Subtotal ?? 0, source?.Vat ?? 0, source?.Total ?? 0, 1);
+        return Record((jobId, request), created);
+    }
+
+    public Task<OfferDto> UpdateOfferAsync(int id, UpdateOfferRequest request) =>
+        Record((id, request), Offers.Single(o => o.Id == id) with { Note = request.Note, Version = request.Version + 1 });
+
+    public Task<OfferDto> SetOfferStatusAsync(int id, SetOfferStatusRequest request) =>
+        Record((id, request), Offers.Single(o => o.Id == id) with { Status = request.Status, Version = request.Version + 1 });
+
+    public Task DeleteOfferAsync(int id) => Record(("delete-offer", id), 0);
+
+    public byte[] Pdf { get; set; } = "%PDF"u8.ToArray();
+
+    public Task<byte[]> GetOfferPdfAsync(int id) => Record(("pdf", id), Pdf);
 
     private JobDto Job(int id, SaveJobRequest r) =>
         new(id, $"1001-2611-{id:D2}", r.CustomerId, Customers.FirstOrDefault(c => c.Id == r.CustomerId)?.Name ?? "", r.Title, r.Description,

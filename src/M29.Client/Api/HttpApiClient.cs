@@ -70,6 +70,22 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
     public Task<JobDto> MoveJobAsync(int id, MoveJobRequest request) =>
         SendAsync(HttpMethod.Post, $"api/jobs/{id}/move", JsonContent.Create(request, Json.MoveJobRequest), Json.JobDto);
 
+    public Task<IReadOnlyList<OfferDto>> GetOffersAsync(int jobId) => GetAsync($"api/jobs/{jobId}/offers", Json.IReadOnlyListOfferDto);
+
+    public Task<OfferDto> CreateOfferAsync(int jobId, CreateOfferRequest request) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{jobId}/offers", JsonContent.Create(request, Json.CreateOfferRequest), Json.OfferDto);
+
+    public Task<OfferDto> UpdateOfferAsync(int id, UpdateOfferRequest request) =>
+        SendAsync(HttpMethod.Put, $"api/offers/{id}", JsonContent.Create(request, Json.UpdateOfferRequest), Json.OfferDto);
+
+    public Task<OfferDto> SetOfferStatusAsync(int id, SetOfferStatusRequest request) =>
+        SendAsync(HttpMethod.Post, $"api/offers/{id}/status", JsonContent.Create(request, Json.SetOfferStatusRequest), Json.OfferDto);
+
+    public Task DeleteOfferAsync(int id) => SendAsync(HttpMethod.Delete, $"api/offers/{id}", null);
+
+    public async Task<byte[]> GetOfferPdfAsync(int id) =>
+        await (await SendAsync(HttpMethod.Get, $"api/offers/{id}/pdf", null)).Content.ReadAsByteArrayAsync();
+
     private Task<T> GetAsync<T>(string path, JsonTypeInfo<T> result) => SendAsync(HttpMethod.Get, path, null, result);
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, HttpContent? content, JsonTypeInfo<T> result)

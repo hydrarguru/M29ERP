@@ -43,4 +43,16 @@ public interface IApiClient
     Task<JobDto> UpdateJobAsync(int id, UpdateJobRequest request);
 
     Task<JobDto> MoveJobAsync(int id, MoveJobRequest request);
+
+    Task<IReadOnlyList<OfferDto>> GetOffersAsync(int jobId);
+
+    Task<OfferDto> CreateOfferAsync(int jobId, CreateOfferRequest request);
+
+    Task<OfferDto> UpdateOfferAsync(int id, UpdateOfferRequest request);
+
+    Task<OfferDto> SetOfferStatusAsync(int id, SetOfferStatusRequest request);
+
+    Task DeleteOfferAsync(int id);
+
+    Task<byte[]> GetOfferPdfAsync(int id);
 }

@@ -56,6 +56,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Content="Spara" Command="{Binding SaveCommand}" IsDefault="True" />
                 <Button Content="Avbryt" Command="{Binding CancelCommand}" IsCancel="True" />
+                <Button Content="Offerter" Command="{Binding OpenOffersCommand}" IsVisible="{Binding !CanChangeCustomer}" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>
