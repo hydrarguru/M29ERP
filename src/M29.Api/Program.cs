@@ -2,6 +2,7 @@ using M29.Api.Auth;
 using M29.Api.Categories;
 using M29.Api.Columns;
 using M29.Api.Customers;
+using M29.Api.Files;
 using M29.Api.Jobs;
 using M29.Api.Offers;
 using M29.Api.TimeEntries;
@@ -12,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddM29Auth();
+builder.Services.AddM29Files(builder.Configuration);
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();

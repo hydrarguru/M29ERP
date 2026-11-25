@@ -22,6 +22,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public static readonly DateTimeOffset DefaultNow = new(2026, 11, 15, 12, 0, 0, TimeSpan.Zero);
 
     private readonly MariaDbContainer _db = new MariaDbBuilder("mariadb:11.4").Build();
+    private readonly string _filesRoot = Directory.CreateTempSubdirectory("m29files").FullName;
     private WebApplicationFactory<Program> _factory = null!;
 
     public TestClock Time { get; } = new() { Now = DefaultNow };
@@ -34,6 +35,7 @@ public sealed class ApiFixture : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+            builder.UseSetting("Files:Root", _filesRoot);
             builder.UseSetting("Jwt:Key", "test-signing-key-that-is-long-enough-for-hs256");
             builder.UseSetting("Admin:Email", AdminEmail);
             builder.UseSetting("Admin:Password", AdminPassword);
@@ -46,10 +48,13 @@ public sealed class ApiFixture : IAsyncLifetime
     {
         await _factory.DisposeAsync();
         await _db.DisposeAsync();
+        Directory.Delete(_filesRoot, true);
     }
 
     public const string EmployeeEmail = "employee@m29.test";
     public const string EmployeePassword = "employee-password-1";
+
+    public IServiceProvider Services => _factory.Services;
 
     public HttpClient CreateClient() => _factory.CreateClient();
 
@@ -82,6 +87,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public async Task ResetAsync()
     {
         Time.Now = DefaultNow;
+        foreach (var entry in new DirectoryInfo(_filesRoot).EnumerateFileSystemInfos()) { if (entry is DirectoryInfo directory) directory.Delete(true); else entry.Delete(); }
         await using var connection = new MySqlConnection(ConnectionString);
         await connection.ExecuteAsync(
             "DELETE FROM time_entries; DELETE FROM offer_rows; DELETE FROM offers; DELETE FROM jobs; DELETE FROM customers; DELETE FROM categories; DELETE FROM board_columns;");
