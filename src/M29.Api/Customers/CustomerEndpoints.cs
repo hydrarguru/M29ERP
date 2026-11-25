@@ -1,6 +1,7 @@
 using Dapper;
 using M29.Api.Auth;
 using M29.Api.Db;
+using M29.Api.Validation;
 using M29.Contracts;
 using MySqlConnector;
 
@@ -28,7 +29,7 @@ public static class CustomerEndpoints
 
         customers.MapPost("/", async (Database db, SaveCustomerRequest request) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Name)) return Results.Problem("Name is required.", statusCode: 400);
+            if (Validate(request) is { } error) return Results.Problem(error, statusCode: 400);
 
             await using var connection = await db.OpenAsync();
             var id = await DuplicateKey.RetryAsync(async () =>
@@ -46,7 +47,7 @@ public static class CustomerEndpoints
 
         customers.MapPut("/{id:int}", async (Database db, int id, SaveCustomerRequest request) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Name)) return Results.Problem("Name is required.", statusCode: 400);
+            if (Validate(request) is { } error) return Results.Problem(error, statusCode: 400);
 
             await using var connection = await db.OpenAsync();
             var rows = await connection.ExecuteAsync(
@@ -74,6 +75,12 @@ public static class CustomerEndpoints
 
     internal static Task<CustomerDto?> FindAsync(MySqlConnection connection, int id) =>
         connection.QuerySingleOrDefaultAsync<CustomerDto>($"SELECT {Columns} FROM customers WHERE id = @id", new { id });
+
+    private static string? Validate(SaveCustomerRequest request) =>
+        string.IsNullOrWhiteSpace(request.Name)
+            ? "Name is required."
+            : FieldLimits.TooLong(("Name", request.Name, 200), ("OrgNo", request.OrgNo, 20), ("ContactPerson", request.ContactPerson, 200),
+                ("Email", request.Email, 254), ("Phone", request.Phone, 50), ("Address", request.Address, 500));
 
     private static CustomerRow Trimmed(SaveCustomerRequest r) =>
         new(0, 0, r.Name.Trim(), Blank(r.OrgNo), Blank(r.ContactPerson), Blank(r.Email), Blank(r.Phone), Blank(r.Address));

@@ -1,6 +1,7 @@
 using Dapper;
 using M29.Api.Auth;
 using M29.Api.Db;
+using M29.Api.Validation;
 using M29.Contracts;
 using MySqlConnector;
 
@@ -22,6 +23,7 @@ public static class CategoryEndpoints
 
         admin.MapPost("/", async (Database db, SaveNameRequest request) =>
         {
+            if (FieldLimits.TooLong(("Name", request.Name, 100)) is { } tooLong) return Results.Problem(tooLong, statusCode: 400);
             if (string.IsNullOrWhiteSpace(request.Name)) return Results.Problem("Name is required.", statusCode: 400);
 
             await using var connection = await db.OpenAsync();
@@ -39,6 +41,7 @@ public static class CategoryEndpoints
 
         admin.MapPut("/{id:int}", async (Database db, int id, SaveNameRequest request) =>
         {
+            if (FieldLimits.TooLong(("Name", request.Name, 100)) is { } tooLong) return Results.Problem(tooLong, statusCode: 400);
             if (string.IsNullOrWhiteSpace(request.Name)) return Results.Problem("Name is required.", statusCode: 400);
 
             await using var connection = await db.OpenAsync();

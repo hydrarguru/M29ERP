@@ -1,5 +1,6 @@
 using M29.Api.Auth;
 using M29.Api.Db;
+using M29.Api.Validation;
 using M29.Contracts;
 using MySqlConnector;
 
@@ -20,6 +21,7 @@ public static class UserEndpoints
         users.MapPost("/", async (Database db, CreateUserRequest request) =>
         {
             if (string.IsNullOrWhiteSpace(request.Email)) return Results.Problem("Email is required.", statusCode: 400);
+            if (FieldLimits.TooLong(("Email", request.Email, 254)) is { } tooLong) return Results.Problem(tooLong, statusCode: 400);
             if (UserStore.Validate(request.Name, request.Role, request.Password ?? "") is { } error) return Results.Problem(error, statusCode: 400);
 
             await using var connection = await db.OpenAsync();

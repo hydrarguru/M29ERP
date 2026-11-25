@@ -1,4 +1,5 @@
 using Dapper;
+using M29.Api.Validation;
 using M29.Contracts;
 using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
@@ -14,6 +15,7 @@ public static class UserStore
     public static string? Validate(string name, string role, string? password)
     {
         if (string.IsNullOrWhiteSpace(name)) return "Name is required.";
+        if (FieldLimits.TooLong(("Name", name, 200)) is { } tooLong) return tooLong;
         if (role is not (Roles.Admin or Roles.Employee)) return "Role must be Admin or Employee.";
         if (password is not null && password.Length < MinPasswordLength) return $"Password must be at least {MinPasswordLength} characters.";
         return null;

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Dapper;
 using M29.Api.Db;
 using M29.Api.Jobs;
+using M29.Api.Validation;
 using M29.Contracts;
 using MySqlConnector;
 
@@ -58,6 +59,7 @@ public static class TimeEntryEndpoints
 
         entries.MapPut("/{id:int}", async (Database db, TimeProvider time, ClaimsPrincipal user, int id, UpdateTimeEntryRequest request) =>
         {
+            if (request.Entry is null) return Results.Problem("The entry is required.", statusCode: 400);
             await using var connection = await db.OpenAsync();
             if (await OwnerAsync(connection, id) is not { } currentOwner) return Results.NotFound();
             var ownerId = request.Entry.UserId ?? currentOwner;
@@ -91,6 +93,7 @@ public static class TimeEntryEndpoints
     private static async Task<string?> ValidateAsync(MySqlConnection connection, TimeProvider time, SaveTimeEntryRequest request, int ownerId, int? entryId)
     {
         if (request.Hours <= 0 || request.Hours > MaxHoursPerDay || request.Hours != OfferMath.Round(request.Hours)) return "Hours must be above 0 and at most 24, with at most two decimals.";
+        if (request.Date == default) return "The date is required.";
         if (request.Date > Today(time)) return "Time cannot be reported for a future date.";
         if (string.IsNullOrWhiteSpace(request.Activity) || request.Activity.Trim().Length > MaxActivity) return "The activity is required and at most 100 characters.";
         if (request.Comment?.Trim().Length > MaxComment) return "The comment is too long.";

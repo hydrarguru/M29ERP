@@ -1,6 +1,7 @@
 using Dapper;
 using M29.Api.Db;
 using M29.Api.Files;
+using M29.Api.Validation;
 using M29.Contracts;
 using MySqlConnector;
 
@@ -152,6 +153,7 @@ public static class JobEndpoints
     private static async Task<string?> ValidateAsync(MySqlConnection connection, SaveJobRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Title)) return "Title is required.";
+        if (FieldLimits.TooLong(("Title", request.Title, 200), ("Description", request.Description, 20_000)) is { } tooLong) return tooLong;
         if (request.StartDate > request.DeliveryDate) return "Delivery date cannot be before start date.";
         if (!await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM customers WHERE id = @CustomerId)", request)) return "Unknown customer.";
         if (request.CategoryId is not null && !await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM categories WHERE id = @CategoryId)", request)) return "Unknown category.";
