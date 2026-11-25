@@ -179,4 +179,64 @@ public class TimeReportViewModelTests
         Assert.Equal(TimeReportViewModel.BadRequestMessage, vm.Error);
         Assert.Equal(20m, vm.Hours);
     }
+
+    [Fact]
+    public async Task Late_answer_for_an_earlier_day_is_ignored()
+    {
+        var api = Api();
+        var vm = await Load(api, Employee);
+        var pending = new Dictionary<DateOnly, TaskCompletionSource<IReadOnlyList<TimeEntryDto>>>();
+        api.TimeEntriesResponse = from => (pending[from!.Value] = new()).Task;
+
+        vm.PreviousDayCommand.Execute(null);
+        vm.PreviousDayCommand.Execute(null);
+        pending[Today.AddDays(-2)].SetResult([Entry(2, Employee, Today.AddDays(-2), 2m)]);
+        pending[Today.AddDays(-1)].SetResult([Entry(1, Employee, Today.AddDays(-1), 8m)]);
+        await Task.Yield();
+
+        Assert.Equal(Today.AddDays(-2).ToDateTime(TimeOnly.MinValue), vm.Date);
+        Assert.Equal([2], vm.Entries.Select(e => e.Id));
+        Assert.Equal(2m, vm.DayTotal);
+    }
+
+    [Fact]
+    public async Task Saving_an_edit_keeps_the_entry_date()
+    {
+        var api = Api();
+        var yesterday = Entry(1, Employee, Today.AddDays(-1), 3m);
+        var vm = await Load(api, Employee);
+
+        vm.EditCommand.Execute(yesterday);
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var (_, request) = Assert.IsType<(int, UpdateTimeEntryRequest)>(Assert.Single(api.Calls));
+        Assert.Equal(Today.AddDays(-1), request.Entry.Date);
+    }
+
+    [Fact]
+    public async Task Changing_day_keeps_a_new_entry_being_typed()
+    {
+        var vm = await Load(Api(), Employee);
+        vm.SelectedJob = Job;
+        vm.Hours = 7.5m;
+        vm.Activity = "Montering";
+
+        vm.PreviousDayCommand.Execute(null);
+
+        Assert.Equal((Job, 7.5m, "Montering"), (vm.SelectedJob, vm.Hours, vm.Activity));
+    }
+
+    [Fact]
+    public async Task Changing_day_cancels_an_edit()
+    {
+        var api = Api();
+        var entry = Entry(1, Employee, Today, 3m);
+        api.TimeEntries.Add(entry);
+        var vm = await Load(api, Employee);
+        vm.EditCommand.Execute(entry);
+
+        vm.PreviousDayCommand.Execute(null);
+
+        Assert.Equal((null, null, ""), (vm.Editing, vm.Hours, vm.Activity));
+    }
 }

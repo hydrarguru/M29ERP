@@ -116,8 +116,10 @@ public sealed class FakeApiClient : IApiClient
 
     public Task<byte[]> GetOfferPdfAsync(int id) => Record(("pdf", id), Pdf);
 
+    public Func<DateOnly?, Task<IReadOnlyList<TimeEntryDto>>>? TimeEntriesResponse { get; set; }
+
     public Task<IReadOnlyList<TimeEntryDto>> GetTimeEntriesAsync(int? userId, int? jobId, DateOnly? from, DateOnly? to) =>
-        Get<IReadOnlyList<TimeEntryDto>>(TimeEntries
+        TimeEntriesResponse?.Invoke(from) ?? Get<IReadOnlyList<TimeEntryDto>>(TimeEntries
             .Where(e => (userId is null || e.UserId == userId) && (jobId is null || e.JobId == jobId) && (from is null || e.Date >= from) && (to is null || e.Date <= to))
             .ToList());
 

@@ -15,6 +15,7 @@ public partial class TimeReportViewModel : ViewModelBase
     private readonly IApiClient _api;
     private readonly UserDto _currentUser;
     private bool _loaded;
+    private int _reloads;
 
     public TimeReportViewModel(IApiClient api, UserDto currentUser, TimeProvider time)
     {
@@ -84,19 +85,24 @@ public partial class TimeReportViewModel : ViewModelBase
     private async void ReloadIfLoaded()
     {
         if (!_loaded) return;
-        ClearForm();
+        if (Editing is not null) ClearForm();
         await ReloadAsync(null);
     }
 
     private async Task ReloadAsync(string? notice)
     {
+        var reload = ++_reloads;
+        IReadOnlyList<TimeEntryDto> entries = [];
         var error = await ErrorMessages.RunAsync(async () =>
         {
             if (SelectedPerson is not { } person) return;
             var day = DateOnly.FromDateTime(Date);
-            Replace(Entries, await _api.GetTimeEntriesAsync(person.Id, null, day, day));
-            DayTotal = Entries.Sum(e => e.Hours);
+            entries = await _api.GetTimeEntriesAsync(person.Id, null, day, day);
         });
+        // Quick day or person changes can answer out of order; only the latest request may fill the list.
+        if (reload != _reloads) return;
+        Replace(Entries, entries);
+        DayTotal = Entries.Sum(e => e.Hours);
         Error = error ?? notice;
     }
 
@@ -111,8 +117,8 @@ public partial class TimeReportViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
-        var request = new SaveTimeEntryRequest(SelectedPerson!.Id, SelectedJob!.Id, DateOnly.FromDateTime(Date), Hours!.Value, Activity, Comment);
         var editing = Editing;
+        var request = new SaveTimeEntryRequest(SelectedPerson!.Id, SelectedJob!.Id, editing?.Date ?? DateOnly.FromDateTime(Date), Hours!.Value, Activity, Comment);
         var conflict = false;
         var error = await ErrorMessages.RunAsync(
             async () =>
