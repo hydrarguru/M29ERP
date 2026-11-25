@@ -21,4 +21,20 @@ public static class DuplicateKey
             }
         }
     }
+
+    // InnoDB picks one victim when transactions lock rows in opposite orders; the victim is rolled back and is safe to run again.
+    public static async Task<T> RetryDeadlockAsync<T>(Func<Task<T>> action, int attempts = 10)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await action();
+            }
+            catch (MySqlException e) when (attempt < attempts && e.ErrorCode == MySqlErrorCode.LockDeadlock)
+            {
+                await Task.Delay(Random.Shared.Next(5, 25 * attempt));
+            }
+        }
+    }
 }

@@ -301,4 +301,20 @@ public class JobTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Concurrent_moves_into_one_column_never_fail()
+    {
+        var client = await Fixture.LoginAsEmployeeAsync();
+        var customer = await CreateCustomerAsync(client);
+        var columns = await ColumnsAsync(client);
+        var jobs = new List<JobDto>();
+        for (var i = 0; i < 12; i++) jobs.Add(await CreateJobAsync(client, Job(customer.Id, $"Jobb {i}")));
+
+        var responses = await Task.WhenAll(jobs.Select(j => client.PostAsJsonAsync($"/api/jobs/{j.Id}/move", new MoveJobRequest(columns[1].Id, 0, j.Version), Ct)));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        var positions = (await JobsAsync(client)).Where(j => j.ColumnId == columns[1].Id).Select(j => j.Position).Order();
+        Assert.Equal(Enumerable.Range(0, 12), positions);
+    }
 }

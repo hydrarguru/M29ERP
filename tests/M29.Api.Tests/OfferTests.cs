@@ -376,4 +376,17 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Concurrent_approvals_of_many_offers_allow_only_one_and_never_fail()
+    {
+        var (admin, job, first) = await OfferWithRowsAsync();
+        var offers = new List<OfferDto> { first };
+        for (var i = 0; i < 5; i++) offers.Add(await CreateOfferAsync(admin, job.Id));
+
+        var responses = await Task.WhenAll(offers.Select(o => PostStatusAsync(admin, o, OfferStatus.Approved)));
+
+        Assert.Equal(1, responses.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(5, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+    }
 }

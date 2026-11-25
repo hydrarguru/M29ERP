@@ -114,36 +114,41 @@ public static class JobEndpoints
         jobs.MapPost("/{id:int}/move", async (Database db, int id, MoveJobRequest request) =>
         {
             await using var connection = await db.OpenAsync();
-            await using var transaction = await connection.BeginTransactionAsync();
-            if (!await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM board_columns WHERE id = @ColumnId)", request, transaction))
-            {
-                return Results.Problem("Unknown column.", statusCode: 400);
-            }
-
-            var sourceColumnId = await connection.ExecuteScalarAsync<int?>("SELECT column_id FROM jobs WHERE id = @id FOR UPDATE", new { id }, transaction);
-            if (sourceColumnId is null) return Results.NotFound();
-
-            var moved = await connection.ExecuteAsync(
-                "UPDATE jobs SET column_id = @ColumnId, version = version + 1 WHERE id = @id AND version = @Version",
-                new { id, request.ColumnId, request.Version }, transaction);
-            if (moved == 0) return Results.Problem("The job was changed by someone else.", statusCode: 409);
-
-            var target = (await connection.QueryAsync<int>(
-                "SELECT id FROM jobs WHERE column_id = @ColumnId AND id <> @id ORDER BY position, id FOR UPDATE",
-                new { id, request.ColumnId }, transaction)).ToList();
-            target.Insert(Math.Clamp(request.Position, 0, target.Count), id);
-            await RenumberAsync(connection, transaction, target);
-
-            if (sourceColumnId != request.ColumnId)
-            {
-                var source = await connection.QueryAsync<int>(
-                    "SELECT id FROM jobs WHERE column_id = @sourceColumnId ORDER BY position, id FOR UPDATE", new { sourceColumnId }, transaction);
-                await RenumberAsync(connection, transaction, source);
-            }
-
-            await transaction.CommitAsync();
-            return Results.Ok(await FindAsync(connection, id));
+            return await DuplicateKey.RetryDeadlockAsync(() => MoveAsync(connection, id, request));
         });
+    }
+
+    private static async Task<IResult> MoveAsync(MySqlConnection connection, int id, MoveJobRequest request)
+    {
+        await using var transaction = await connection.BeginTransactionAsync();
+        if (!await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM board_columns WHERE id = @ColumnId)", request, transaction))
+        {
+            return Results.Problem("Unknown column.", statusCode: 400);
+        }
+
+        var sourceColumnId = await connection.ExecuteScalarAsync<int?>("SELECT column_id FROM jobs WHERE id = @id FOR UPDATE", new { id }, transaction);
+        if (sourceColumnId is null) return Results.NotFound();
+
+        var moved = await connection.ExecuteAsync(
+            "UPDATE jobs SET column_id = @ColumnId, version = version + 1 WHERE id = @id AND version = @Version",
+            new { id, request.ColumnId, request.Version }, transaction);
+        if (moved == 0) return Results.Problem("The job was changed by someone else.", statusCode: 409);
+
+        var target = (await connection.QueryAsync<int>(
+            "SELECT id FROM jobs WHERE column_id = @ColumnId AND id <> @id ORDER BY position, id FOR UPDATE",
+            new { id, request.ColumnId }, transaction)).ToList();
+        target.Insert(Math.Clamp(request.Position, 0, target.Count), id);
+        await RenumberAsync(connection, transaction, target);
+
+        if (sourceColumnId != request.ColumnId)
+        {
+            var source = await connection.QueryAsync<int>(
+                "SELECT id FROM jobs WHERE column_id = @sourceColumnId ORDER BY position, id FOR UPDATE", new { sourceColumnId }, transaction);
+            await RenumberAsync(connection, transaction, source);
+        }
+
+        await transaction.CommitAsync();
+        return Results.Ok(await FindAsync(connection, id));
     }
 
     private static Task RenumberAsync(MySqlConnection connection, MySqlTransaction transaction, IEnumerable<int> orderedIds) =>

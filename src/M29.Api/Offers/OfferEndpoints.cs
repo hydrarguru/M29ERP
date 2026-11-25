@@ -130,13 +130,13 @@ public static class OfferEndpoints
             await using var connection = await db.OpenAsync();
             try
             {
-                var updated = await connection.ExecuteAsync(
+                var updated = await DuplicateKey.RetryDeadlockAsync(() => connection.ExecuteAsync(
                     """
                     UPDATE offers SET status = @Status, version = version + 1,
                         sent_at = IF(@Status = 'Sent', COALESCE(sent_at, @Now), sent_at)
                     WHERE id = @id AND version = @Version
                     """,
-                    new { id, request.Status, request.Version, Now = time.GetUtcNow().UtcDateTime });
+                    new { id, request.Status, request.Version, Now = time.GetUtcNow().UtcDateTime }));
                 if (updated == 0) return await ExistsAsync(connection, id) ? Results.Problem("The offer was changed by someone else.", statusCode: 409) : Results.NotFound();
             }
             catch (MySqlException e) when (DuplicateKey.Is(e))
