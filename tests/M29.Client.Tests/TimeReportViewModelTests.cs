@@ -239,4 +239,62 @@ public class TimeReportViewModelTests
 
         Assert.Equal((null, null, ""), (vm.Editing, vm.Hours, vm.Activity));
     }
+
+    [Fact]
+    public async Task Today_follows_the_clock_after_midnight()
+    {
+        var clock = new SettableClock(new DateTimeOffset(2026, 11, 15, 10, 0, 0, TimeSpan.Zero));
+        var vm = new TimeReportViewModel(Api(), Employee, clock);
+        await vm.LoadAsync();
+        Assert.False(vm.NextDayCommand.CanExecute(null));
+
+        clock.Now = clock.Now.AddDays(1);
+        await vm.LoadAsync();
+
+        Assert.Equal(new DateTime(2026, 11, 16), vm.Today);
+        Assert.True(vm.NextDayCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Saving_a_row_deleted_elsewhere_leaves_edit_mode_and_reloads()
+    {
+        var api = Api();
+        var entry = Entry(1, Employee, Today, 3m);
+        api.TimeEntries.Add(entry);
+        var vm = await Load(api, Employee);
+        vm.EditCommand.Execute(entry);
+        api.TimeEntries.Clear();
+        api.NextError = new ApiException(HttpStatusCode.NotFound);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(TimeReportViewModel.NotFoundMessage, vm.Error);
+        Assert.Null(vm.Editing);
+        Assert.Empty(vm.Entries);
+    }
+
+    [Fact]
+    public async Task Deleting_a_row_deleted_elsewhere_reloads_with_a_message()
+    {
+        var api = Api();
+        var entry = Entry(1, Employee, Today, 3m);
+        api.TimeEntries.Add(entry);
+        var vm = await Load(api, Employee);
+        api.TimeEntries.Clear();
+        api.NextError = new ApiException(HttpStatusCode.NotFound);
+
+        await vm.DeleteCommand.ExecuteAsync(entry);
+
+        Assert.Equal(TimeReportViewModel.NotFoundMessage, vm.Error);
+        Assert.Empty(vm.Entries);
+    }
+}
+
+public sealed class SettableClock(DateTimeOffset now) : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = now;
+
+    public override DateTimeOffset GetUtcNow() => Now;
+
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
 }

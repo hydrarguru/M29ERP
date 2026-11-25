@@ -70,7 +70,7 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     {
         // The view reloads when it is shown again after the offers page; keep what the user has typed.
         if (!_loaded) await LoadFormAsync();
-        if (_existing is not null) Error ??= await ErrorMessages.RunAsync(LoadHoursAsync);
+        if (_existing is not null && _loaded) Error = await ErrorMessages.RunAsync(LoadHoursAsync);
     }
 
     private async Task LoadHoursAsync()

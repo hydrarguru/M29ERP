@@ -10,9 +10,11 @@ namespace M29.Client.ViewModels;
 public partial class TimeReportViewModel : ViewModelBase
 {
     public const string ConflictMessage = "Tidraden har ändrats av någon annan. Dagen har laddats om.";
+    public const string NotFoundMessage = "Raden finns inte längre. Dagen har laddats om.";
     public const string BadRequestMessage = "Kontrollera uppdrag, timmar och aktivitet. Högst 24 timmar per dag och inget datum framåt i tiden.";
 
     private readonly IApiClient _api;
+    private readonly TimeProvider _time;
     private readonly UserDto _currentUser;
     private bool _loaded;
     private int _reloads;
@@ -21,11 +23,11 @@ public partial class TimeReportViewModel : ViewModelBase
     {
         _api = api;
         _currentUser = currentUser;
-        Today = time.GetLocalNow().Date;
+        _time = time;
         Date = Today;
     }
 
-    public DateTime Today { get; }
+    public DateTime Today => _time.GetLocalNow().Date;
 
     public bool CanPickPerson => _currentUser.Role == Roles.Admin;
 
@@ -102,6 +104,8 @@ public partial class TimeReportViewModel : ViewModelBase
         // Quick day or person changes can answer out of order; only the latest request may fill the list.
         if (reload != _reloads) return;
         Replace(Entries, entries);
+        OnPropertyChanged(nameof(Today));
+        NextDayCommand.NotifyCanExecuteChanged();
         DayTotal = Entries.Sum(e => e.Hours);
         Error = error ?? notice;
     }
@@ -119,7 +123,7 @@ public partial class TimeReportViewModel : ViewModelBase
     {
         var editing = Editing;
         var request = new SaveTimeEntryRequest(SelectedPerson!.Id, SelectedJob!.Id, editing?.Date ?? DateOnly.FromDateTime(Date), Hours!.Value, Activity, Comment);
-        var conflict = false;
+        var reloadNeeded = false;
         var error = await ErrorMessages.RunAsync(
             async () =>
             {
@@ -128,15 +132,16 @@ public partial class TimeReportViewModel : ViewModelBase
             },
             status =>
             {
-                conflict = status == HttpStatusCode.Conflict;
+                reloadNeeded = status is HttpStatusCode.Conflict or HttpStatusCode.NotFound;
                 return status switch
                 {
                     HttpStatusCode.Conflict => ConflictMessage,
+                    HttpStatusCode.NotFound => NotFoundMessage,
                     HttpStatusCode.BadRequest => BadRequestMessage,
                     _ => null,
                 };
             });
-        if (error is not null && !conflict)
+        if (error is not null && !reloadNeeded)
         {
             Error = error;
             return;
@@ -166,7 +171,7 @@ public partial class TimeReportViewModel : ViewModelBase
     {
         var error = await ErrorMessages.RunAsync(
             () => _api.DeleteTimeEntryAsync(entry.Id, entry.Version),
-            status => status == HttpStatusCode.Conflict ? ConflictMessage : null);
+            status => status switch { HttpStatusCode.Conflict => ConflictMessage, HttpStatusCode.NotFound => NotFoundMessage, _ => null });
         if (Editing?.Id == entry.Id) ClearForm();
         await ReloadAsync(error);
     }

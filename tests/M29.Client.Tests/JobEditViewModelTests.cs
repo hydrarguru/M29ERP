@@ -278,4 +278,22 @@ public class JobEditViewModelTests
         Assert.Empty(api.JobHoursRequests);
         Assert.Null(vm.HoursText);
     }
+
+    [Fact]
+    public async Task Hours_reload_after_a_failed_load()
+    {
+        var api = Api();
+        api.JobHours.Add(new JobHoursDto(9, 10m, null, 0m, null, BudgetLevel.None));
+        var vm = new JobEditViewModel(api, Existing, null, _ => { });
+        await vm.LoadAsync();
+        api.NextError = new ApiException(HttpStatusCode.InternalServerError);
+        await vm.LoadAsync();
+        Assert.NotNull(vm.Error);
+        api.JobHours[0] = new JobHoursDto(9, 12m, null, 0m, null, BudgetLevel.None);
+
+        await vm.LoadAsync();
+
+        Assert.Null(vm.Error);
+        Assert.Equal("Tid: 12,00 h (ingen godkänd offert)", vm.HoursText);
+    }
 }
