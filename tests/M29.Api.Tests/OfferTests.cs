@@ -341,4 +341,28 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Employee_can_download_pdf()
+    {
+        var (_, job, offer) = await OfferWithRowsAsync();
+        var employee = await Fixture.LoginAsEmployeeAsync();
+
+        var response = await employee.GetAsync($"/api/offers/{offer.Id}/pdf", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains(job.Number, response.Content.Headers.ContentDisposition?.FileNameStar ?? response.Content.Headers.ContentDisposition?.FileName);
+        Assert.Equal("%PDF"u8.ToArray(), (await response.Content.ReadAsByteArrayAsync(Ct))[..4]);
+    }
+
+    [Fact]
+    public async Task Pdf_of_unknown_offer_returns_404()
+    {
+        var employee = await Fixture.LoginAsEmployeeAsync();
+
+        var response = await employee.GetAsync("/api/offers/999999/pdf", Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }

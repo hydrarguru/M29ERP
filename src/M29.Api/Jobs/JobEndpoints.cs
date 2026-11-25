@@ -156,7 +156,7 @@ public static class JobEndpoints
         return null;
     }
 
-    private static async Task<JobDto?> FindAsync(MySqlConnection connection, int id) =>
+    internal static async Task<JobDto?> FindAsync(MySqlConnection connection, int id) =>
         (await connection.QuerySingleOrDefaultAsync<JobRow>($"{Select} WHERE j.id = @id", new { id }))?.ToDto();
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -3,10 +3,12 @@
     <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="MySqlConnector" Version="3.0.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\M29.Contracts\M29.Contracts.csproj" />
     <EmbeddedResource Include="Db\Migrations\*.sql" />
+    <EmbeddedResource Include="Offers\logo.png" />
     <InternalsVisibleTo Include="M29.Api.Tests" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,118 @@
+using M29.Contracts;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace M29.Api.Offers;
+
+public static class OfferPdf
+{
+    private const string Muted = "#667085";
+    private static readonly byte[] Logo = ReadLogo();
+
+    static OfferPdf() => QuestPDF.Settings.License = LicenseType.Community;
+
+    public static byte[] Render(OfferDto offer, JobDto job, CustomerDto customer, DateOnly date) =>
+        Document.Create(document => document.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(2, Unit.Centimetre);
+            page.DefaultTextStyle(style => style.FontSize(10));
+            page.Header().PaddingBottom(20).Row(row =>
+            {
+                row.ConstantItem(120).Height(60).AlignLeft().Image(Logo).FitArea();
+                row.RelativeItem().AlignRight().Column(column =>
+                {
+                    column.Item().AlignRight().Text("Offert").FontSize(20).SemiBold();
+                    column.Item().AlignRight().Text($"{job.Number} v{offer.VersionNo}");
+                    column.Item().AlignRight().Text(date.ToString("yyyy-MM-dd")).FontColor(Muted);
+                });
+            });
+            page.Content().Column(column =>
+            {
+                column.Spacing(12);
+                column.Item().Column(block =>
+                {
+                    block.Item().Text(customer.Name).SemiBold();
+                    foreach (var line in CustomerLines(customer)) block.Item().Text(line);
+                });
+                column.Item().Text(job.Title).FontSize(13).SemiBold();
+                if (offer.Note is { } note) column.Item().Text(note);
+                column.Item().Table(table => RowsTable(table, offer));
+                column.Item().AlignRight().Width(240).Column(totals =>
+                {
+                    TotalLine(totals, "Summa exkl. moms", offer.Subtotal, bold: false);
+                    TotalLine(totals, "Moms 25 %", offer.Vat, bold: false);
+                    TotalLine(totals, "Att betala", offer.Total, bold: true);
+                });
+            });
+            page.Footer().AlignCenter().Text(text =>
+            {
+                text.DefaultTextStyle(style => style.FontColor(Muted).FontSize(8));
+                text.Span("M29 Kreateam · Sida ");
+                text.CurrentPageNumber();
+                text.Span(" av ");
+                text.TotalPages();
+            });
+        })).GeneratePdf();
+
+    private static IEnumerable<string> CustomerLines(CustomerDto customer)
+    {
+        if (customer.ContactPerson is { } contact) yield return $"Att: {contact}";
+        if (customer.Address is { } address) yield return address;
+        if (customer.OrgNo is { } orgNo) yield return $"Org.nr {orgNo}";
+    }
+
+    private static void RowsTable(TableDescriptor table, OfferDto offer)
+    {
+        table.ColumnsDefinition(columns =>
+        {
+            columns.RelativeColumn(5);
+            columns.RelativeColumn(1.3f);
+            columns.RelativeColumn(1);
+            columns.RelativeColumn(2);
+            columns.RelativeColumn(2);
+        });
+        table.Header(header =>
+        {
+            HeaderCell(header.Cell()).Text("Beskrivning");
+            HeaderCell(header.Cell()).AlignRight().Text("Antal");
+            HeaderCell(header.Cell()).PaddingLeft(8).Text("Enhet");
+            HeaderCell(header.Cell()).AlignRight().Text("Á-pris");
+            HeaderCell(header.Cell()).AlignRight().Text("Belopp");
+        });
+        foreach (var row in offer.Rows)
+        {
+            BodyCell(table.Cell()).Text(row.Description);
+            BodyCell(table.Cell()).AlignRight().Text(row.Quantity.ToString("#,0.##", OfferMath.SwedishNumbers));
+            BodyCell(table.Cell()).PaddingLeft(8).Text(row.Kind == OfferRowKind.Labour ? "tim" : "st");
+            BodyCell(table.Cell()).AlignRight().Text(OfferMath.Sek(row.UnitPrice));
+            BodyCell(table.Cell()).AlignRight().Text(OfferMath.Sek(row.Amount));
+        }
+    }
+
+    private static IContainer HeaderCell(IContainer cell) =>
+        cell.BorderBottom(1).BorderColor(Colors.Grey.Darken1).PaddingVertical(4).DefaultTextStyle(style => style.SemiBold());
+
+    private static IContainer BodyCell(IContainer cell) =>
+        cell.BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(4);
+
+    private static void TotalLine(ColumnDescriptor column, string label, decimal amount, bool bold) =>
+        column.Item().PaddingVertical(2).Row(row =>
+        {
+            var text = row.RelativeItem().Text(label);
+            var value = row.RelativeItem().AlignRight().Text(OfferMath.Sek(amount));
+            if (!bold) return;
+            text.SemiBold();
+            value.SemiBold();
+        });
+
+    private static byte[] ReadLogo()
+    {
+        using var stream = typeof(OfferPdf).Assembly.GetManifestResourceStream("M29.Api.Offers.logo.png")
+            ?? throw new InvalidOperationException("Offer logo resource not found.");
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+}

@@ -1,0 +1,30 @@
+using System.Text;
+using M29.Api.Offers;
+using M29.Contracts;
+
+namespace M29.Api.Tests;
+
+public class OfferPdfTests
+{
+    private static readonly JobDto Job = new(1, "1042-2611-01", 1, "Åkerö Bygg AB", "Mässmonter Älvsjö", null, null, null, null, null, 1, 0, 1);
+    private static readonly CustomerDto Customer = new(1, 1042, "Åkerö Bygg AB", "556677-8899", "Örjan Ås", null, null, null);
+
+    private static OfferDto Offer(int rowCount)
+    {
+        var rows = Enumerable.Range(1, rowCount).Select(i => i % 2 == 0
+            ? new OfferRowDto(OfferRowKind.Labour, $"Montering dag {i}", 8m, null, null, 650m, 5200m)
+            : new OfferRowDto(OfferRowKind.Material, $"Skivor, målade ä/ö {i}", 3m, null, null, 114.99m, 344.97m)).ToList();
+        var (subtotal, vat, total) = OfferMath.Totals(rows.Select(r => r.Amount));
+        return new OfferDto(7, 1, 2, OfferStatus.Sent, "Pris enligt ritning från 2026-11-20.", DateTime.UtcNow, null, rows, subtotal, vat, total, 3);
+    }
+
+    private static string Header(byte[] pdf) => Encoding.ASCII.GetString(pdf, 0, Math.Min(4, pdf.Length));
+
+    [Fact]
+    public void Render_returns_pdf_bytes() =>
+        Assert.Equal("%PDF", Header(OfferPdf.Render(Offer(3), Job, Customer, new DateOnly(2026, 11, 25))));
+
+    [Fact]
+    public void Long_offer_spans_pages() =>
+        Assert.Equal("%PDF", Header(OfferPdf.Render(Offer(120), Job, Customer, new DateOnly(2026, 11, 25))));
+}

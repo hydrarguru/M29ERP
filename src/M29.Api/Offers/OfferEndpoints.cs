@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Dapper;
 using M29.Api.Auth;
+using M29.Api.Customers;
 using M29.Api.Db;
+using M29.Api.Jobs;
 using M29.Contracts;
 using MySqlConnector;
 
@@ -110,6 +112,16 @@ public static class OfferEndpoints
             await transaction.CommitAsync();
             return Results.Ok(await FindAsync(connection, id, showCost: true));
         }).RequireAuthorization(AuthSetup.AdminPolicy);
+
+        offers.MapGet("/{id:int}/pdf", async (Database db, TimeProvider time, int id) =>
+        {
+            await using var connection = await db.OpenAsync();
+            if (await FindAsync(connection, id, showCost: false) is not { } offer) return Results.NotFound();
+            var job = (await JobEndpoints.FindAsync(connection, offer.JobId))!;
+            var customer = (await CustomerEndpoints.FindAsync(connection, job.CustomerId))!;
+            var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(offer.SentAt is { } sentAt ? new DateTimeOffset(sentAt) : time.GetUtcNow(), JobNumber.Stockholm).DateTime);
+            return Results.File(OfferPdf.Render(offer, job, customer, date), "application/pdf", $"Offert {job.Number} v{offer.VersionNo}.pdf");
+        });
 
         offers.MapPost("/{id:int}/status", async (Database db, TimeProvider time, int id, SetOfferStatusRequest request) =>
         {

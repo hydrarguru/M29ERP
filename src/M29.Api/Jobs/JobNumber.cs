@@ -2,7 +2,7 @@ namespace M29.Api.Jobs;
 
 public static class JobNumber
 {
-    private static readonly TimeZoneInfo Stockholm = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
+    internal static readonly TimeZoneInfo Stockholm = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
 
     public static string YearMonth(DateTimeOffset utcNow) => TimeZoneInfo.ConvertTime(utcNow, Stockholm).ToString("yyMM");
 

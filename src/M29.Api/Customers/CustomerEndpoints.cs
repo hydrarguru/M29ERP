@@ -72,7 +72,7 @@ public static class CustomerEndpoints
         }).RequireAuthorization(AuthSetup.AdminPolicy);
     }
 
-    private static Task<CustomerDto?> FindAsync(MySqlConnection connection, int id) =>
+    internal static Task<CustomerDto?> FindAsync(MySqlConnection connection, int id) =>
         connection.QuerySingleOrDefaultAsync<CustomerDto>($"SELECT {Columns} FROM customers WHERE id = @id", new { id });
 
     private static CustomerRow Trimmed(SaveCustomerRequest r) =>
