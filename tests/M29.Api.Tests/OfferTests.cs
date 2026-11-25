@@ -39,6 +39,16 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
         return (admin, job, (await response.Content.ReadFromJsonAsync<OfferDto>(Ct))!);
     }
 
+    private static async Task<OfferDto> SetStatusAsync(HttpClient admin, OfferDto offer, string status)
+    {
+        var response = await PostStatusAsync(admin, offer, status);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<OfferDto>(Ct))!;
+    }
+
+    private static Task<HttpResponseMessage> PostStatusAsync(HttpClient client, OfferDto offer, string status) =>
+        client.PostAsJsonAsync($"/api/offers/{offer.Id}/status", new SetOfferStatusRequest(status, offer.Version), Ct);
+
     [Fact]
     public async Task First_offer_is_draft_version_1_and_next_is_2()
     {
@@ -150,9 +160,9 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Update_of_sent_offer_returns_409()
     {
         var (admin, _, offer) = await OfferWithRowsAsync();
-        await Fixture.ExecuteAsync($"UPDATE offers SET status = 'Sent' WHERE id = {offer.Id}");
+        var sent = await SetStatusAsync(admin, offer, OfferStatus.Sent);
 
-        var response = await UpdateAsync(admin, offer, Work);
+        var response = await UpdateAsync(admin, sent, Work);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -235,5 +245,100 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
         };
 
         Assert.All(responses, r => Assert.Equal(HttpStatusCode.NotFound, r.StatusCode));
+    }
+
+    [Fact]
+    public async Task Sending_sets_sent_at_once()
+    {
+        var (admin, _, offer) = await OfferWithRowsAsync();
+        var firstSent = Fixture.Time.Now;
+
+        var sent = await SetStatusAsync(admin, offer, OfferStatus.Sent);
+        Fixture.Time.Advance(TimeSpan.FromHours(1));
+        var draft = await SetStatusAsync(admin, sent, OfferStatus.Draft);
+        var resent = await SetStatusAsync(admin, draft, OfferStatus.Sent);
+
+        Assert.Null(offer.SentAt);
+        Assert.Equal(firstSent.UtcDateTime, sent.SentAt);
+        Assert.Equal(firstSent.UtcDateTime, resent.SentAt);
+    }
+
+    [Fact]
+    public async Task Second_approved_offer_on_same_job_returns_409()
+    {
+        var (admin, job, first) = await OfferWithRowsAsync();
+        var second = await CreateOfferAsync(admin, job.Id);
+        await SetStatusAsync(admin, first, OfferStatus.Approved);
+
+        var response = await PostStatusAsync(admin, second, OfferStatus.Approved);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Approved_offers_on_different_jobs_are_allowed()
+    {
+        var (admin, _, first) = await OfferWithRowsAsync();
+        var other = await CreateOfferAsync(admin, (await CreateJobAsync(admin)).Id);
+
+        await SetStatusAsync(admin, first, OfferStatus.Approved);
+        var approved = await SetStatusAsync(admin, other, OfferStatus.Approved);
+
+        Assert.Equal(OfferStatus.Approved, approved.Status);
+    }
+
+    [Fact]
+    public async Task Concurrent_approvals_allow_only_one()
+    {
+        var (admin, job, first) = await OfferWithRowsAsync();
+        var second = await CreateOfferAsync(admin, job.Id);
+
+        var responses = await Task.WhenAll(PostStatusAsync(admin, first, OfferStatus.Approved), PostStatusAsync(admin, second, OfferStatus.Approved));
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], responses.Select(r => r.StatusCode).Order());
+    }
+
+    [Fact]
+    public async Task Rejecting_approved_offer_frees_approval()
+    {
+        var (admin, job, first) = await OfferWithRowsAsync();
+        var second = await CreateOfferAsync(admin, job.Id);
+        var approved = await SetStatusAsync(admin, first, OfferStatus.Approved);
+        await SetStatusAsync(admin, approved, OfferStatus.Rejected);
+
+        var now = await SetStatusAsync(admin, second, OfferStatus.Approved);
+
+        Assert.Equal(OfferStatus.Approved, now.Status);
+    }
+
+    [Fact]
+    public async Task Status_with_stale_version_returns_409()
+    {
+        var (admin, _, offer) = await OfferWithRowsAsync();
+
+        var response = await PostStatusAsync(admin, offer with { Version = offer.Version - 1 }, OfferStatus.Sent);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Unknown_status_returns_400()
+    {
+        var (admin, _, offer) = await OfferWithRowsAsync();
+
+        var response = await PostStatusAsync(admin, offer, "Maybe");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Employee_cannot_change_status()
+    {
+        var (_, _, offer) = await OfferWithRowsAsync();
+        var employee = await Fixture.LoginAsEmployeeAsync();
+
+        var response = await PostStatusAsync(employee, offer, OfferStatus.Sent);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 }

@@ -111,6 +111,30 @@ public static class OfferEndpoints
             return Results.Ok(await FindAsync(connection, id, showCost: true));
         }).RequireAuthorization(AuthSetup.AdminPolicy);
 
+        offers.MapPost("/{id:int}/status", async (Database db, TimeProvider time, int id, SetOfferStatusRequest request) =>
+        {
+            if (!OfferStatus.All.Contains(request.Status)) return Results.Problem("Unknown status.", statusCode: 400);
+
+            await using var connection = await db.OpenAsync();
+            try
+            {
+                var updated = await connection.ExecuteAsync(
+                    """
+                    UPDATE offers SET status = @Status, version = version + 1,
+                        sent_at = IF(@Status = 'Sent', COALESCE(sent_at, @Now), sent_at)
+                    WHERE id = @id AND version = @Version
+                    """,
+                    new { id, request.Status, request.Version, Now = time.GetUtcNow().UtcDateTime });
+                if (updated == 0) return await ExistsAsync(connection, id) ? Results.Problem("The offer was changed by someone else.", statusCode: 409) : Results.NotFound();
+            }
+            catch (MySqlException e) when (DuplicateKey.Is(e))
+            {
+                return Results.Problem("Another offer for this job is already approved.", statusCode: 409);
+            }
+
+            return Results.Ok(await FindAsync(connection, id, showCost: true));
+        }).RequireAuthorization(AuthSetup.AdminPolicy);
+
         offers.MapDelete("/{id:int}", async (Database db, int id) =>
         {
             await using var connection = await db.OpenAsync();
