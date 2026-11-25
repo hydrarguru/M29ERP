@@ -36,9 +36,9 @@
                 </DockPanel>
                 <StackPanel Grid.Column="1" Spacing="8">
                     <TextBlock Text="Ny användare" FontWeight="SemiBold" />
-                    <TextBox Text="{Binding NewEmail}" Watermark="E-post" AutomationProperties.Name="E-post för ny användare" />
-                    <TextBox Text="{Binding NewName}" Watermark="Namn" AutomationProperties.Name="Namn för ny användare" />
-                    <TextBox Text="{Binding NewPassword}" PasswordChar="•" Watermark="Lösenord (minst 8 tecken)"
+                    <TextBox Text="{Binding NewEmail}" PlaceholderText="E-post" AutomationProperties.Name="E-post för ny användare" />
+                    <TextBox Text="{Binding NewName}" PlaceholderText="Namn" AutomationProperties.Name="Namn för ny användare" />
+                    <TextBox Text="{Binding NewPassword}" PasswordChar="•" PlaceholderText="Lösenord (minst 8 tecken)"
                              AutomationProperties.Name="Lösenord för ny användare" />
                     <CheckBox Content="Admin" IsChecked="{Binding NewIsAdmin}" />
                     <Button Content="Skapa användare" Command="{Binding CreateCommand}" />
@@ -69,7 +69,7 @@
                     <Button Content="Byt namn" Command="{Binding RenameCommand}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding NewName}" Width="240" Watermark="Ny kategori" AutomationProperties.Name="Ny kategori" />
+                    <TextBox Text="{Binding NewName}" Width="240" PlaceholderText="Ny kategori" AutomationProperties.Name="Ny kategori" />
                     <Button Content="Lägg till" Command="{Binding AddCommand}" />
                 </StackPanel>
             </StackPanel>
@@ -100,7 +100,7 @@
                     <Button Content="Byt namn" Command="{Binding RenameCommand}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding NewName}" Width="240" Watermark="Ny kolumn" AutomationProperties.Name="Ny kolumn" />
+                    <TextBox Text="{Binding NewName}" Width="240" PlaceholderText="Ny kolumn" AutomationProperties.Name="Ny kolumn" />
                     <Button Content="Lägg till" Command="{Binding AddCommand}" />
                 </StackPanel>
             </StackPanel>

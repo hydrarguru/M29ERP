@@ -8,7 +8,7 @@
         <DockPanel Grid.Column="0" Margin="0,0,16,0">
             <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
                 <TextBlock Text="Kunder" FontSize="20" FontWeight="SemiBold" />
-                <TextBox Text="{Binding Search}" Watermark="Sök namn eller kundnummer" AutomationProperties.Name="Sök kund" />
+                <TextBox Text="{Binding Search}" PlaceholderText="Sök namn eller kundnummer" AutomationProperties.Name="Sök kund" />
                 <Button Content="Ny kund" Command="{Binding NewCustomerCommand}" />
                 <TextBlock Text="{Binding Error}" Foreground="#B42318"
                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

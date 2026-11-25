@@ -6,7 +6,7 @@
              x:DataType="vm:BoardViewModel">
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
-            <TextBox Text="{Binding Filter}" Watermark="Sök nummer, titel eller kund" Width="320"
+            <TextBox Text="{Binding Filter}" PlaceholderText="Sök nummer, titel eller kund" Width="320"
                      AutomationProperties.Name="Sök på tavlan" />
             <Button Content="Nytt uppdrag" Command="{Binding NewJobCommand}" />
             <Button Content="Ladda om" Click="OnReloadClick" />
