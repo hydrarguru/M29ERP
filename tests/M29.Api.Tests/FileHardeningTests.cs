@@ -46,6 +46,19 @@ public class FileHardeningTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(["Första", "Andra"], rows);
     }
 
+    [Fact]
+    public async Task Listing_mails_survives_a_stale_row_that_differs_only_by_case()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        await Fixture.ExecuteAsync($"INSERT INTO job_mails (job_id, file_name, subject, sender) VALUES ({job.Id}, 'Test.eml', 'Gammal', 'a')");
+        await UploadAsync(admin, job.Id, FileFolder.Mail, "test.eml", SampleMail.Offer);
+
+        var response = await admin.GetAsync($"/api/jobs/{job.Id}/files/{FileFolder.Mail}", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private sealed class FolderDeletingStore(IFileStore inner, string root) : IFileStore
     {
         public Task<IReadOnlyList<StoredItem>> ListAsync(string folder) => inner.ListAsync(folder);

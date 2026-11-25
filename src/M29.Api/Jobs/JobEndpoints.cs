@@ -84,6 +84,7 @@ public static class JobEndpoints
 
         jobs.MapPut("/{id:int}", async (Database db, int id, UpdateJobRequest request) =>
         {
+            if (request.Job is null) return Results.Problem("The job is required.", statusCode: 400);
             await using var connection = await db.OpenAsync();
             if (await FindAsync(connection, id) is not { } existing) return Results.NotFound();
             if (existing.CustomerId != request.Job.CustomerId) return Results.Problem("A job cannot be moved to another customer.", statusCode: 400);

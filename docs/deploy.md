@@ -18,9 +18,11 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
     GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON m29erp.* TO 'm29erp'@'172.28.%';
     ```
 
-    Docker Compose-nätverket `m29` har fast adressintervall `172.28.0.0/16` (se `deploy/docker-compose.yml`), så användaren får bara ansluta därifrån. DDL-rättigheterna behövs för migreringarna. Se till att MariaDB lyssnar på en adress som containrarna når (`bind-address` i MariaDB:s konfiguration). Begränsa sedan åtkomsten med brandväggen, så att port 3306 inte är öppen mot internet.
+    Docker Compose-nätverket `m29` har fast adressintervall `172.28.0.0/16` (se `deploy/docker-compose.yml`), så användaren får bara ansluta därifrån. DDL-rättigheterna behövs för migreringarna. Överlappar intervallet ett nät som redan finns på VPS:en misslyckas `docker compose up` med "Pool overlaps". Byt då intervallet i compose-filen och i `CREATE USER`.
 
-    Vilken källadress MariaDB ser beror på Docker-installationen. Kontrollera efter första starten med `SELECT host FROM information_schema.processlist WHERE user = 'm29erp';`. Om adressen inte börjar på `172.28.` (till exempel gateway-adressen), skapa användaren för den adressen i stället.
+    MariaDB måste lyssna på en adress som containrarna når. På Linux pekar `host.docker.internal` (via `host-gateway`) på docker-bryggans adress. Sätt `bind-address = 0.0.0.0` i MariaDB:s konfiguration och stäng port 3306 mot internet med brandväggen, men släpp in nätet från Docker, till exempel `ufw allow from 172.28.0.0/16 to any port 3306 proto tcp`. Utan den regeln blockerar en brandvägg med nekande standard API:ts anslutning. Detta är inte provat på den riktiga VPS:en, så kontrollera det vid första driftsättningen.
+
+    Vilken källadress MariaDB ser beror på Docker-installationen (på OrbStack var den gateway-adressen, inte `172.28.x`). Om API:t inte startar, läs `docker compose -f deploy/docker-compose.yml logs api` efter `Access denied for user 'm29erp'@'<adress>'` och skapa användaren (`CREATE USER` och `GRANT`) för just den adressen. En processlista visar inget när anslutningen nekas.
 
 2. Klona repot på VPS:en och skapa `deploy/.env` från mallen:
 

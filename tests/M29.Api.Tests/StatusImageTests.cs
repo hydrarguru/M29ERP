@@ -244,15 +244,27 @@ public class StatusImageTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
-    public async Task Row_that_cannot_be_saved_removes_the_just_written_file()
+    public async Task Upload_after_the_file_vanished_from_the_store_gets_a_new_name()
     {
         var (admin, _, entry) = await SetupAsync();
         await Fixture.ExecuteAsync($"INSERT INTO job_status_images (entry_id, file_name) VALUES ({entry.Id}, '{entry.Id}-a.png')");
 
         var response = await UploadAsync(admin, entry.Id, "a.png", Png);
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.DoesNotContain(FilesOnDisk(), f => f.EndsWith("a.png"));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal($"{entry.Id}-a (2).png", (await response.Content.ReadFromJsonAsync<FileDto>(Ct))!.Name);
+    }
+
+    [Fact]
+    public async Task Names_differing_only_by_accent_are_both_stored()
+    {
+        var (admin, _, entry) = await SetupAsync();
+
+        var first = await UploadAsync(admin, entry.Id, "cafe.png", Png);
+        var second = await UploadAsync(admin, entry.Id, "café.png", Png);
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
     }
 
     private sealed class CreateFailingStore(IFileStore inner) : IFileStore

@@ -317,4 +317,16 @@ public class JobTests(ApiFixture fixture) : ApiTest(fixture)
         var positions = (await JobsAsync(client)).Where(j => j.ColumnId == columns[1].Id).Select(j => j.Position).Order();
         Assert.Equal(Enumerable.Range(0, 12), positions);
     }
+
+    [Fact]
+    public async Task Put_without_job_returns_400()
+    {
+        var client = await Fixture.LoginAsEmployeeAsync();
+        var customer = await CreateCustomerAsync(client);
+        var job = await CreateJobAsync(client, Job(customer.Id, "Jobb"));
+
+        var response = await client.PutAsJsonAsync($"/api/jobs/{job.Id}", new { version = job.Version }, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }

@@ -107,7 +107,7 @@ public static class FileEndpoints
     private static async Task<Dictionary<string, MailRow>> MailsAsync(MySqlConnection connection, int jobId) =>
         (await connection.QueryAsync<MailRow>(
             "SELECT file_name AS FileName, subject, sender, sent_at AS SentAt FROM job_mails WHERE job_id = @jobId", new { jobId }))
-        .ToDictionary(m => m.FileName, StringComparer.OrdinalIgnoreCase);
+        .ToDictionary(m => m.FileName, StringComparer.Ordinal);
 
     private static FileDto ToDto(StoredItem item, MailRow? mail) =>
         new(item.Name, item.Size, item.ModifiedUtc, mail?.Subject, mail?.Sender,

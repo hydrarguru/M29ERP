@@ -101,6 +101,7 @@ public static class StatusEntryEndpoints
                 }
 
                 var taken = (await store.ListAsync(path)).Select(i => i.Name).ToList();
+                taken.AddRange(await connection.QueryAsync<string>("SELECT file_name FROM job_status_images WHERE entry_id = @id", new { id }, transaction));
                 string storedName;
                 while (true)
                 {
