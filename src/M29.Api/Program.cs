@@ -55,6 +55,7 @@ api.MapJobHoursEndpoints();
 api.MapExtraWorkEndpoints();
 api.MapClaimEndpoints();
 api.MapStatusEntryEndpoints();
+api.MapStatusReportEndpoints();
 
 app.Run();
 

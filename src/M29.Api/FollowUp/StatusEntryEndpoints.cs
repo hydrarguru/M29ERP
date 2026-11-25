@@ -29,9 +29,7 @@ public static class StatusEntryEndpoints
         {
             await using var connection = await db.OpenAsync();
             if (!await JobExistsAsync(connection, jobId)) return Results.NotFound();
-            var rows = await connection.QueryAsync<EntryRow>($"{Select} WHERE e.job_id = @jobId ORDER BY e.entry_date DESC, e.id DESC", new { jobId });
-            var images = await ImagesAsync(connection, "e.job_id = @jobId", new { jobId });
-            return Results.Ok(rows.Select(r => r.ToDto(images[r.Id])).ToList());
+            return Results.Ok((await ForJobAsync(connection, jobId)).OrderByDescending(e => e.Date).ThenByDescending(e => e.Id).ToList());
         });
 
         api.MapPost("/jobs/{jobId:int}/status-entries", async (Database db, TimeProvider time, ClaimsPrincipal user, int jobId, SaveStatusEntryRequest request) =>
@@ -146,6 +144,15 @@ public static class StatusEntryEndpoints
         (await connection.QueryAsync<(int EntryId, string Name)>(
             $"SELECT i.entry_id, i.file_name FROM job_status_images i JOIN job_status_entries e ON e.id = i.entry_id WHERE {filter} ORDER BY i.id", parameters))
         .ToLookup(i => i.EntryId, i => i.Name);
+
+    internal static async Task<List<StatusEntryDto>> ForJobAsync(MySqlConnection connection, int jobId)
+    {
+        var rows = await connection.QueryAsync<EntryRow>($"{Select} WHERE e.job_id = @jobId", new { jobId });
+        var images = await ImagesAsync(connection, "e.job_id = @jobId", new { jobId });
+        return rows.Select(r => r.ToDto(images[r.Id])).ToList();
+    }
+
+    internal const string ImagesFolder = ImagesSubfolder;
 
     internal static bool CanWrite(ClaimsPrincipal user, int authorId) => user.IsInRole(Roles.Admin) || authorId == FollowUpRules.CurrentUserId(user);
 

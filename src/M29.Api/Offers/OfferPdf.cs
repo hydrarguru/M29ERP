@@ -8,7 +8,7 @@ namespace M29.Api.Offers;
 public static class OfferPdf
 {
     private const string Muted = "#667085";
-    private static readonly byte[] Logo = ReadLogo();
+    internal static readonly byte[] Logo = ReadLogo();
 
     static OfferPdf() => QuestPDF.Settings.License = LicenseType.Community;
 

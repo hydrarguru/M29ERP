@@ -57,3 +57,5 @@ public record StatusEntryDto(
 public record SaveStatusEntryRequest(DateOnly Date, string Text);
 
 public record UpdateStatusEntryRequest(SaveStatusEntryRequest Entry, int Version);
+
+public record StatusReportRequest(IReadOnlyList<int> EntryIds);
