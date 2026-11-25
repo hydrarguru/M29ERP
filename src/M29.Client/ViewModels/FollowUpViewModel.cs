@@ -8,11 +8,14 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto currentUser, Action close) : ViewModelBase
+public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto currentUser, Action close, TimeProvider? time = null) : ViewModelBase
 {
     public const string ConflictMessage = "Någon annan har ändrat posten. Ladda om och försök igen.";
     public const string ForbiddenMessage = "Du har inte behörighet till det här.";
     public const string InvalidFormMessage = "Kontrollera uppgifterna. Beskrivning krävs och belopp och timmar måste vara 0 eller mer med högst två decimaler.";
+
+    public const string EntryInvalidMessage = "Skriv en text till posten. Datumet får inte ligga framåt i tiden.";
+    public const string NoEntrySelectedMessage = "Välj minst en post till rapporten.";
 
     private const decimal MaxValue = 9_999_999.99m;
 
@@ -65,7 +68,11 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     [ObservableProperty] public partial string ClaimCost { get; set; } = "";
     [ObservableProperty] public partial ClaimDto? EditingClaim { get; set; }
 
-    public async Task LoadAsync() => Error = await ErrorMessages.RunAsync(ReloadAsync, Describe);
+    public async Task LoadAsync()
+    {
+        Error = await ErrorMessages.RunAsync(ReloadAsync, status => Describe(status));
+        Error ??= await ErrorMessages.RunAsync(ReloadReportsAsync, status => Describe(status));
+    }
 
     [RelayCommand]
     private async Task SaveExtraWorkAsync()
@@ -150,17 +157,108 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     [RelayCommand]
     private Task DeleteClaimAsync(ClaimDto claim) => MutateAsync(() => _api.DeleteClaimAsync(claim.Id, claim.Version));
 
+    public ObservableCollection<StatusEntryDto> SelectedForReport { get; } = [];
+    public ObservableCollection<FileDto> Reports { get; } = [];
+
+    [ObservableProperty] public partial DateTime NewEntryDate { get; set; } = Today(time);
+    [ObservableProperty] public partial string NewEntryText { get; set; } = "";
+    [ObservableProperty] public partial StatusEntryDto? EditingEntry { get; set; }
+
+    public bool CanModify(StatusEntryDto entry) => IsAdmin || entry.AuthorId == currentUser.Id;
+
+    [RelayCommand]
+    private async Task SaveEntryAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewEntryText) || NewEntryDate.Date > Today(time))
+        {
+            Error = EntryInvalidMessage;
+            return;
+        }
+
+        var request = new SaveStatusEntryRequest(DateOnly.FromDateTime(NewEntryDate), NewEntryText.Trim());
+        var editing = EditingEntry;
+        await MutateAsync(async () =>
+        {
+            if (editing is null) await _api.CreateStatusEntryAsync(Job.Id, request);
+            else await _api.UpdateStatusEntryAsync(editing.Id, new UpdateStatusEntryRequest(request, editing.Version));
+            CancelEntryEdit();
+        }, EntryInvalidMessage);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanModify))]
+    private void EditEntry(StatusEntryDto entry)
+    {
+        EditingEntry = entry;
+        NewEntryDate = entry.Date.ToDateTime(TimeOnly.MinValue);
+        NewEntryText = entry.Text;
+    }
+
+    [RelayCommand]
+    private void CancelEntryEdit()
+    {
+        EditingEntry = null;
+        NewEntryDate = Today(time);
+        NewEntryText = "";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanModify))]
+    private Task DeleteEntryAsync(StatusEntryDto entry) => MutateAsync(() => _api.DeleteStatusEntryAsync(entry.Id, entry.Version));
+
+    public async Task AttachImageAsync(StatusEntryDto entry, string fileName, byte[] content)
+    {
+        if (content.Length > FileFolder.MaxBytes)
+        {
+            Error = FilesViewModel.TooLargeMessage;
+            return;
+        }
+
+        await MutateAsync(() => _api.UploadStatusImageAsync(entry.Id, fileName, content), FilesViewModel.UploadFailedMessage);
+    }
+
+    public async Task<byte[]?> DownloadImageAsync(StatusEntryDto entry, string name)
+    {
+        byte[]? content = null;
+        Error = await ErrorMessages.RunAsync(async () => content = await _api.DownloadStatusImageAsync(entry.Id, name), status => Describe(status));
+        return content;
+    }
+
+    public Task DeleteImageAsync(StatusEntryDto entry, string name) => MutateAsync(() => _api.DeleteStatusImageAsync(entry.Id, name));
+
+    public async Task<byte[]?> CreateReportAsync()
+    {
+        if (SelectedForReport.Count == 0)
+        {
+            Error = NoEntrySelectedMessage;
+            return null;
+        }
+
+        byte[]? pdf = null;
+        var ids = SelectedForReport.Select(e => e.Id).Distinct().ToList();
+        Error = await ErrorMessages.RunAsync(async () => pdf = await _api.CreateStatusReportAsync(Job.Id, new StatusReportRequest(ids)), status => Describe(status));
+        if (Error is null) Error = await ErrorMessages.RunAsync(ReloadReportsAsync, status => Describe(status));
+        return pdf;
+    }
+
+    public async Task<byte[]?> DownloadReportAsync(FileDto report)
+    {
+        byte[]? content = null;
+        Error = await ErrorMessages.RunAsync(async () => content = await _api.DownloadFileAsync(Job.Id, FileFolder.Reports, report.Name), status => Describe(status));
+        return content;
+    }
+
     [RelayCommand]
     private void Close() => close();
 
     private Task SetStatusAsync(ExtraWorkDto extra, string status) =>
         MutateAsync(() => _api.SetExtraWorkStatusAsync(extra.Id, new SetExtraWorkStatusRequest(status, extra.Version)));
 
-    private async Task MutateAsync(Func<Task> action)
+    private async Task MutateAsync(Func<Task> action, string badRequest = InvalidFormMessage)
     {
-        Error = await ErrorMessages.RunAsync(action, Describe);
-        Error ??= await ErrorMessages.RunAsync(ReloadAsync, Describe);
+        Error = await ErrorMessages.RunAsync(action, status => Describe(status, badRequest));
+        Error ??= await ErrorMessages.RunAsync(ReloadAsync, status => Describe(status));
     }
+
+    private async Task ReloadReportsAsync() => Replace(Reports, await _api.GetFilesAsync(Job.Id, FileFolder.Reports));
 
     private async Task ReloadAsync()
     {
@@ -171,13 +269,16 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
         OnPropertyChanged(nameof(OverviewText));
     }
 
-    private static string? Describe(HttpStatusCode status) => status switch
+    private static string? Describe(HttpStatusCode status, string badRequest = InvalidFormMessage) => status switch
     {
         HttpStatusCode.Conflict => ConflictMessage,
         HttpStatusCode.Forbidden => ForbiddenMessage,
-        HttpStatusCode.BadRequest => InvalidFormMessage,
+        HttpStatusCode.BadRequest => badRequest,
+        HttpStatusCode.BadGateway => FilesViewModel.FileServerMessage,
         _ => null,
     };
+
+    private static DateTime Today(TimeProvider? time) => (time ?? TimeProvider.System).GetLocalNow().Date;
 
     private static string Format(decimal value) => value.ToString("0.##", OfferMath.SwedishNumbers);
 

@@ -234,4 +234,190 @@ public class FollowUpViewModelTests
 
         Assert.True(closed);
     }
+
+    private static readonly FixedClock Noon = new(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero));
+
+    private static StatusEntryDto Entry(int id, int authorId, params string[] images) =>
+        new(id, 9, new DateOnly(2026, 11, 15), $"Post {id}", authorId, "Författare", images, DateTime.UtcNow, 1);
+
+    private static async Task<(FakeApiClient Api, FollowUpViewModel Vm)> LoadEntries(UserDto user, params StatusEntryDto[] entries)
+    {
+        var api = new FakeApiClient();
+        api.StatusEntries.AddRange(entries);
+        var vm = new FollowUpViewModel(api, Job, user, () => { }, Noon);
+        await vm.LoadAsync();
+        return (api, vm);
+    }
+
+    [Fact]
+    public async Task New_entry_date_defaults_to_today()
+    {
+        var (_, vm) = await LoadEntries(Admin);
+
+        Assert.Equal(new DateTime(2026, 11, 15), vm.NewEntryDate.Date);
+    }
+
+    [Fact]
+    public async Task Adding_entry_requires_text_and_reloads()
+    {
+        var (api, vm) = await LoadEntries(Employee);
+        vm.NewEntryText = "  ";
+        await vm.SaveEntryCommand.ExecuteAsync(null);
+        Assert.Equal(FollowUpViewModel.EntryInvalidMessage, vm.Error);
+        Assert.DoesNotContain(api.Calls, c => c is ValueTuple<string, int, SaveStatusEntryRequest>);
+
+        vm.NewEntryText = " Väggarna är klara ";
+        await vm.SaveEntryCommand.ExecuteAsync(null);
+
+        Assert.Contains(api.Calls, c => c.Equals(("create-entry", 9, new SaveStatusEntryRequest(new DateOnly(2026, 11, 15), "Väggarna är klara"))));
+        Assert.Equal(["Väggarna är klara"], vm.Entries.Select(e => e.Text));
+        Assert.Equal("", vm.NewEntryText);
+        Assert.Null(vm.Error);
+    }
+
+    [Fact]
+    public async Task Editing_entry_sends_update_with_version()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id));
+        vm.EditEntryCommand.Execute(vm.Entries[0]);
+        Assert.Equal("Post 1", vm.NewEntryText);
+        vm.NewEntryText = "Ändrad";
+
+        await vm.SaveEntryCommand.ExecuteAsync(null);
+
+        Assert.Contains(api.Calls, c => c.Equals(("update-entry", 1, new UpdateStatusEntryRequest(new SaveStatusEntryRequest(new DateOnly(2026, 11, 15), "Ändrad"), 1))));
+        Assert.Null(vm.EditingEntry);
+        Assert.Equal("", vm.NewEntryText);
+    }
+
+    [Fact]
+    public async Task Edit_and_delete_only_own_for_employee_but_all_for_admin()
+    {
+        var own = Entry(1, Employee.Id);
+        var others = Entry(2, Admin.Id);
+        var (_, employee) = await LoadEntries(Employee, own, others);
+        var (_, admin) = await LoadEntries(Admin, own, others);
+
+        Assert.True(employee.DeleteEntryCommand.CanExecute(own));
+        Assert.False(employee.DeleteEntryCommand.CanExecute(others));
+        Assert.False(employee.EditEntryCommand.CanExecute(others));
+        Assert.True(admin.DeleteEntryCommand.CanExecute(others));
+        Assert.True(admin.EditEntryCommand.CanExecute(own));
+    }
+
+    [Fact]
+    public async Task Deleting_entry_sends_call()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id));
+
+        await vm.DeleteEntryCommand.ExecuteAsync(vm.Entries[0]);
+
+        Assert.Contains(api.Calls, c => c.Equals(("delete-entry", 1, 1)));
+        Assert.Empty(vm.Entries);
+    }
+
+    [Fact]
+    public async Task Oversize_image_is_rejected_without_call()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id));
+        var calls = api.Calls.Count;
+
+        await vm.AttachImageAsync(vm.Entries[0], "a.png", new byte[FileFolder.MaxBytes + 1]);
+
+        Assert.Equal(calls, api.Calls.Count);
+        Assert.Equal(FilesViewModel.TooLargeMessage, vm.Error);
+    }
+
+    [Fact]
+    public async Task Attaching_downloading_and_deleting_image()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id));
+
+        await vm.AttachImageAsync(vm.Entries[0], "a.png", [1, 2, 3]);
+        var content = await vm.DownloadImageAsync(vm.Entries[0], "1-a.png");
+        await vm.DeleteImageAsync(vm.Entries[0], "1-a.png");
+
+        Assert.Contains(api.Calls, c => c.Equals(("upload-image", 1, "a.png", 3)));
+        Assert.Equal(api.FileContent, content);
+        Assert.Contains(api.Calls, c => c.Equals(("delete-image", 1, "1-a.png")));
+        Assert.Empty(vm.Entries[0].Images);
+    }
+
+    [Fact]
+    public async Task Upload_rejected_by_server_shows_upload_message()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id));
+        api.NextError = new ApiException(HttpStatusCode.BadRequest);
+
+        await vm.AttachImageAsync(vm.Entries[0], "a.svg", [1]);
+
+        Assert.Equal(FilesViewModel.UploadFailedMessage, vm.Error);
+    }
+
+    [Fact]
+    public async Task Create_report_without_selection_gives_message_and_no_call()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id));
+
+        var pdf = await vm.CreateReportAsync();
+
+        Assert.Null(pdf);
+        Assert.Equal(FollowUpViewModel.NoEntrySelectedMessage, vm.Error);
+        Assert.DoesNotContain(api.Calls, c => c is ValueTuple<string, int, IReadOnlyList<int>>);
+    }
+
+    [Fact]
+    public async Task Create_report_sends_selected_ids_and_reloads_report_list()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id), Entry(2, Employee.Id), Entry(3, Employee.Id));
+        vm.SelectedForReport.Add(vm.Entries[0]);
+        vm.SelectedForReport.Add(vm.Entries[2]);
+        api.Files["reports"] = [new FileDto("Lägesrapport.pdf", 10, DateTime.UtcNow, null, null, null)];
+
+        var pdf = await vm.CreateReportAsync();
+
+        Assert.Equal(api.ReportPdf, pdf);
+        var call = Assert.Single(api.Calls.OfType<ValueTuple<string, int, IReadOnlyList<int>>>());
+        Assert.Equal([1, 3], call.Item3);
+        Assert.Equal(["Lägesrapport.pdf"], vm.Reports.Select(r => r.Name));
+        Assert.Null(vm.Error);
+    }
+
+    [Fact]
+    public async Task Downloading_a_report_returns_bytes()
+    {
+        var (api, vm) = await LoadEntries(Employee);
+
+        var content = await vm.DownloadReportAsync(new FileDto("r.pdf", 1, DateTime.UtcNow, null, null, null));
+
+        Assert.Equal(api.FileContent, content);
+        Assert.Contains(api.Calls, c => c.Equals(("download", 9, "reports", "r.pdf")));
+    }
+
+    [Fact]
+    public async Task File_server_down_shows_file_server_message_but_still_loads_the_rest()
+    {
+        var api = new FakeApiClient();
+        api.ExtraWorks.Add(Extra(1));
+        api.FailingFolders.Add("reports");
+        var vm = new FollowUpViewModel(api, Job, Admin, () => { }, Noon);
+
+        await vm.LoadAsync();
+
+        Assert.Equal(FilesViewModel.FileServerMessage, vm.Error);
+        Assert.Single(vm.ExtraWorks);
+    }
+
+    [Fact]
+    public async Task Report_error_502_shows_file_server_message()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id));
+        vm.SelectedForReport.Add(vm.Entries[0]);
+        api.ReportError = new ApiException(HttpStatusCode.BadGateway);
+
+        var pdf = await vm.CreateReportAsync();
+
+        Assert.Null(pdf);
+        Assert.Equal(FilesViewModel.FileServerMessage, vm.Error);
+    }
 }
