@@ -10,6 +10,31 @@ public class LoginTests
     private static readonly UserDto Admin = new(1, "admin@m29.se", "Admin", Roles.Admin, true);
 
     [Fact]
+    public void Dev_login_hidden_without_credentials()
+    {
+        LoginViewModel.DevCredentials = null;
+
+        Assert.False(new LoginViewModel(new FakeApiClient(), _ => { }).HasDevLogin);
+    }
+
+    [Fact]
+    public async Task Dev_login_signs_in_with_configured_credentials()
+    {
+        LoginViewModel.DevCredentials = new LoginRequest("admin@m29.test", "dev-password");
+        LoginRequest? sent = null;
+        UserDto? loggedIn = null;
+        var api = new FakeApiClient { Login = r => { sent = r; return Task.FromResult(new LoginResponse("token", Admin)); } };
+        var vm = new LoginViewModel(api, u => loggedIn = u);
+
+        var shown = vm.HasDevLogin;
+        await vm.DevLoginCommand.ExecuteAsync(null);
+        LoginViewModel.DevCredentials = null;
+
+        Assert.True(shown);
+        Assert.Equal((new LoginRequest("admin@m29.test", "dev-password"), Admin), (sent, loggedIn));
+    }
+
+    [Fact]
     public async Task Wrong_password_shows_swedish_error()
     {
         var vm = new LoginViewModel(new FakeApiClient(), _ => { }) { Email = "a@b.se", Password = "fel" };

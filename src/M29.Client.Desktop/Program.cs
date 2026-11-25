@@ -1,4 +1,6 @@
 using Avalonia;
+using M29.Client.ViewModels;
+using M29.Contracts;
 
 namespace M29.Client.Desktop;
 
@@ -11,6 +13,14 @@ internal sealed class Program
         {
             App.ApiBaseAddress = new Uri(url.EndsWith('/') ? url : url + "/");
         }
+
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("M29_DEV_EMAIL") is { Length: > 0 } email
+            && Environment.GetEnvironmentVariable("M29_DEV_PASSWORD") is { Length: > 0 } password)
+        {
+            LoginViewModel.DevCredentials = new LoginRequest(email, password);
+        }
+#endif
 
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

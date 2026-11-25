@@ -10,6 +10,10 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
     private readonly IApiClient _api = api;
     private readonly Action<UserDto> _onLoggedIn = onLoggedIn;
 
+    public static LoginRequest? DevCredentials { get; set; }
+
+    public bool HasDevLogin => DevCredentials is not null;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
     public partial string Email { get; set; } = "";
@@ -38,6 +42,13 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
         {
             Error = ErrorMessages.Network;
         }
+    }
+
+    [RelayCommand]
+    private Task DevLoginAsync()
+    {
+        (Email, Password) = (DevCredentials!.Email, DevCredentials.Password);
+        return LoginAsync();
     }
 
     private bool CanLogin() => !string.IsNullOrWhiteSpace(Email) && !string.IsNullOrEmpty(Password);

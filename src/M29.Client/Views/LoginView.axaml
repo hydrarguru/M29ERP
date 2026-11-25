@@ -12,5 +12,7 @@
         <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <Button Content="Logga in" Command="{Binding LoginCommand}" IsDefault="True" HorizontalAlignment="Stretch" />
+        <Button Content="Snabbinloggning (utveckling)" Command="{Binding DevLoginCommand}" IsVisible="{Binding HasDevLogin}"
+                HorizontalAlignment="Stretch" />
     </StackPanel>
 </UserControl>
