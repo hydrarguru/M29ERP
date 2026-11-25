@@ -169,4 +169,85 @@ public class JobEditViewModelTests
 
         Assert.Equal(ErrorMessages.Unexpected, vm.Error);
     }
+
+    private static readonly JobDto Existing = new(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 3);
+
+    [Fact]
+    public async Task Existing_job_shows_hours_against_budget()
+    {
+        var api = Api();
+        api.JobHours.Add(new JobHoursDto(9, 34.5m, 40m, 0m, 40m, BudgetLevel.Warning));
+        api.TimeEntries.Add(new TimeEntryDto(1, 1, "Aktiv", 9, Existing.Number, Existing.Title, new DateOnly(2026, 11, 15), 34.5m, "Montering", null, 1));
+        var vm = new JobEditViewModel(api, Existing, null, _ => { });
+
+        await vm.LoadAsync();
+
+        Assert.Equal("Tid: 34,50 h av 40,00 h (86 %)", vm.HoursText);
+        Assert.Equal(BudgetLevel.Warning, vm.Level);
+        Assert.Equal([1], vm.TimeEntries.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task Percent_rounds_down_so_warning_never_shows_100()
+    {
+        var api = Api();
+        api.JobHours.Add(new JobHoursDto(9, 39.99m, 40m, 0m, 40m, BudgetLevel.Warning));
+        var vm = new JobEditViewModel(api, Existing, null, _ => { });
+
+        await vm.LoadAsync();
+
+        Assert.Equal("Tid: 39,99 h av 40,00 h (99 %)", vm.HoursText);
+    }
+
+    [Fact]
+    public async Task Job_without_approved_offer_shows_hours_only()
+    {
+        var api = Api();
+        api.JobHours.Add(new JobHoursDto(9, 12m, null, 0m, null, BudgetLevel.None));
+        var vm = new JobEditViewModel(api, Existing, null, _ => { });
+
+        await vm.LoadAsync();
+
+        Assert.Equal("Tid: 12,00 h (ingen godkänd offert)", vm.HoursText);
+    }
+
+    [Fact]
+    public async Task Zero_budget_shows_no_percent()
+    {
+        var api = Api();
+        api.JobHours.Add(new JobHoursDto(9, 2m, 0m, 0m, 0m, BudgetLevel.Over));
+        var vm = new JobEditViewModel(api, Existing, null, _ => { });
+
+        await vm.LoadAsync();
+
+        Assert.Equal("Tid: 2,00 h av 0,00 h", vm.HoursText);
+    }
+
+    [Fact]
+    public async Task Hours_reload_after_returning_from_offers()
+    {
+        var api = Api();
+        api.JobHours.Add(new JobHoursDto(9, 10m, null, 0m, null, BudgetLevel.None));
+        var vm = new JobEditViewModel(api, Existing, null, _ => { });
+        await vm.LoadAsync();
+        vm.Title = "Ändrad titel";
+        api.JobHours[0] = new JobHoursDto(9, 10m, 40m, 0m, 40m, BudgetLevel.Ok);
+
+        await vm.LoadAsync();
+
+        Assert.Equal([9, 9], api.JobHoursRequests);
+        Assert.Equal("Tid: 10,00 h av 40,00 h (25 %)", vm.HoursText);
+        Assert.Equal("Ändrad titel", vm.Title);
+    }
+
+    [Fact]
+    public async Task New_job_loads_no_hours()
+    {
+        var api = Api();
+
+        var vm = await NewJob(api);
+
+        Assert.Empty(api.JobHoursRequests);
+        Assert.Null(vm.HoursText);
+    }
 }

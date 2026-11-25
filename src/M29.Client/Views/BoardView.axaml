@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:M29.Client.ViewModels"
+             xmlns:v="using:M29.Client.Views"
              x:Class="M29.Client.Views.BoardView"
              x:DataType="vm:BoardViewModel">
     <DockPanel Margin="16">
@@ -47,6 +48,9 @@
                                                                    Text="{Binding DeliveryDate, StringFormat='Leverans {0:yyyy-MM-dd}'}" FontSize="12" />
                                                         <TextBlock IsVisible="{Binding IsOverdue}" Text="Försenad" FontSize="12"
                                                                    FontWeight="SemiBold" Foreground="#B42318" />
+                                                        <TextBlock IsVisible="{Binding HoursText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                                   Text="{Binding HoursText}" FontSize="12" FontWeight="SemiBold"
+                                                                   Foreground="{Binding Level, Converter={x:Static v:DisplayText.BudgetBrushConverter}}" />
                                                         <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
                                                             <Button Content="←" ToolTip.Tip="Flytta till föregående kolumn"
                                                                     AutomationProperties.Name="Flytta till föregående kolumn"

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:M29.Client.ViewModels"
+             xmlns:v="using:M29.Client.Views"
              xmlns:c="using:M29.Contracts"
              x:Class="M29.Client.Views.JobEditView"
              x:DataType="vm:JobEditViewModel">
@@ -50,6 +51,25 @@
                     <TextBlock Text="Leverans" />
                     <CalendarDatePicker SelectedDate="{Binding DeliveryDate}" AutomationProperties.Name="Leveransdatum" />
                 </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="4" Margin="0,8,0,0" IsVisible="{Binding HoursText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding HoursText}" FontWeight="SemiBold"
+                           Foreground="{Binding Level, Converter={x:Static v:DisplayText.BudgetBrushConverter}}" />
+                <ItemsControl ItemsSource="{Binding TimeEntries}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="c:TimeEntryDto">
+                            <Grid ColumnDefinitions="90,140,70,*" Margin="0,1">
+                                <TextBlock Grid.Column="0" Text="{Binding Date, StringFormat='{}{0:yyyy-MM-dd}'}" Foreground="#667085" />
+                                <TextBlock Grid.Column="1" Text="{Binding UserName}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding Hours, Converter={x:Static v:DisplayText.HoursConverter}}" TextAlignment="Right" />
+                                <TextBlock Grid.Column="3" Margin="12,0,0,0" TextWrapping="Wrap">
+                                    <Run Text="{Binding Activity}" />
+                                    <Run Text="{Binding Comment}" Foreground="#667085" />
+                                </TextBlock>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
             <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
                        IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

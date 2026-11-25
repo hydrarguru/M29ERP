@@ -168,6 +168,21 @@ public class BoardViewModelTests
 
         Assert.Equal(ErrorMessages.Unexpected, board.Notice);
     }
+
+    [Fact]
+    public async Task Board_cards_show_budget_level()
+    {
+        var api = Api();
+        api.Jobs.AddRange([Job(1, 10, 0), Job(2, 10, 1)]);
+        api.JobHours.AddRange([new JobHoursDto(1, 34.5m, 40m, 0m, 40m, BudgetLevel.Warning), new JobHoursDto(2, 3m, null, 0m, null, BudgetLevel.None)]);
+
+        var board = await LoadedBoard(api);
+
+        var cards = board.Columns[0].Cards;
+        Assert.Equal([null], api.JobHoursRequests);
+        Assert.Equal(("34,5/40 h", BudgetLevel.Warning), (cards[0].HoursText, cards[0].Level));
+        Assert.Equal((null, BudgetLevel.None), (cards[1].HoursText, cards[1].Level));
+    }
 }
 
 public sealed class FixedClock(DateTimeOffset now) : TimeProvider

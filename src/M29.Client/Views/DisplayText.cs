@@ -1,4 +1,5 @@
 using Avalonia.Data.Converters;
+using Avalonia.Media;
 using M29.Contracts;
 
 namespace M29.Client.Views;
@@ -23,6 +24,15 @@ public static class DisplayText
         Contracts.OfferStatus.Approved => "Godkänd",
         Contracts.OfferStatus.Rejected => "Avböjd",
         _ => status ?? "",
+    };
+
+    public static readonly FuncValueConverter<string?, IBrush> BudgetBrushConverter = new(level => Brush.Parse(BudgetColor(level)));
+
+    public static string BudgetColor(string? level) => level switch
+    {
+        BudgetLevel.Warning => "#B54708",
+        BudgetLevel.Over => "#B42318",
+        _ => "#667085",
     };
 
     public static string RowKind(string kind) => kind == OfferRowKind.Labour ? "Arbete" : "Material";

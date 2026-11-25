@@ -133,8 +133,13 @@ public sealed class FakeApiClient : IApiClient
 
     public Task DeleteTimeEntryAsync(int id, int version) => Record(("delete-time-entry", id, version), 0);
 
-    public Task<IReadOnlyList<JobHoursDto>> GetJobHoursAsync(int? jobId) =>
-        Record<IReadOnlyList<JobHoursDto>>(("job-hours", jobId), JobHours.Where(h => jobId is null || h.JobId == jobId).ToList());
+    public List<int?> JobHoursRequests { get; } = [];
+
+    public Task<IReadOnlyList<JobHoursDto>> GetJobHoursAsync(int? jobId)
+    {
+        JobHoursRequests.Add(jobId);
+        return Get<IReadOnlyList<JobHoursDto>>(JobHours.Where(h => jobId is null || h.JobId == jobId).ToList());
+    }
 
     private TimeEntryDto TimeEntry(int id, SaveTimeEntryRequest r, int version)
     {

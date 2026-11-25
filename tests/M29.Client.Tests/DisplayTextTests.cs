@@ -21,4 +21,11 @@ public class DisplayTextTests
         Assert.Equal("Material", DisplayText.RowKind(OfferRowKind.Material));
         Assert.Equal("Arbete", DisplayText.RowKind(OfferRowKind.Labour));
     }
+
+    [Fact]
+    public void Budget_color_per_level()
+    {
+        Assert.Equal(["#667085", "#667085", "#B54708", "#B42318"],
+            new[] { BudgetLevel.None, BudgetLevel.Ok, BudgetLevel.Warning, BudgetLevel.Over }.Select(DisplayText.BudgetColor));
+    }
 }

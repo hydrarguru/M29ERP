@@ -50,6 +50,22 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     private static readonly CategoryDto NoCategory = new(0, "Ingen kategori");
     private static readonly UserDto NoResponsible = new(0, "", "Ingen ansvarig", Roles.Employee, true);
 
+    public ObservableCollection<TimeEntryDto> TimeEntries { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HoursText), nameof(Level))]
+    public partial JobHoursDto? Hours { get; set; }
+
+    public string? HoursText => Hours switch
+    {
+        null => null,
+        { BudgetHours: null } => $"Tid: {TimeBudget.Hours(Hours.ReportedHours)} (ingen godkänd offert)",
+        { BudgetHours: 0 } => $"Tid: {TimeBudget.Hours(Hours.ReportedHours)} av {TimeBudget.Hours(0)}",
+        { BudgetHours: { } budget } => $"Tid: {TimeBudget.Hours(Hours.ReportedHours)} av {TimeBudget.Hours(budget)} ({Math.Floor(Hours.ReportedHours / budget * 100)} %)",
+    };
+
+    public string Level => Hours?.Level ?? BudgetLevel.None;
+
     public string Heading => _existing is null ? "Nytt uppdrag" : $"Uppdrag {_existing.Number}";
 
     private bool _loaded;
@@ -57,7 +73,18 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     public async Task LoadAsync()
     {
         // The view reloads when it is shown again after the offers page; keep what the user has typed.
-        if (_loaded) return;
+        if (!_loaded) await LoadFormAsync();
+        if (_existing is not null) Error ??= await ErrorMessages.RunAsync(LoadHoursAsync);
+    }
+
+    private async Task LoadHoursAsync()
+    {
+        Hours = (await _api.GetJobHoursAsync(_existing!.Id)).FirstOrDefault();
+        Replace(TimeEntries, await _api.GetTimeEntriesAsync(null, _existing.Id, null, null));
+    }
+
+    private async Task LoadFormAsync()
+    {
         Error = await ErrorMessages.RunAsync(async () =>
         {
             var customers = await _api.GetCustomersAsync();
