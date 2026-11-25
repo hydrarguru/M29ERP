@@ -120,4 +120,99 @@ public class JobHoursTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Empty(hours!);
     }
+
+    private static async Task ReportTotalAsync(HttpClient client, int jobId, decimal total)
+    {
+        for (var day = 1; total > 0; day++, total -= 24m)
+        {
+            await ReportAsync(client, Entry(jobId, Math.Min(total, 24m), new DateOnly(2026, 11, day)));
+        }
+    }
+
+    private static async Task<(HttpClient Admin, JobDto Job)> JobWithApprovedOfferAsync(ApiFixture fixture, decimal reported)
+    {
+        var admin = await fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        await OfferAsync(admin, job.Id, OfferStatus.Approved, Labour(40m));
+        await ReportTotalAsync(admin, job.Id, reported);
+        return (admin, job);
+    }
+
+    [Fact]
+    public async Task Approved_extra_hours_raise_budget_and_extra_hours()
+    {
+        var (admin, job) = await JobWithApprovedOfferAsync(Fixture, 31m);
+        var extra = await ExtraWorkTests.AddAsync(admin, job.Id, ExtraWorkTests.Extra(10m));
+        await ExtraWorkTests.SetStatusAsync(admin, extra, ExtraWorkStatus.Approved);
+
+        var hours = await HoursAsync(admin, job.Id);
+
+        Assert.Equal((40m, 10m, 50m, BudgetLevel.Ok), (hours.OfferedHours, hours.ExtraHours, hours.BudgetHours, hours.Level));
+    }
+
+    [Fact]
+    public async Task Level_drops_when_extra_work_is_approved()
+    {
+        var (admin, job) = await JobWithApprovedOfferAsync(Fixture, 36m);
+        var extra = await ExtraWorkTests.AddAsync(admin, job.Id, ExtraWorkTests.Extra(10m));
+
+        var before = await HoursAsync(admin, job.Id);
+        await ExtraWorkTests.SetStatusAsync(admin, extra, ExtraWorkStatus.Approved);
+        var after = await HoursAsync(admin, job.Id);
+
+        Assert.Equal((BudgetLevel.Warning, BudgetLevel.Ok), (before.Level, after.Level));
+    }
+
+    [Fact]
+    public async Task Proposed_and_declined_extra_hours_do_not_count()
+    {
+        var (admin, job) = await JobWithApprovedOfferAsync(Fixture, 10m);
+        await ExtraWorkTests.AddAsync(admin, job.Id, ExtraWorkTests.Extra(5m));
+        var declined = await ExtraWorkTests.AddAsync(admin, job.Id, ExtraWorkTests.Extra(7m));
+        await ExtraWorkTests.SetStatusAsync(admin, declined, ExtraWorkStatus.Declined);
+
+        var hours = await HoursAsync(admin, job.Id);
+
+        Assert.Equal((0m, 40m), (hours.ExtraHours, hours.BudgetHours));
+    }
+
+    [Fact]
+    public async Task Extra_hours_without_approved_offer_give_no_budget()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        await ReportAsync(admin, Entry(job.Id, 10m));
+        var extra = await ExtraWorkTests.AddAsync(admin, job.Id, ExtraWorkTests.Extra(10m));
+        await ExtraWorkTests.SetStatusAsync(admin, extra, ExtraWorkStatus.Approved);
+
+        var hours = await HoursAsync(admin, job.Id);
+
+        Assert.Equal((10m, null, BudgetLevel.None), (hours.ExtraHours, hours.BudgetHours, hours.Level));
+    }
+
+    [Fact]
+    public async Task Several_approved_extra_works_sum_in_one_row_per_job()
+    {
+        var (admin, job) = await JobWithApprovedOfferAsync(Fixture, 10m);
+        foreach (var amount in new[] { 2m, 3.5m, 4m })
+        {
+            await ExtraWorkTests.SetStatusAsync(admin, await ExtraWorkTests.AddAsync(admin, job.Id, ExtraWorkTests.Extra(amount)), ExtraWorkStatus.Approved);
+        }
+
+        var all = (await admin.GetFromJsonAsync<List<JobHoursDto>>("/api/jobs/hours", Ct))!;
+
+        var hours = Assert.Single(all);
+        Assert.Equal((9.5m, 49.5m, 10m), (hours.ExtraHours, hours.BudgetHours, hours.ReportedHours));
+    }
+
+    [Fact]
+    public async Task Deleting_approved_extra_work_lowers_budget()
+    {
+        var (admin, job) = await JobWithApprovedOfferAsync(Fixture, 10m);
+        var approved = await ExtraWorkTests.SetStatusAsync(admin, await ExtraWorkTests.AddAsync(admin, job.Id), ExtraWorkStatus.Approved);
+
+        await admin.DeleteAsync($"/api/extra-works/{approved.Id}?version={approved.Version}", Ct);
+
+        Assert.Equal(40m, (await HoursAsync(admin, job.Id)).BudgetHours);
+    }
 }
