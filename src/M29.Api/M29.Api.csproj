@@ -2,6 +2,8 @@
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageReference Include="MimeKit" Version="5.0.0" />
+    <PackageReference Include="MsgReader" Version="6.2.1" />
     <PackageReference Include="MySqlConnector" Version="3.0.0" />
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
