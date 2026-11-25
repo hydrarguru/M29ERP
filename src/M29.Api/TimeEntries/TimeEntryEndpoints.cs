@@ -104,7 +104,7 @@ public static class TimeEntryEndpoints
         return dayTotal + request.Hours > MaxHoursPerDay ? "At most 24 hours can be reported per person and day." : null;
     }
 
-    private static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time.GetUtcNow(), JobNumber.Stockholm).DateTime);
+    internal static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time.GetUtcNow(), JobNumber.Stockholm).DateTime);
 
     private static object Parameters(SaveTimeEntryRequest request, int ownerId, object extra)
     {

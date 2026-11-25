@@ -42,3 +42,18 @@ public record ClaimDto(
 public record SaveClaimRequest(string Description, string Cause, string? Action, decimal Cost);
 
 public record UpdateClaimRequest(SaveClaimRequest Claim, int Version);
+
+public record StatusEntryDto(
+    int Id,
+    int JobId,
+    DateOnly Date,
+    string Text,
+    int AuthorId,
+    string AuthorName,
+    IReadOnlyList<string> Images,
+    DateTime CreatedAt,
+    int Version);
+
+public record SaveStatusEntryRequest(DateOnly Date, string Text);
+
+public record UpdateStatusEntryRequest(SaveStatusEntryRequest Entry, int Version);
