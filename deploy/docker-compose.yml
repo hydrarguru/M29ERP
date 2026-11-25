@@ -13,7 +13,8 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.web
     restart: unless-stopped
-    env_file: .env
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env}
     ports:
       - "80:80"
       - "443:443"

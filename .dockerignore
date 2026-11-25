@@ -1,0 +1,8 @@
+.git
+.superpowers
+**/bin
+**/obj
+TestResults
+tests
+docs
+deploy/.env
