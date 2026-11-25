@@ -44,19 +44,19 @@
                             <TextBlock Text="Anteckning på offerten" />
                             <TextBox Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap" Height="70"
                                      IsReadOnly="{Binding !IsEditable}" AutomationProperties.Name="Anteckning" />
-                            <Grid ColumnDefinitions="80,*,90,120,80,110,120,40" Margin="0,8,0,0">
+                            <Grid ColumnDefinitions="80,*,90,110,80,110,120,80" Margin="0,8,0,0">
                                 <TextBlock Grid.Column="0" Text="Typ" FontWeight="SemiBold" />
                                 <TextBlock Grid.Column="1" Text="Beskrivning" FontWeight="SemiBold" />
-                                <TextBlock Grid.Column="2" Text="Antal/Timmar" FontWeight="SemiBold" TextAlignment="Right" />
-                                <TextBlock Grid.Column="3" Text="Inköpspris/Timpris" FontWeight="SemiBold" TextAlignment="Right" IsVisible="{Binding ShowCost}" />
-                                <TextBlock Grid.Column="4" Text="Påslag %" FontWeight="SemiBold" TextAlignment="Right" IsVisible="{Binding ShowCost}" />
+                                <TextBlock Grid.Column="2" Text="Antal/Timmar" TextWrapping="Wrap" Margin="4,0,0,0" FontWeight="SemiBold" TextAlignment="Right" />
+                                <TextBlock Grid.Column="3" Text="Inköpspris/Timpris" TextWrapping="Wrap" Margin="4,0,0,0" FontWeight="SemiBold" TextAlignment="Right" IsVisible="{Binding ShowCost}" />
+                                <TextBlock Grid.Column="4" Text="Påslag %" TextWrapping="Wrap" Margin="4,0,0,0" FontWeight="SemiBold" TextAlignment="Right" IsVisible="{Binding ShowCost}" />
                                 <TextBlock Grid.Column="5" Text="Á-pris" FontWeight="SemiBold" TextAlignment="Right" />
                                 <TextBlock Grid.Column="6" Text="Belopp" FontWeight="SemiBold" TextAlignment="Right" />
                             </Grid>
                             <ItemsControl ItemsSource="{Binding Rows}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:OfferRowViewModel">
-                                        <Grid ColumnDefinitions="80,*,90,120,80,110,120,40" Margin="0,2">
+                                        <Grid ColumnDefinitions="80,*,90,110,80,110,120,80" Margin="0,2">
                                             <TextBlock Grid.Column="0" Text="{Binding KindText}" VerticalAlignment="Center" />
                                             <TextBox Grid.Column="1" Text="{Binding Description}" Margin="0,0,8,0" AutomationProperties.Name="Beskrivning"
                                                      IsReadOnly="{Binding !$parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}" />
@@ -79,7 +79,8 @@
                                                        TextAlignment="Right" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="6" Text="{Binding Amount, Converter={x:Static v:DisplayText.MoneyConverter}}"
                                                        TextAlignment="Right" VerticalAlignment="Center" />
-                                            <Button Grid.Column="7" Content="✕" Margin="8,0,0,0" ToolTip.Tip="Ta bort rad"
+                                            <Button Grid.Column="7" Content="Ta bort" Margin="8,0,0,0"
+                                                    IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}"
                                                     AutomationProperties.Name="Ta bort rad" CommandParameter="{Binding}"
                                                     Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).RemoveRowCommand}" />
                                         </Grid>
