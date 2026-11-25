@@ -1,0 +1,50 @@
+using M29.Contracts;
+
+namespace M29.Api.Files;
+
+public sealed class JobFolders(IFileStore store, ILogger<JobFolders> logger)
+{
+    public async Task<string> EnsureAsync(int customerNumber, string customerName, string jobNumber, string jobTitle, string folderKey)
+    {
+        var jobPath = await EnsureJobFolderAsync(customerNumber, customerName, jobNumber, jobTitle);
+        var path = $"{jobPath}/{FolderNames.Sub(folderKey)}";
+        await store.EnsureFolderAsync(path);
+        return path;
+    }
+
+    public async Task EnsureJobAsync(int customerNumber, string customerName, string jobNumber, string jobTitle)
+    {
+        var jobPath = await EnsureJobFolderAsync(customerNumber, customerName, jobNumber, jobTitle);
+        foreach (var key in FileFolder.All) await store.EnsureFolderAsync($"{jobPath}/{FolderNames.Sub(key)}");
+    }
+
+    public async Task TryEnsureJobAsync(int customerNumber, string customerName, string jobNumber, string jobTitle)
+    {
+        try
+        {
+            await EnsureJobAsync(customerNumber, customerName, jobNumber, jobTitle);
+        }
+        catch (FileStoreException e)
+        {
+            logger.LogWarning(e, "Could not create the folders for job {JobNumber}; they are created on first file access.", jobNumber);
+        }
+    }
+
+    private async Task<string> EnsureJobFolderAsync(int customerNumber, string customerName, string jobNumber, string jobTitle)
+    {
+        var customerPath = await FindOrCreateAsync(FolderNames.Root, customerNumber.ToString(), FolderNames.Customer(customerNumber, customerName));
+        return await FindOrCreateAsync(customerPath, jobNumber, FolderNames.Job(jobNumber, jobTitle));
+    }
+
+    private async Task<string> FindOrCreateAsync(string parent, string number, string nameIfNew)
+    {
+        var prefix = FolderNames.Prefix(number);
+        var existing = (await store.ListAsync(parent))
+            .Where(i => i.IsFolder && (i.Name == number || i.Name.StartsWith(prefix, StringComparison.Ordinal)))
+            .OrderBy(i => i.Name, StringComparer.Ordinal)
+            .FirstOrDefault();
+        var path = $"{parent}/{existing?.Name ?? nameIfNew}";
+        if (existing is null) await store.EnsureFolderAsync(path);
+        return path;
+    }
+}

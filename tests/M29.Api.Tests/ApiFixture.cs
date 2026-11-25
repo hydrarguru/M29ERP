@@ -56,7 +56,8 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public IServiceProvider Services => _factory.Services;
 
-    public HttpClient CreateClient() => _factory.CreateClient();
+    public HttpClient CreateClient(Action<IServiceCollection>? configure = null) =>
+        configure is null ? _factory.CreateClient() : _factory.WithWebHostBuilder(b => b.ConfigureTestServices(configure)).CreateClient();
 
     public Task<HttpClient> LoginAsAdminAsync() => LoginAsync(AdminEmail, AdminPassword);
 
@@ -74,9 +75,9 @@ public sealed class ApiFixture : IAsyncLifetime
         return await LoginAsync(EmployeeEmail, EmployeePassword);
     }
 
-    public async Task<HttpClient> LoginAsync(string email, string password)
+    public async Task<HttpClient> LoginAsync(string email, string password, Action<IServiceCollection>? configure = null)
     {
-        var client = CreateClient();
+        var client = CreateClient(configure);
         var response = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, password));
         response.EnsureSuccessStatusCode();
         var login = await response.Content.ReadFromJsonAsync<LoginResponse>();

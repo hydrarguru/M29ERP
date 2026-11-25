@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using M29.Api.Files;
 using M29.Contracts;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace M29.Api.Tests;
 
@@ -26,6 +29,41 @@ public class JobTests(ApiFixture fixture) : ApiTest(fixture)
 
     private static async Task<List<JobDto>> JobsAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<List<JobDto>>("/api/jobs", Ct))!;
+
+    [Fact]
+    public async Task Create_job_creates_folders_in_the_file_store()
+    {
+        var client = await Fixture.LoginAsEmployeeAsync();
+        var customer = await CreateCustomerAsync(client, "Åkesson & Söner");
+        var job = await CreateJobAsync(client, Job(customer.Id, "Bygg #5"));
+
+        var store = Fixture.Services.GetRequiredService<IFileStore>();
+        var items = await store.ListAsync($"M29 ERP/1001 Åkesson & Söner/{job.Number} Bygg #5");
+        Assert.Equal(["Bilder", "Leverantörsofferter", "Mejl", "Offerter", "Rapporter"], items.Select(i => i.Name));
+    }
+
+    private sealed class FailingStore : IFileStore
+    {
+        public Task<IReadOnlyList<StoredItem>> ListAsync(string folder) => throw new FileStoreException("down");
+
+        public Task EnsureFolderAsync(string folder) => throw new FileStoreException("down");
+
+        public Task WriteAsync(string path, Stream content) => throw new FileStoreException("down");
+
+        public Task<Stream?> OpenReadAsync(string path) => throw new FileStoreException("down");
+
+        public Task<bool> DeleteAsync(string path) => throw new FileStoreException("down");
+    }
+
+    [Fact]
+    public async Task Create_job_succeeds_when_the_file_store_is_down()
+    {
+        var client = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+            services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FailingStore())));
+        var customer = await CreateCustomerAsync(client);
+        var job = await CreateJobAsync(client, Job(customer.Id));
+        Assert.Equal("1001-2611-01", job.Number);
+    }
 
     [Fact]
     public async Task Numbers_count_per_customer_and_month()

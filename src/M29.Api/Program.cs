@@ -14,6 +14,7 @@ builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddM29Auth();
 builder.Services.AddM29Files(builder.Configuration);
+builder.Services.AddSingleton<JobFolders>();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();

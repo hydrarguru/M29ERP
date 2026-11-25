@@ -1,5 +1,6 @@
 using Dapper;
 using M29.Api.Db;
+using M29.Api.Files;
 using M29.Contracts;
 using MySqlConnector;
 
@@ -34,7 +35,7 @@ public static class JobEndpoints
             return await FindAsync(connection, id) is { } job ? Results.Ok(job) : Results.NotFound();
         });
 
-        jobs.MapPost("/", async (Database db, TimeProvider time, SaveJobRequest request) =>
+        jobs.MapPost("/", async (Database db, TimeProvider time, JobFolders folders, SaveJobRequest request) =>
         {
             await using var connection = await db.OpenAsync();
             if (await ValidateAsync(connection, request) is { } error) return Results.Problem(error, statusCode: 400);
@@ -75,7 +76,9 @@ public static class JobEndpoints
                         CreatedAt = now.UtcDateTime,
                     });
             });
-            return Results.Created($"/api/jobs/{id}", await FindAsync(connection, id));
+            var created = (await FindAsync(connection, id))!;
+            await folders.TryEnsureJobAsync(customerNumber, created.CustomerName, created.Number, created.Title);
+            return Results.Created($"/api/jobs/{id}", created);
         });
 
         jobs.MapPut("/{id:int}", async (Database db, int id, UpdateJobRequest request) =>
