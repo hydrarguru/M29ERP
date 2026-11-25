@@ -28,4 +28,11 @@ public class DisplayTextTests
         Assert.Equal(["#667085", "#667085", "#B54708", "#B42318"],
             new[] { BudgetLevel.None, BudgetLevel.Ok, BudgetLevel.Warning, BudgetLevel.Over }.Select(DisplayText.BudgetColor));
     }
+
+    [Theory]
+    [InlineData(512, "512 B")]
+    [InlineData(1536, "1,5 kB")]
+    [InlineData(5 * 1024 * 1024, "5 MB")]
+    [InlineData(1_300_000, "1,2 MB")]
+    public void File_size_uses_swedish_decimals(long bytes, string expected) => Assert.Equal(expected, DisplayText.FileSize(bytes));
 }

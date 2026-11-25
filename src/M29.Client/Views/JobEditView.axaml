@@ -77,6 +77,7 @@
                 <Button Content="Spara" Command="{Binding SaveCommand}" IsDefault="True" />
                 <Button Content="Avbryt" Command="{Binding CancelCommand}" IsCancel="True" />
                 <Button Content="Offerter" Command="{Binding OpenOffersCommand}" IsVisible="{Binding !CanChangeCustomer}" />
+                <Button Content="Filer och länkar" Command="{Binding OpenFilesCommand}" IsVisible="{Binding !CanChangeCustomer}" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

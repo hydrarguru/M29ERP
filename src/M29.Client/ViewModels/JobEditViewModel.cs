@@ -6,13 +6,14 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobDto>? openOffers = null) : ViewModelBase
+public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobDto>? openOffers = null, Action<JobDto>? openFiles = null) : ViewModelBase
 {
     private readonly IApiClient _api = api;
     private readonly JobDto? _existing = existing;
     private readonly int? _customerId = customerId;
     private readonly Action<JobDto?> _close = close;
     private readonly Action<JobDto>? _openOffers = openOffers;
+    private readonly Action<JobDto>? _openFiles = openFiles;
 
     public ObservableCollection<CustomerDto> CustomerOptions { get; } = [];
     public ObservableCollection<CategoryDto> CategoryOptions { get; } = [];
@@ -154,6 +155,11 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     private void OpenOffers() => _openOffers!(_existing!);
 
     private bool CanOpenOffers() => _existing is not null && _openOffers is not null;
+
+    [RelayCommand(CanExecute = nameof(CanOpenFiles))]
+    private void OpenFiles() => _openFiles!(_existing!);
+
+    private bool CanOpenFiles() => _existing is not null && _openFiles is not null;
 
     private bool CanSave() => SelectedCustomer is not null && !string.IsNullOrWhiteSpace(Title);
 }

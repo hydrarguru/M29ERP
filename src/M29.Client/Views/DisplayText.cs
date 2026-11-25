@@ -35,5 +35,14 @@ public static class DisplayText
         _ => "#667085",
     };
 
+    public static readonly FuncValueConverter<long, string> FileSizeConverter = new(FileSize);
+
+    public static string FileSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{(bytes / 1024.0).ToString("0.#", OfferMath.SwedishNumbers)} kB",
+        _ => $"{(bytes / 1048576.0).ToString("0.#", OfferMath.SwedishNumbers)} MB",
+    };
+
     public static string RowKind(string kind) => kind == OfferRowKind.Labour ? "Arbete" : "Material";
 }
