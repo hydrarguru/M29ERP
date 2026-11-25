@@ -24,6 +24,14 @@ public class MigrationTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(6, await Fixture.QueryOneAsync<long>("SELECT COUNT(*) FROM board_columns"));
     }
 
+    [Theory]
+    [InlineData("job_extra_works")]
+    [InlineData("job_claims")]
+    [InlineData("job_status_entries")]
+    [InlineData("job_status_images")]
+    public async Task Follow_up_tables_exist(string table) =>
+        Assert.Equal(1, await Fixture.QueryOneAsync<long>($"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '{table}'"));
+
     [Fact]
     public async Task Health_returns_ok()
     {
