@@ -34,6 +34,21 @@ public class LoginTests
         Assert.Equal((new LoginRequest("admin@m29.test", "dev-password"), Admin), (sent, loggedIn));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.BadGateway, ErrorMessages.Network)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, ErrorMessages.Network)]
+    [InlineData(HttpStatusCode.TooManyRequests, LoginViewModel.TooManyAttempts)]
+    [InlineData(HttpStatusCode.InternalServerError, ErrorMessages.Unexpected)]
+    public async Task Server_errors_show_message_instead_of_throwing(HttpStatusCode status, string expected)
+    {
+        var api = new FakeApiClient { Login = _ => throw new ApiException(status) };
+        var vm = new LoginViewModel(api, _ => { }) { Email = "a@b.se", Password = "x" };
+
+        await vm.LoginCommand.ExecuteAsync(null);
+
+        Assert.Equal(expected, vm.Error);
+    }
+
     [Fact]
     public async Task Wrong_password_shows_swedish_error()
     {

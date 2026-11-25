@@ -1,3 +1,4 @@
+using System.Net;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using M29.Client.Api;
@@ -9,6 +10,8 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
 {
     private readonly IApiClient _api = api;
     private readonly Action<UserDto> _onLoggedIn = onLoggedIn;
+
+    public const string TooManyAttempts = "För många inloggningsförsök. Vänta en minut och försök igen.";
 
     public static LoginRequest? DevCredentials { get; set; }
 
@@ -29,19 +32,17 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
     private async Task LoginAsync()
     {
         Error = null;
-        try
+        Error = await ErrorMessages.RunAsync(async () =>
         {
             var login = await _api.LoginAsync(new LoginRequest(Email.Trim(), Password));
             _onLoggedIn(login.User);
-        }
-        catch (ApiException e) when (e.Status == System.Net.HttpStatusCode.Unauthorized)
+        }, status => status switch
         {
-            Error = "Fel e-post eller lösenord.";
-        }
-        catch (HttpRequestException)
-        {
-            Error = ErrorMessages.Network;
-        }
+            HttpStatusCode.Unauthorized => "Fel e-post eller lösenord.",
+            HttpStatusCode.TooManyRequests => TooManyAttempts,
+            HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout => ErrorMessages.Network,
+            _ => null,
+        });
     }
 
     [RelayCommand]
