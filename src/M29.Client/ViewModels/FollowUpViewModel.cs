@@ -68,6 +68,8 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     [ObservableProperty] public partial string ClaimCost { get; set; } = "";
     [ObservableProperty] public partial ClaimDto? EditingClaim { get; set; }
 
+    public DateTime Today => LocalToday(time);
+
     public async Task LoadAsync()
     {
         Error = await ErrorMessages.RunAsync(ReloadAsync, status => Describe(status));
@@ -160,7 +162,7 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     public ObservableCollection<StatusEntryDto> SelectedForReport { get; } = [];
     public ObservableCollection<FileDto> Reports { get; } = [];
 
-    [ObservableProperty] public partial DateTime NewEntryDate { get; set; } = Today(time);
+    [ObservableProperty] public partial DateTime NewEntryDate { get; set; } = LocalToday(time);
     [ObservableProperty] public partial string NewEntryText { get; set; } = "";
     [ObservableProperty] public partial StatusEntryDto? EditingEntry { get; set; }
 
@@ -169,7 +171,7 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     [RelayCommand]
     private async Task SaveEntryAsync()
     {
-        if (string.IsNullOrWhiteSpace(NewEntryText) || NewEntryDate.Date > Today(time))
+        if (string.IsNullOrWhiteSpace(NewEntryText) || NewEntryDate.Date > LocalToday(time))
         {
             Error = EntryInvalidMessage;
             return;
@@ -197,7 +199,7 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     private void CancelEntryEdit()
     {
         EditingEntry = null;
-        NewEntryDate = Today(time);
+        NewEntryDate = LocalToday(time);
         NewEntryText = "";
     }
 
@@ -278,7 +280,7 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
         _ => null,
     };
 
-    private static DateTime Today(TimeProvider? time) => (time ?? TimeProvider.System).GetLocalNow().Date;
+    private static DateTime LocalToday(TimeProvider? time) => (time ?? TimeProvider.System).GetLocalNow().Date;
 
     private static string Format(decimal value) => value.ToString("0.##", OfferMath.SwedishNumbers);
 

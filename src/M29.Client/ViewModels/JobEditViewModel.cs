@@ -6,7 +6,7 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobDto>? openOffers = null, Action<JobDto>? openFiles = null) : ViewModelBase
+public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobDto>? openOffers = null, Action<JobDto>? openFiles = null, Action<JobDto>? openFollowUp = null) : ViewModelBase
 {
     private readonly IApiClient _api = api;
     private readonly JobDto? _existing = existing;
@@ -14,6 +14,7 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     private readonly Action<JobDto?> _close = close;
     private readonly Action<JobDto>? _openOffers = openOffers;
     private readonly Action<JobDto>? _openFiles = openFiles;
+    private readonly Action<JobDto>? _openFollowUp = openFollowUp;
 
     public ObservableCollection<CustomerDto> CustomerOptions { get; } = [];
     public ObservableCollection<CategoryDto> CategoryOptions { get; } = [];
@@ -154,6 +155,11 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     private void OpenFiles() => _openFiles!(_existing!);
 
     private bool CanOpenFiles() => _existing is not null && _openFiles is not null;
+
+    [RelayCommand(CanExecute = nameof(CanOpenFollowUp))]
+    private void OpenFollowUp() => _openFollowUp!(_existing!);
+
+    private bool CanOpenFollowUp() => _existing is not null && _openFollowUp is not null;
 
     private bool CanSave() => SelectedCustomer is not null && !string.IsNullOrWhiteSpace(Title);
 }

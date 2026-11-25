@@ -67,7 +67,7 @@ public partial class FilesView : UserControl
         await files.UploadAsync(folder, picked[0].Name, content);
     }
 
-    private static async Task<byte[]> ReadLimitedAsync(IStorageFile file)
+    internal static async Task<byte[]> ReadLimitedAsync(IStorageFile file)
     {
         await using var stream = await file.OpenReadAsync();
         using var buffer = new MemoryStream();

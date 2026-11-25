@@ -78,6 +78,7 @@
                 <Button Content="Avbryt" Command="{Binding CancelCommand}" IsCancel="True" />
                 <Button Content="Offerter" Command="{Binding OpenOffersCommand}" IsVisible="{Binding !CanChangeCustomer}" />
                 <Button Content="Filer och länkar" Command="{Binding OpenFilesCommand}" IsVisible="{Binding !CanChangeCustomer}" />
+                <Button Content="Uppföljning" Command="{Binding OpenFollowUpCommand}" IsVisible="{Binding !CanChangeCustomer}" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

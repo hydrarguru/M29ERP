@@ -26,6 +26,16 @@ public static class DisplayText
         _ => status ?? "",
     };
 
+    public static readonly FuncValueConverter<string?, string> ExtraWorkConverter = new(ExtraWork);
+
+    public static string ExtraWork(string? status) => status switch
+    {
+        ExtraWorkStatus.Proposed => "Föreslagen",
+        ExtraWorkStatus.Approved => "Godkänd",
+        ExtraWorkStatus.Declined => "Avböjd",
+        _ => status ?? "",
+    };
+
     public static readonly FuncValueConverter<string?, IBrush> BudgetBrushConverter = new(level => Brush.Parse(BudgetColor(level)));
 
     public static string BudgetColor(string? level) => level switch

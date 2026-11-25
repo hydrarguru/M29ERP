@@ -132,6 +132,20 @@ public class JobEditViewModelTests
     }
 
     [Fact]
+    public void Open_follow_up_only_for_existing_job()
+    {
+        var api = Api();
+        JobDto? opened = null;
+        var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 3);
+        var existing = new JobEditViewModel(api, job, null, _ => { }, null, null, j => opened = j);
+        var created = new JobEditViewModel(api, null, null, _ => { }, null, null, j => opened = j);
+
+        Assert.False(created.OpenFollowUpCommand.CanExecute(null));
+        existing.OpenFollowUpCommand.Execute(null);
+        Assert.Equal(job, opened);
+    }
+
+    [Fact]
     public async Task Reloading_form_keeps_unsaved_edits()
     {
         var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 3);

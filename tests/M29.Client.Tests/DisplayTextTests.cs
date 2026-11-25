@@ -23,6 +23,10 @@ public class DisplayTextTests
     }
 
     [Fact]
+    public void Extra_work_status_is_shown_in_swedish() =>
+        Assert.Equal(["Föreslagen", "Godkänd", "Avböjd"], ExtraWorkStatus.All.Select(DisplayText.ExtraWork));
+
+    [Fact]
     public void Budget_color_per_level()
     {
         Assert.Equal(["#667085", "#667085", "#B54708", "#B42318"],

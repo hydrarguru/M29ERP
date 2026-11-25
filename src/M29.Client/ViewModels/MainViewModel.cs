@@ -39,7 +39,7 @@ public partial class MainViewModel : ViewModelBase
         CustomerListViewModel? list = null;
         list = new CustomerListViewModel(_api,
             customer => CurrentPage = new CustomerEditViewModel(_api, customer, _ => CurrentPage = list!),
-            (job, customerId) => CurrentPage = new JobEditViewModel(_api, job, customerId, _ => CurrentPage = list!, OpenOffers, OpenFiles));
+            (job, customerId) => CurrentPage = new JobEditViewModel(_api, job, customerId, _ => CurrentPage = list!, OpenOffers, OpenFiles, OpenFollowUp));
         CurrentPage = list;
     }
 
@@ -60,7 +60,7 @@ public partial class MainViewModel : ViewModelBase
     private void OpenJobFrom(JobDto? job)
     {
         var back = CurrentPage;
-        CurrentPage = new JobEditViewModel(_api, job, null, _ => CurrentPage = back, OpenOffers, OpenFiles);
+        CurrentPage = new JobEditViewModel(_api, job, null, _ => CurrentPage = back, OpenOffers, OpenFiles, OpenFollowUp);
     }
 
     private void OpenOffers(JobDto job)
@@ -73,6 +73,12 @@ public partial class MainViewModel : ViewModelBase
     {
         var back = CurrentPage;
         CurrentPage = new FilesViewModel(_api, job, () => CurrentPage = back);
+    }
+
+    private void OpenFollowUp(JobDto job)
+    {
+        var back = CurrentPage;
+        CurrentPage = new FollowUpViewModel(_api, job, CurrentUser!, () => CurrentPage = back);
     }
 
     private void OnLoggedIn(UserDto user)

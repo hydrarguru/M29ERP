@@ -58,6 +58,25 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Open_follow_up_from_job_shows_page_and_back_returns()
+    {
+        var (main, api) = await LoggedIn();
+        api.Columns.Add(new ColumnDto(10, "Förfrågan", 0));
+        api.Jobs.Add(new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 1));
+        var board = (BoardViewModel)main.CurrentPage;
+        await board.LoadAsync();
+
+        board.OpenJobCommand.Execute(board.Columns.SelectMany(c => c.Cards).Single());
+        var form = Assert.IsType<JobEditViewModel>(main.CurrentPage);
+        form.OpenFollowUpCommand.Execute(null);
+        var followUp = Assert.IsType<FollowUpViewModel>(main.CurrentPage);
+        followUp.CloseCommand.Execute(null);
+
+        Assert.Equal(main.IsAdmin, followUp.IsAdmin);
+        Assert.Same(form, main.CurrentPage);
+    }
+
+    [Fact]
     public async Task Customers_page_opens_customer_form_and_returns_to_list()
     {
         var (main, _) = await LoggedIn();
