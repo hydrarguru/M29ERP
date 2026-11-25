@@ -106,7 +106,7 @@ public partial class FollowUpView : UserControl
     private async void OnCreateReportClick(object? sender, RoutedEventArgs e)
     {
         if (Model is not { } followUp || await followUp.CreateReportAsync() is not { } pdf) return;
-        await SaveAsync(pdf, $"Lägesrapport {followUp.Job.Number} {followUp.Today:yyyy-MM-dd}.pdf", Pdf);
+        await SaveAsync(pdf, followUp.CreatedReportName ?? $"Lägesrapport {followUp.Job.Number} {followUp.Today:yyyy-MM-dd}.pdf", Pdf);
     }
 
     private async void OnDownloadReportClick(object? sender, RoutedEventArgs e)

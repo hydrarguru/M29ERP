@@ -15,8 +15,11 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     public const string InvalidFormMessage = "Kontrollera uppgifterna. Beskrivning krävs och belopp och timmar måste vara 0 eller mer med högst två decimaler.";
 
     public const string EntryInvalidMessage = "Skriv en text till posten. Datumet får inte ligga framåt i tiden.";
+    public const string TooManyImagesMessage = "En post kan ha högst 10 bilder.";
+    public const string ReportTooLargeMessage = "De valda posterna har för många bilder (över 100 MB). Välj färre poster.";
     public const string NoEntrySelectedMessage = "Välj minst en post till rapporten.";
 
+    private const int MaxImages = 10;
     private const decimal MaxValue = 9_999_999.99m;
 
     private readonly IApiClient _api = api;
@@ -95,7 +98,9 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
         });
     }
 
-    [RelayCommand]
+    public bool CanEditExtra(ExtraWorkDto extra) => IsAdmin || extra.Status == ExtraWorkStatus.Proposed;
+
+    [RelayCommand(CanExecute = nameof(CanEditExtra))]
     private void EditExtraWork(ExtraWorkDto extra)
     {
         EditingExtra = extra;
@@ -162,6 +167,8 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     public ObservableCollection<StatusEntryDto> SelectedForReport { get; } = [];
     public ObservableCollection<FileDto> Reports { get; } = [];
 
+    public string? CreatedReportName { get; private set; }
+
     [ObservableProperty] public partial DateTime NewEntryDate { get; set; } = LocalToday(time);
     [ObservableProperty] public partial string NewEntryText { get; set; } = "";
     [ObservableProperty] public partial StatusEntryDto? EditingEntry { get; set; }
@@ -208,6 +215,18 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
 
     public async Task AttachImageAsync(StatusEntryDto entry, string fileName, byte[] content)
     {
+        if (!CanModify(entry))
+        {
+            Error = ForbiddenMessage;
+            return;
+        }
+
+        if (entry.Images.Count >= MaxImages)
+        {
+            Error = TooManyImagesMessage;
+            return;
+        }
+
         if (content.Length > FileFolder.MaxBytes)
         {
             Error = FilesViewModel.TooLargeMessage;
@@ -236,8 +255,10 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
 
         byte[]? pdf = null;
         var ids = SelectedForReport.Select(e => e.Id).Distinct().ToList();
-        Error = await ErrorMessages.RunAsync(async () => pdf = await _api.CreateStatusReportAsync(Job.Id, new StatusReportRequest(ids)), status => Describe(status));
+        var before = Reports.Select(r => r.Name).ToHashSet();
+        Error = await ErrorMessages.RunAsync(async () => pdf = await _api.CreateStatusReportAsync(Job.Id, new StatusReportRequest(ids)), status => Describe(status, ReportTooLargeMessage));
         if (Error is null) Error = await ErrorMessages.RunAsync(ReloadReportsAsync, status => Describe(status));
+        CreatedReportName = Reports.Select(r => r.Name).FirstOrDefault(name => !before.Contains(name));
         return pdf;
     }
 

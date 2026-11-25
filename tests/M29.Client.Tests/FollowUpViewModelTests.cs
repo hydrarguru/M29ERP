@@ -420,4 +420,65 @@ public class FollowUpViewModelTests
         Assert.Null(pdf);
         Assert.Equal(FilesViewModel.FileServerMessage, vm.Error);
     }
+
+    [Fact]
+    public async Task Employee_cannot_edit_a_decided_extra_work()
+    {
+        var (_, employee) = await Load(Employee);
+        var (_, admin) = await Load(Admin);
+
+        Assert.True(employee.EditExtraWorkCommand.CanExecute(Extra(1)));
+        Assert.False(employee.EditExtraWorkCommand.CanExecute(Extra(2, ExtraWorkStatus.Approved)));
+        Assert.False(employee.EditExtraWorkCommand.CanExecute(Extra(3, ExtraWorkStatus.Declined)));
+        Assert.True(admin.EditExtraWorkCommand.CanExecute(Extra(2, ExtraWorkStatus.Approved)));
+    }
+
+    [Fact]
+    public async Task Employee_cannot_attach_images_to_others_entries()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Admin.Id));
+
+        await vm.AttachImageAsync(vm.Entries[0], "a.png", [1]);
+
+        Assert.Equal(FollowUpViewModel.ForbiddenMessage, vm.Error);
+        Assert.DoesNotContain(api.Calls, c => c is ValueTuple<string, int, string, int> call && call.Item1 == "upload-image");
+    }
+
+    [Fact]
+    public async Task Eleventh_image_shows_the_too_many_images_message_without_a_call()
+    {
+        var images = Enumerable.Range(0, 10).Select(i => $"1-{i}.png").ToArray();
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id, images));
+
+        await vm.AttachImageAsync(vm.Entries[0], "a.png", [1]);
+
+        Assert.Equal(FollowUpViewModel.TooManyImagesMessage, vm.Error);
+        Assert.DoesNotContain(api.Calls, c => c is ValueTuple<string, int, string, int> call && call.Item1 == "upload-image");
+    }
+
+    [Fact]
+    public async Task Report_rejected_with_400_shows_the_size_message()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id));
+        vm.SelectedForReport.Add(vm.Entries[0]);
+        api.ReportError = new ApiException(HttpStatusCode.BadRequest);
+
+        await vm.CreateReportAsync();
+
+        Assert.Equal(FollowUpViewModel.ReportTooLargeMessage, vm.Error);
+    }
+
+    [Fact]
+    public async Task Created_report_name_is_the_one_the_server_chose()
+    {
+        var (api, vm) = await LoadEntries(Employee, Entry(1, Employee.Id));
+        api.Files["reports"] = [new FileDto("Lägesrapport 1001-2611-01 2026-11-15.pdf", 10, DateTime.UtcNow, null, null, null)];
+        await vm.LoadAsync();
+        vm.SelectedForReport.Add(vm.Entries[0]);
+        api.ReportFileName = "Lägesrapport 1001-2611-01 2026-11-15 (2).pdf";
+
+        await vm.CreateReportAsync();
+
+        Assert.Equal("Lägesrapport 1001-2611-01 2026-11-15 (2).pdf", vm.CreatedReportName);
+    }
 }

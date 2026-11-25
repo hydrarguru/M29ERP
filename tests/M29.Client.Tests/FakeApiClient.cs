@@ -196,6 +196,7 @@ public sealed class FakeApiClient : IApiClient
     public List<StatusEntryDto> StatusEntries { get; } = [];
     public byte[] ReportPdf { get; set; } = "%PDF"u8.ToArray();
     public Exception? ReportError { get; set; }
+    public string? ReportFileName { get; set; }
 
     public Task<IReadOnlyList<ExtraWorkDto>> GetExtraWorksAsync(int jobId) => Get<IReadOnlyList<ExtraWorkDto>>(ExtraWorks.Where(e => e.JobId == jobId).ToList());
 
@@ -277,6 +278,12 @@ public sealed class FakeApiClient : IApiClient
     public Task<byte[]> CreateStatusReportAsync(int jobId, StatusReportRequest request)
     {
         if (ReportError is { } error) return Task.FromException<byte[]>(error);
+        if (ReportFileName is { } name)
+        {
+            if (!Files.TryGetValue("reports", out var reports)) Files["reports"] = reports = [];
+            reports.Add(new FileDto(name, ReportPdf.Length, DateTime.UtcNow, null, null, null));
+        }
+
         return Record(("report", jobId, request.EntryIds), ReportPdf);
     }
 

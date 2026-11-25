@@ -84,8 +84,11 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
 
     public Task DeleteOfferAsync(int id, int version) => SendAsync(HttpMethod.Delete, $"api/offers/{id}?version={version}", null);
 
-    public async Task<byte[]> GetOfferPdfAsync(int id) =>
-        await (await SendAsync(HttpMethod.Get, $"api/offers/{id}/pdf", null)).Content.ReadAsByteArrayAsync();
+    public async Task<byte[]> GetOfferPdfAsync(int id)
+    {
+        using var response = await SendAsync(HttpMethod.Get, $"api/offers/{id}/pdf", null);
+        return await response.Content.ReadAsByteArrayAsync();
+    }
 
     public Task<IReadOnlyList<TimeEntryDto>> GetTimeEntriesAsync(int? userId, int? jobId, DateOnly? from, DateOnly? to) =>
         GetAsync("api/time-entries" + Query(("userId", userId?.ToString()), ("jobId", jobId?.ToString()), ("from", from?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("to", to?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
