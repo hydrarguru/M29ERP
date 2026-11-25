@@ -10,3 +10,5 @@
 - SignalR-liveuppdatering av Kanban
 - Export till bokföringssystem (om aktuellt)
 - Import av befintliga Nextcloud-mappar och kunder (kräver att dagens mappstruktur kartläggs)
+- Veckovy och fasta aktivitetslistor i tidrapporten
+- Låsning och attest av tid på fakturerade uppdrag, export av tidrapporter

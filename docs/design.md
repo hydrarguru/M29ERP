@@ -26,7 +26,8 @@ M29 Kreateam behöver ett internt verktyg för produktions- och projektledning: 
 - **Offerter:** flera per uppdrag (versioner) med status Utkast, Skickad, Godkänd eller Avböjd. Bara en godkänd offert räknas mot tidrapporten, och databasen tillåter högst en godkänd offert per uppdrag. Bara Admin skapar och redigerar offerter, eftersom en materialrad inte går att räkna utan inköpspriset. Anställda läser offerten och laddar ner PDF:en. Bara utkast kan redigeras. En ändring efter att offerten skickats görs som en ny version, som kopierar raderna. Á-priset avrundas till öre innan radbeloppet räknas, så att antal × á-pris = belopp på PDF:en.
 - **ÄTA:** beskrivning, timmar, belopp och status (Föreslagen, Godkänd, Avböjd).
 - **Reklamation:** beskrivning, orsak, åtgärd och kostnad.
-- **Budgetvarning:** gul vid 80 % och röd vid 100 % av offererade timmar.
+- **Budgetvarning:** gul vid 80 % och röd vid 100 % av offererade timmar (båda gränserna inklusive). Budgeten är arbetstimmarna i den godkända offerten plus godkända ÄTA-timmar. Utan godkänd offert visas ingen varning. Varningen syns på uppdraget och på tavlans kort.
+- **Tidrapport:** en anställd rapporterar, ändrar och tar bort sin egen tid. Admin gör det för alla aktiva användare. Alla inloggade kan läsa all tid. Timmar per rad är större än 0 och högst 24 med två decimaler, högst 24 timmar per person och dag, och inget datum framåt i tiden. Aktiviteten är fritext.
 - **Kanban-uppdatering:** tavlan laddas om manuellt eller när fönstret får fokus. En versionskolumn (heltal som räknas upp vid varje ändring) gör att den senare av två samtidiga ändringar nekas i stället för att skriva över den första. SignalR-liveuppdatering läggs i TODO.
 - **Bilder och länkar:** uppladdade bilder plus en lista med URL:er och beskrivning per uppdrag.
 
