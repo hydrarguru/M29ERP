@@ -143,6 +143,54 @@ public sealed class FakeApiClient : IApiClient
         return Get<IReadOnlyList<JobHoursDto>>(JobHours.Where(h => jobId is null || h.JobId == jobId).ToList());
     }
 
+    public Dictionary<string, List<FileDto>> Files { get; } = [];
+    public HashSet<string> FailingFolders { get; } = [];
+    public List<JobLinkDto> Links { get; } = [];
+    public byte[] FileContent { get; set; } = [1, 2, 3];
+
+    public Task<IReadOnlyList<FileDto>> GetFilesAsync(int jobId, string folder) =>
+        FailingFolders.Contains(folder)
+            ? Task.FromException<IReadOnlyList<FileDto>>(new ApiException(System.Net.HttpStatusCode.BadGateway))
+            : Get<IReadOnlyList<FileDto>>(Files.GetValueOrDefault(folder)?.ToList() ?? []);
+
+    public Task<FileDto> UploadFileAsync(int jobId, string folder, string fileName, byte[] content)
+    {
+        var uploaded = new FileDto(fileName, content.Length, DateTime.UtcNow, null, null, null);
+        Calls.Add(("upload", jobId, folder, fileName, content.Length));
+        if (NextError is { } error)
+        {
+            NextError = null;
+            return Task.FromException<FileDto>(error);
+        }
+
+        if (!Files.TryGetValue(folder, out var files)) Files[folder] = files = [];
+        files.Add(uploaded);
+        return Task.FromResult(uploaded);
+    }
+
+    public Task<byte[]> DownloadFileAsync(int jobId, string folder, string name) => Record(("download", jobId, folder, name), FileContent);
+
+    public Task DeleteFileAsync(int jobId, string folder, string name)
+    {
+        Files.GetValueOrDefault(folder)?.RemoveAll(f => f.Name == name);
+        return Record(("delete-file", jobId, folder, name), 0);
+    }
+
+    public Task<IReadOnlyList<JobLinkDto>> GetLinksAsync(int jobId) => Get<IReadOnlyList<JobLinkDto>>(Links.Where(l => l.JobId == jobId).ToList());
+
+    public Task<JobLinkDto> AddLinkAsync(int jobId, SaveJobLinkRequest request)
+    {
+        var link = new JobLinkDto(Links.Count + 1, jobId, request.Url, request.Description, DateTime.UtcNow);
+        Links.Add(link);
+        return Record(("add-link", jobId, request), link);
+    }
+
+    public Task DeleteLinkAsync(int id)
+    {
+        Links.RemoveAll(l => l.Id == id);
+        return Record(("delete-link", id), 0);
+    }
+
     private TimeEntryDto TimeEntry(int id, SaveTimeEntryRequest r, int version)
     {
         var job = Jobs.FirstOrDefault(j => j.Id == r.JobId);

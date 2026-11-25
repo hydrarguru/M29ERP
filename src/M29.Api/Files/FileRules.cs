@@ -4,7 +4,7 @@ namespace M29.Api.Files;
 
 public static class FileRules
 {
-    public const long MaxBytes = 25 * 1024 * 1024;
+    public const long MaxBytes = FileFolder.MaxBytes;
 
     private static readonly string[] ImageTypes = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
     private static readonly string[] MailTypes = [".eml", ".msg"];

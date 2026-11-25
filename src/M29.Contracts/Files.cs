@@ -2,6 +2,8 @@ namespace M29.Contracts;
 
 public static class FileFolder
 {
+    public const long MaxBytes = 25 * 1024 * 1024;
+
     public const string Images = "images";
     public const string Mail = "mail";
     public const string SupplierOffers = "supplier-offers";

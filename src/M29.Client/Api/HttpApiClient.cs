@@ -101,6 +101,24 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
 
     public Task<IReadOnlyList<JobHoursDto>> GetJobHoursAsync(int? jobId) => GetAsync("api/jobs/hours" + Query(("jobId", jobId?.ToString())), Json.IReadOnlyListJobHoursDto);
 
+    public Task<IReadOnlyList<FileDto>> GetFilesAsync(int jobId, string folder) => GetAsync($"api/jobs/{jobId}/files/{folder}", Json.IReadOnlyListFileDto);
+
+    public Task<FileDto> UploadFileAsync(int jobId, string folder, string fileName, byte[] content) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{jobId}/files/{folder}", new MultipartFormDataContent { { new ByteArrayContent(content), "file", fileName } }, Json.FileDto);
+
+    public async Task<byte[]> DownloadFileAsync(int jobId, string folder, string name) =>
+        await (await SendAsync(HttpMethod.Get, $"api/jobs/{jobId}/files/{folder}/{Uri.EscapeDataString(name)}", null)).Content.ReadAsByteArrayAsync();
+
+    public Task DeleteFileAsync(int jobId, string folder, string name) =>
+        SendAsync(HttpMethod.Delete, $"api/jobs/{jobId}/files/{folder}/{Uri.EscapeDataString(name)}", null);
+
+    public Task<IReadOnlyList<JobLinkDto>> GetLinksAsync(int jobId) => GetAsync($"api/jobs/{jobId}/links", Json.IReadOnlyListJobLinkDto);
+
+    public Task<JobLinkDto> AddLinkAsync(int jobId, SaveJobLinkRequest request) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{jobId}/links", JsonContent.Create(request, Json.SaveJobLinkRequest), Json.JobLinkDto);
+
+    public Task DeleteLinkAsync(int id) => SendAsync(HttpMethod.Delete, $"api/links/{id}", null);
+
     private static string Query(params (string Name, string? Value)[] parameters) =>
         string.Concat(parameters.Where(p => p.Value is not null).Select((p, i) => $"{(i == 0 ? '?' : '&')}{p.Name}={p.Value}"));
 

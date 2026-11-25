@@ -65,4 +65,18 @@ public interface IApiClient
     Task DeleteTimeEntryAsync(int id, int version);
 
     Task<IReadOnlyList<JobHoursDto>> GetJobHoursAsync(int? jobId);
+
+    Task<IReadOnlyList<FileDto>> GetFilesAsync(int jobId, string folder);
+
+    Task<FileDto> UploadFileAsync(int jobId, string folder, string fileName, byte[] content);
+
+    Task<byte[]> DownloadFileAsync(int jobId, string folder, string name);
+
+    Task DeleteFileAsync(int jobId, string folder, string name);
+
+    Task<IReadOnlyList<JobLinkDto>> GetLinksAsync(int jobId);
+
+    Task<JobLinkDto> AddLinkAsync(int jobId, SaveJobLinkRequest request);
+
+    Task DeleteLinkAsync(int id);
 }

@@ -28,4 +28,9 @@ namespace M29.Client.Api;
 [JsonSerializable(typeof(SaveTimeEntryRequest))]
 [JsonSerializable(typeof(UpdateTimeEntryRequest))]
 [JsonSerializable(typeof(IReadOnlyList<JobHoursDto>))]
+[JsonSerializable(typeof(FileDto))]
+[JsonSerializable(typeof(IReadOnlyList<FileDto>))]
+[JsonSerializable(typeof(JobLinkDto))]
+[JsonSerializable(typeof(IReadOnlyList<JobLinkDto>))]
+[JsonSerializable(typeof(SaveJobLinkRequest))]
 internal sealed partial class ClientJson : JsonSerializerContext;
