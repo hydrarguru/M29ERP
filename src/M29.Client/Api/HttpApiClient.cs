@@ -81,7 +81,7 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
     public Task<OfferDto> SetOfferStatusAsync(int id, SetOfferStatusRequest request) =>
         SendAsync(HttpMethod.Post, $"api/offers/{id}/status", JsonContent.Create(request, Json.SetOfferStatusRequest), Json.OfferDto);
 
-    public Task DeleteOfferAsync(int id) => SendAsync(HttpMethod.Delete, $"api/offers/{id}", null);
+    public Task DeleteOfferAsync(int id, int version) => SendAsync(HttpMethod.Delete, $"api/offers/{id}?version={version}", null);
 
     public async Task<byte[]> GetOfferPdfAsync(int id) =>
         await (await SendAsync(HttpMethod.Get, $"api/offers/{id}/pdf", null)).Content.ReadAsByteArrayAsync();

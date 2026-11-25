@@ -115,6 +115,41 @@ public class OfferViewModelTests
     }
 
     [Fact]
+    public async Task Delete_conflict_reloads_and_shows_message()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft));
+        var vm = await Load(api);
+        var stale = vm.Editor;
+        api.NextError = new ApiException(HttpStatusCode.Conflict);
+
+        await vm.Editor!.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Equal(OfferEditViewModel.ConflictMessage, vm.Notice);
+        Assert.NotSame(stale, vm.Editor);
+    }
+
+    [Fact]
+    public async Task Delete_sends_version()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft));
+        var vm = await Load(api);
+
+        await vm.Editor!.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Contains(("delete-offer", 1, 4), api.Calls);
+    }
+
+    [Fact]
+    public void Row_values_are_rounded_to_two_decimals()
+    {
+        var row = new OfferRowViewModel(OfferRowKind.Material) { Quantity = 1.555m, Price = 10.004m, MarkupPercent = 12.345m };
+
+        Assert.Equal(new SaveOfferRowRequest(OfferRowKind.Material, "", 1.56m, 10.00m, 12.35m), row.ToRequest());
+    }
+
+    [Fact]
     public async Task Invalid_rows_show_swedish_message()
     {
         var api = new FakeApiClient();

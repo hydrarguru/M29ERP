@@ -76,15 +76,15 @@ public partial class OfferEditViewModel : ViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(IsEditable))]
-    private Task SaveAsync() => SendAsync(() => _api.UpdateOfferAsync(Offer.Id,
-        new UpdateOfferRequest(string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), Rows.Select(r => r.ToRequest()).ToList(), Offer.Version)));
+    private Task SaveAsync() => SendAsync(async () => (await _api.UpdateOfferAsync(Offer.Id,
+        new UpdateOfferRequest(string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), Rows.Select(r => r.ToRequest()).ToList(), Offer.Version))).Id);
 
     [RelayCommand(CanExecute = nameof(IsEditable))]
-    private async Task DeleteAsync()
+    private Task DeleteAsync() => SendAsync(async () =>
     {
-        Error = await ErrorMessages.RunAsync(() => _api.DeleteOfferAsync(Offer.Id), Describe);
-        if (Error is null) await _reload(null, null);
-    }
+        await _api.DeleteOfferAsync(Offer.Id, Offer.Version);
+        return null;
+    });
 
     [RelayCommand(CanExecute = nameof(CanSetStatus))]
     private Task SetStatusAsync(string status)
@@ -95,7 +95,7 @@ public partial class OfferEditViewModel : ViewModelBase
             return Task.CompletedTask;
         }
 
-        return SendAsync(() => _api.SetOfferStatusAsync(Offer.Id, new SetOfferStatusRequest(status, Offer.Version)));
+        return SendAsync(async () => (await _api.SetOfferStatusAsync(Offer.Id, new SetOfferStatusRequest(status, Offer.Version))).Id);
     }
 
     public async Task<(string FileName, byte[] Content)?> DownloadPdfAsync()
@@ -107,12 +107,12 @@ public partial class OfferEditViewModel : ViewModelBase
 
     private bool CanSetStatus(string? status) => _isAdmin && status is not null && status != Offer.Status;
 
-    private async Task SendAsync(Func<Task<OfferDto>> send)
+    private async Task SendAsync(Func<Task<int?>> send)
     {
         Error = null;
         try
         {
-            await _reload((await send()).Id, null);
+            await _reload(await send(), null);
         }
         catch (ApiException e) when (e.Status == HttpStatusCode.Conflict)
         {
@@ -120,20 +120,13 @@ public partial class OfferEditViewModel : ViewModelBase
         }
         catch (ApiException e)
         {
-            Error = Describe(e.Status) ?? ErrorMessages.Unexpected;
+            Error = e.Status == HttpStatusCode.BadRequest ? InvalidRowsMessage : ErrorMessages.Unexpected;
         }
         catch (HttpRequestException)
         {
             Error = ErrorMessages.Network;
         }
     }
-
-    private static string? Describe(HttpStatusCode status) => status switch
-    {
-        HttpStatusCode.BadRequest => InvalidRowsMessage,
-        HttpStatusCode.Conflict => ConflictMessage,
-        _ => null,
-    };
 
     private void Add(OfferRowViewModel row)
     {
@@ -181,6 +174,14 @@ public partial class OfferRowViewModel(string kind) : ObservableObject
     public decimal UnitPrice => OfferMath.UnitPrice(Kind, Price ?? 0, MarkupPercent ?? 0);
 
     public decimal Amount => OfferMath.Amount(Quantity ?? 0, UnitPrice);
+
+    partial void OnQuantityChanged(decimal? value) => Quantity = RoundOrNull(value);
+
+    partial void OnPriceChanged(decimal? value) => Price = RoundOrNull(value);
+
+    partial void OnMarkupPercentChanged(decimal? value) => MarkupPercent = RoundOrNull(value);
+
+    private static decimal? RoundOrNull(decimal? value) => value is { } v ? OfferMath.Round(v) : null;
 
     public SaveOfferRowRequest ToRequest() =>
         new(Kind, Description.Trim(), Quantity ?? 0, Price ?? 0, IsMaterial ? MarkupPercent ?? 0 : 0);

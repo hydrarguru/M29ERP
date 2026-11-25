@@ -108,7 +108,7 @@ public sealed class FakeApiClient : IApiClient
     public Task<OfferDto> SetOfferStatusAsync(int id, SetOfferStatusRequest request) =>
         Record((id, request), Offers.Single(o => o.Id == id) with { Status = request.Status, Version = request.Version + 1 });
 
-    public Task DeleteOfferAsync(int id) => Record(("delete-offer", id), 0);
+    public Task DeleteOfferAsync(int id, int version) => Record(("delete-offer", id, version), 0);
 
     public byte[] Pdf { get; set; } = "%PDF"u8.ToArray();
 

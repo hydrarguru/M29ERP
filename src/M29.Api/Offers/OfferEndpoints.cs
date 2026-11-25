@@ -147,10 +147,10 @@ public static class OfferEndpoints
             return Results.Ok(await FindAsync(connection, id, showCost: true));
         }).RequireAuthorization(AuthSetup.AdminPolicy);
 
-        offers.MapDelete("/{id:int}", async (Database db, int id) =>
+        offers.MapDelete("/{id:int}", async (Database db, int id, int version) =>
         {
             await using var connection = await db.OpenAsync();
-            var deleted = await connection.ExecuteAsync("DELETE FROM offers WHERE id = @id AND status = 'Draft'", new { id });
+            var deleted = await connection.ExecuteAsync("DELETE FROM offers WHERE id = @id AND version = @version AND status = 'Draft'", new { id, version });
             if (deleted > 0) return Results.NoContent();
             return await ExistsAsync(connection, id) ? DraftConflict() : Results.NotFound();
         }).RequireAuthorization(AuthSetup.AdminPolicy);

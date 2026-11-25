@@ -129,7 +129,7 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
 
         var create = await employee.PostAsJsonAsync($"/api/jobs/{job.Id}/offers", new CreateOfferRequest(null), Ct);
         var update = await UpdateAsync(employee, offer, Work);
-        var delete = await employee.DeleteAsync($"/api/offers/{offer.Id}", Ct);
+        var delete = await employee.DeleteAsync($"/api/offers/{offer.Id}?version={offer.Version}", Ct);
 
         Assert.All([create, update, delete], r => Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode));
     }
@@ -222,12 +222,23 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
         var sent = await CreateOfferAsync(admin, job.Id);
         await Fixture.ExecuteAsync($"UPDATE offers SET status = 'Sent' WHERE id = {sent.Id}");
 
-        var deleteDraft = await admin.DeleteAsync($"/api/offers/{draft.Id}", Ct);
-        var deleteSent = await admin.DeleteAsync($"/api/offers/{sent.Id}", Ct);
+        var deleteDraft = await admin.DeleteAsync($"/api/offers/{draft.Id}?version={draft.Version}", Ct);
+        var deleteSent = await admin.DeleteAsync($"/api/offers/{sent.Id}?version=2", Ct);
 
         Assert.Equal(HttpStatusCode.NoContent, deleteDraft.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, deleteSent.StatusCode);
         Assert.Equal([sent.Id], (await admin.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{job.Id}/offers", Ct))!.Select(o => o.Id));
+    }
+
+    [Fact]
+    public async Task Delete_with_stale_version_returns_409_and_keeps_offer()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+
+        var response = await admin.DeleteAsync($"/api/offers/{offer.Id}?version={offer.Version - 1}", Ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Single((await admin.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{job.Id}/offers", Ct))!);
     }
 
     [Fact]
@@ -241,7 +252,7 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
             await admin.GetAsync("/api/offers/999999", Ct),
             await admin.PostAsJsonAsync("/api/jobs/999999/offers", new CreateOfferRequest(null), Ct),
             await admin.PutAsJsonAsync("/api/offers/999999", new UpdateOfferRequest(null, [], 1), Ct),
-            await admin.DeleteAsync("/api/offers/999999", Ct),
+            await admin.DeleteAsync("/api/offers/999999?version=1", Ct),
         };
 
         Assert.All(responses, r => Assert.Equal(HttpStatusCode.NotFound, r.StatusCode));

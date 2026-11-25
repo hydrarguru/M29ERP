@@ -52,7 +52,7 @@ public interface IApiClient
 
     Task<OfferDto> SetOfferStatusAsync(int id, SetOfferStatusRequest request);
 
-    Task DeleteOfferAsync(int id);
+    Task DeleteOfferAsync(int id, int version);
 
     Task<byte[]> GetOfferPdfAsync(int id);
 }

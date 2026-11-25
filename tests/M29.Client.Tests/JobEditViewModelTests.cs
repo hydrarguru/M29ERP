@@ -118,6 +118,19 @@ public class JobEditViewModelTests
     }
 
     [Fact]
+    public async Task Reloading_form_keeps_unsaved_edits()
+    {
+        var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 3);
+        var vm = new JobEditViewModel(Api(), job, null, _ => { });
+        await vm.LoadAsync();
+        vm.Title = "Ändrad titel";
+
+        await vm.LoadAsync();
+
+        Assert.Equal("Ändrad titel", vm.Title);
+    }
+
+    [Fact]
     public async Task Conflict_shows_swedish_message()
     {
         var api = Api();

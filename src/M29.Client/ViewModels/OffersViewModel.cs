@@ -32,6 +32,7 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
         var error = await ErrorMessages.RunAsync(async () =>
         {
             var offers = await _api.GetOffersAsync(Job.Id);
+            SelectedOffer = null;
             Offers.Clear();
             foreach (var offer in offers) Offers.Add(offer);
             SelectedOffer = Offers.FirstOrDefault(o => o.Id == selectId) ?? Offers.LastOrDefault();

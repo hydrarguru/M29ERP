@@ -52,8 +52,12 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
 
     public string Heading => _existing is null ? "Nytt uppdrag" : $"Uppdrag {_existing.Number}";
 
+    private bool _loaded;
+
     public async Task LoadAsync()
     {
+        // The view reloads when it is shown again after the offers page; keep what the user has typed.
+        if (_loaded) return;
         Error = await ErrorMessages.RunAsync(async () =>
         {
             var customers = await _api.GetCustomersAsync();
@@ -75,6 +79,7 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
             StartDate = _existing.StartDate?.ToDateTime(TimeOnly.MinValue);
             DeliveryDate = _existing.DeliveryDate?.ToDateTime(TimeOnly.MinValue);
         });
+        _loaded = Error is null;
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
