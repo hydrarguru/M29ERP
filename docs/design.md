@@ -29,7 +29,8 @@ M29 Kreateam behöver ett internt verktyg för produktions- och projektledning: 
 - **Budgetvarning:** gul vid 80 % och röd vid 100 % av offererade timmar (båda gränserna inklusive). Budgeten är arbetstimmarna i den godkända offerten plus godkända ÄTA-timmar. Utan godkänd offert visas ingen varning. Varningen syns på uppdraget och på tavlans kort.
 - **Tidrapport:** en anställd rapporterar, ändrar och tar bort sin egen tid. Admin gör det för alla aktiva användare. Alla inloggade kan läsa all tid. Timmar per rad är större än 0 och högst 24 med två decimaler, högst 24 timmar per person och dag, och inget datum framåt i tiden. Aktiviteten är fritext.
 - **Kanban-uppdatering:** tavlan laddas om manuellt eller när fönstret får fokus. En versionskolumn (heltal som räknas upp vid varje ändring) gör att den senare av två samtidiga ändringar nekas i stället för att skriva över den första. SignalR-liveuppdatering läggs i TODO.
-- **Bilder och länkar:** uppladdade bilder plus en lista med URL:er och beskrivning per uppdrag.
+- **Bilder och länkar:** uppladdade bilder plus en lista med URL:er och beskrivning per uppdrag. Länkarna ligger i tabellen `job_links` (bara `http` och `https`).
+- **Filer (etapp 4):** filer är större än 0 byte och högst 25 MB. Bilder: png, jpg, jpeg, gif, webp. Mejl: eml och msg. Leverantörsofferter: valfri typ utom körbara och skript. Alla inloggade får lista, ladda upp, hämta och ta bort filer och länkar. Filer levereras alltid som nedladdning. Mejlens rubrik, avsändare och datum läses ur filen (MimeKit för eml, MsgReader för msg) och sparas i `job_mails`, kopplade på filnamnet. Filer som släpps direkt i Nextcloud listas utan metadata. Mappen skapas även vid första filåtkomst om Nextcloud inte svarade när uppdraget skapades. Kundmappen skapas först med kundens första uppdrag, så ett återanvänt kundnummer kan inte möta en gammal mapp.
 
 ## Lösningsstruktur
 ```
@@ -64,5 +65,5 @@ Framtida funktioner finns i `TODO.md` i projektroten.
 - Etapp 2 och framåt: generera en PDF och granska den visuellt.
 
 ## Öppet
-- Nextcloud-adress och tjänstekonto bekräftas innan etapp 4.
+- Nextcloud-adress och tjänstekonto är inte bekräftade. De fylls i som miljövariabler i `deploy/.env` före driftsättning (se `docs/deploy.md`).
 - Idag används bara Nextcloud för fillagring, inget projektverktyg. Beslut: appen skapar en ny `M29 ERP`-mapp bredvid de befintliga mapparna och rör aldrig de gamla.

@@ -36,6 +36,18 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
 
     Vid start kör API:t databasmigreringarna och skapar den första admin om det inte finns några användare. Logga sedan in och byt lösenord för admin under Admin → Användare.
 
+## Nextcloud
+
+Filer (bilder, mejl och leverantörsofferter) ligger i kundens Nextcloud hos Inleed, under mappen `M29 ERP`. API:t når den via WebDAV med ett eget tjänstekonto.
+
+1. Skapa ett tjänstekonto i Nextcloud och ett app-lösenord för det (Inställningar → Säkerhet → Skapa ny app-lösenord).
+2. Lägg adressen, kontonamnet och app-lösenordet i `deploy/.env` på VPS:en: `Nextcloud__Url` (till exempel `https://moln.example.se`, utan sökväg), `Nextcloud__User` och `Nextcloud__AppPassword`. Lösenordet skrivs aldrig i chatt eller i repot.
+3. Starta om: `docker compose -f deploy/docker-compose.yml up -d --build`.
+
+API:t skapar mappen `M29 ERP/<kundnr> <kundnamn>/<uppdragsnr> <titel>/` när ett uppdrag skapas och rör aldrig andra mappar. Mappar hittas på numret först i namnet, så de kan döpas om i Nextcloud. Om Nextcloud inte svarar när ett uppdrag skapas skapas uppdraget ändå, och mappen skapas vid första filåtkomsten.
+
+API:t vägrar starta utan antingen `Nextcloud__Url` (med `Nextcloud__User` och `Nextcloud__AppPassword`) eller `Files__Root`. `Files__Root` lagrar filerna på disk och är bara till utveckling: i Docker försvinner de när containern byggs om.
+
 ## Uppdatera
 
 ```bash
