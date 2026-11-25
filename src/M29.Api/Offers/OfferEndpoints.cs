@@ -1,0 +1,184 @@
+using System.Security.Claims;
+using Dapper;
+using M29.Api.Auth;
+using M29.Api.Db;
+using M29.Contracts;
+using MySqlConnector;
+
+namespace M29.Api.Offers;
+
+public static class OfferEndpoints
+{
+    public const int MaxRows = 200;
+    public const int MaxDescription = 500;
+    public const int MaxNote = 10_000;
+    public const decimal MaxMarkupPercent = 1000m;
+    private const decimal MaxColumnValue = 9_999_999.99m;
+    private const decimal MaxAmount = 9_999_999_999.99m;
+
+    private const string SelectOffers =
+        """
+        SELECT o.id, o.job_id AS JobId, o.version_no AS VersionNo, o.status, o.note, o.created_at AS CreatedAt,
+               o.sent_at AS SentAt, o.version
+        FROM offers o
+        """;
+
+    private const string SelectRows =
+        """
+        SELECT r.offer_id AS OfferId, r.kind, r.description, r.quantity, r.price, r.markup_percent AS MarkupPercent
+        FROM offer_rows r JOIN offers o ON o.id = r.offer_id
+        """;
+
+    public static void MapOfferEndpoints(this IEndpointRouteBuilder api)
+    {
+        api.MapGet("/jobs/{jobId:int}/offers", async (Database db, ClaimsPrincipal user, int jobId) =>
+        {
+            await using var connection = await db.OpenAsync();
+            if (!await JobExistsAsync(connection, jobId)) return Results.NotFound();
+            return Results.Ok(await QueryAsync(connection, "o.job_id = @jobId", new { jobId }, ShowCost(user)));
+        });
+
+        api.MapPost("/jobs/{jobId:int}/offers", async (Database db, TimeProvider time, int jobId, CreateOfferRequest request) =>
+        {
+            await using var connection = await db.OpenAsync();
+            if (!await JobExistsAsync(connection, jobId)) return Results.NotFound();
+            var source = request.CopyFromOfferId is { } sourceId ? await FindAsync(connection, sourceId, showCost: true) : null;
+            if (request.CopyFromOfferId is not null && source?.JobId != jobId) return Results.Problem("The offer to copy belongs to another job.", statusCode: 400);
+
+            var id = await DuplicateKey.RetryAsync(async () =>
+            {
+                await using var transaction = await connection.BeginTransactionAsync();
+                var offerId = await connection.ExecuteScalarAsync<int>(
+                    """
+                    INSERT INTO offers (job_id, version_no, note, created_at)
+                    SELECT @jobId, COALESCE(MAX(version_no), 0) + 1, @Note, @CreatedAt FROM offers WHERE job_id = @jobId;
+                    SELECT LAST_INSERT_ID();
+                    """,
+                    new { jobId, source?.Note, CreatedAt = time.GetUtcNow().UtcDateTime }, transaction);
+                if (source is not null)
+                {
+                    await connection.ExecuteAsync(
+                        """
+                        INSERT INTO offer_rows (offer_id, position, kind, description, quantity, price, markup_percent)
+                        SELECT @offerId, position, kind, description, quantity, price, markup_percent FROM offer_rows WHERE offer_id = @sourceId
+                        """,
+                        new { offerId, sourceId = source.Id }, transaction);
+                }
+
+                await transaction.CommitAsync();
+                return offerId;
+            });
+            return Results.Created($"/api/offers/{id}", await FindAsync(connection, id, showCost: true));
+        }).RequireAuthorization(AuthSetup.AdminPolicy);
+
+        var offers = api.MapGroup("/offers");
+
+        offers.MapGet("/{id:int}", async (Database db, ClaimsPrincipal user, int id) =>
+        {
+            await using var connection = await db.OpenAsync();
+            return await FindAsync(connection, id, ShowCost(user)) is { } offer ? Results.Ok(offer) : Results.NotFound();
+        });
+
+        offers.MapPut("/{id:int}", async (Database db, int id, UpdateOfferRequest request) =>
+        {
+            var rows = request.Rows ?? [];
+            if (Validate(request.Note, rows) is { } error) return Results.Problem(error, statusCode: 400);
+
+            await using var connection = await db.OpenAsync();
+            await using var transaction = await connection.BeginTransactionAsync();
+            var updated = await connection.ExecuteAsync(
+                "UPDATE offers SET note = @Note, version = version + 1 WHERE id = @id AND version = @Version AND status = 'Draft'",
+                new { id, Note = Blank(request.Note), request.Version }, transaction);
+            if (updated == 0) return await ExistsAsync(connection, id, transaction) ? DraftConflict() : Results.NotFound();
+
+            await connection.ExecuteAsync("DELETE FROM offer_rows WHERE offer_id = @id", new { id }, transaction);
+            await connection.ExecuteAsync(
+                """
+                INSERT INTO offer_rows (offer_id, position, kind, description, quantity, price, markup_percent)
+                VALUES (@OfferId, @Position, @Kind, @Description, @Quantity, @Price, @MarkupPercent)
+                """,
+                rows.Select((row, position) => new
+                {
+                    OfferId = id,
+                    Position = position,
+                    row.Kind,
+                    Description = row.Description.Trim(),
+                    row.Quantity,
+                    row.Price,
+                    MarkupPercent = row.Kind == OfferRowKind.Material ? row.MarkupPercent : 0m,
+                }), transaction);
+            await transaction.CommitAsync();
+            return Results.Ok(await FindAsync(connection, id, showCost: true));
+        }).RequireAuthorization(AuthSetup.AdminPolicy);
+
+        offers.MapDelete("/{id:int}", async (Database db, int id) =>
+        {
+            await using var connection = await db.OpenAsync();
+            var deleted = await connection.ExecuteAsync("DELETE FROM offers WHERE id = @id AND status = 'Draft'", new { id });
+            if (deleted > 0) return Results.NoContent();
+            return await ExistsAsync(connection, id) ? DraftConflict() : Results.NotFound();
+        }).RequireAuthorization(AuthSetup.AdminPolicy);
+    }
+
+    public static OfferDto ToDto(OfferRecord offer, IEnumerable<OfferRowRecord> rows, bool showCost)
+    {
+        var dtoRows = rows.Select(row =>
+        {
+            var unitPrice = OfferMath.UnitPrice(row.Kind, row.Price, row.MarkupPercent);
+            var showRowCost = showCost && row.Kind == OfferRowKind.Material;
+            return new OfferRowDto(row.Kind, row.Description, row.Quantity,
+                showRowCost ? row.Price : null, showRowCost ? row.MarkupPercent : null,
+                unitPrice, OfferMath.Amount(row.Quantity, unitPrice));
+        }).ToList();
+        var (subtotal, vat, total) = OfferMath.Totals(dtoRows.Select(r => r.Amount));
+        return new OfferDto(offer.Id, offer.JobId, offer.VersionNo, offer.Status, offer.Note,
+            DateTime.SpecifyKind(offer.CreatedAt, DateTimeKind.Utc),
+            offer.SentAt is { } sentAt ? DateTime.SpecifyKind(sentAt, DateTimeKind.Utc) : null,
+            dtoRows, subtotal, vat, total, offer.Version);
+    }
+
+    public static async Task<OfferDto?> FindAsync(MySqlConnection connection, int id, bool showCost) =>
+        (await QueryAsync(connection, "o.id = @id", new { id }, showCost)).SingleOrDefault();
+
+    public static bool ShowCost(ClaimsPrincipal user) => user.IsInRole(Roles.Admin);
+
+    private static async Task<List<OfferDto>> QueryAsync(MySqlConnection connection, string filter, object parameters, bool showCost)
+    {
+        var offers = await connection.QueryAsync<OfferRecord>($"{SelectOffers} WHERE {filter} ORDER BY o.version_no", parameters);
+        var rows = (await connection.QueryAsync<OfferRowRecord>($"{SelectRows} WHERE {filter} ORDER BY r.position", parameters)).ToLookup(r => r.OfferId);
+        return offers.Select(o => ToDto(o, rows[o.Id], showCost)).ToList();
+    }
+
+    private static string? Validate(string? note, IReadOnlyList<SaveOfferRowRequest> rows)
+    {
+        if (note?.Length > MaxNote) return "The note is too long.";
+        if (rows.Count > MaxRows) return "Too many rows.";
+        foreach (var row in rows)
+        {
+            if (row is null) return "Rows cannot be null.";
+            if (row.Kind is not (OfferRowKind.Material or OfferRowKind.Labour)) return "Unknown row kind.";
+            if (string.IsNullOrWhiteSpace(row.Description) || row.Description.Trim().Length > MaxDescription) return "Each row needs a description of at most 500 characters.";
+            if (row.Quantity <= 0 || row.Quantity > MaxColumnValue) return "Quantity is out of range.";
+            if (row.Price < 0 || row.Price > MaxColumnValue) return "Price is out of range.";
+            if (row.MarkupPercent < 0 || row.MarkupPercent > MaxMarkupPercent) return "Markup is out of range.";
+            if (new[] { row.Quantity, row.Price, row.MarkupPercent }.Any(v => v != OfferMath.Round(v))) return "Values can have at most two decimals.";
+            if (OfferMath.Amount(row.Quantity, OfferMath.UnitPrice(row.Kind, row.Price, row.MarkupPercent)) > MaxAmount) return "Row amount is too large.";
+        }
+
+        return null;
+    }
+
+    private static IResult DraftConflict() => Results.Problem("The offer was changed by someone else or is no longer a draft.", statusCode: 409);
+
+    private static Task<bool> JobExistsAsync(MySqlConnection connection, int jobId) =>
+        connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM jobs WHERE id = @jobId)", new { jobId });
+
+    private static Task<bool> ExistsAsync(MySqlConnection connection, int id, MySqlTransaction? transaction = null) =>
+        connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM offers WHERE id = @id)", new { id }, transaction);
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    public sealed record OfferRecord(int Id, int JobId, int VersionNo, string Status, string? Note, DateTime CreatedAt, DateTime? SentAt, int Version);
+
+    public sealed record OfferRowRecord(int OfferId, string Kind, string Description, decimal Quantity, decimal Price, decimal MarkupPercent);
+}

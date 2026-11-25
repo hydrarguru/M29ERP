@@ -1,0 +1,239 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using M29.Contracts;
+
+namespace M29.Api.Tests;
+
+public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static readonly SaveOfferRowRequest Wood = new(OfferRowKind.Material, "Virke", 2m, 123.45m, 20m);
+    private static readonly SaveOfferRowRequest Work = new(OfferRowKind.Labour, "Montering", 8m, 650m, 0m);
+
+    private async Task<JobDto> CreateJobAsync(HttpClient admin)
+    {
+        var customer = await (await admin.PostAsJsonAsync("/api/customers", CustomerTests.Customer(), Ct)).Content.ReadFromJsonAsync<CustomerDto>(Ct);
+        var response = await admin.PostAsJsonAsync("/api/jobs", new SaveJobRequest(customer!.Id, "Mässmonter", null, null, null, null, null), Ct);
+        return (await response.Content.ReadFromJsonAsync<JobDto>(Ct))!;
+    }
+
+    private static async Task<OfferDto> CreateOfferAsync(HttpClient admin, int jobId, int? copyFrom = null)
+    {
+        var response = await admin.PostAsJsonAsync($"/api/jobs/{jobId}/offers", new CreateOfferRequest(copyFrom), Ct);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<OfferDto>(Ct))!;
+    }
+
+    private static Task<HttpResponseMessage> UpdateAsync(HttpClient admin, OfferDto offer, params SaveOfferRowRequest[] rows) =>
+        admin.PutAsJsonAsync($"/api/offers/{offer.Id}", new UpdateOfferRequest("Pris enligt ritning", rows, offer.Version), Ct);
+
+    private async Task<(HttpClient Admin, JobDto Job, OfferDto Offer)> OfferWithRowsAsync()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        var offer = await CreateOfferAsync(admin, job.Id);
+        var response = await UpdateAsync(admin, offer, Wood, Work);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (admin, job, (await response.Content.ReadFromJsonAsync<OfferDto>(Ct))!);
+    }
+
+    [Fact]
+    public async Task First_offer_is_draft_version_1_and_next_is_2()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+
+        var first = await CreateOfferAsync(admin, job.Id);
+        var second = await CreateOfferAsync(admin, job.Id);
+
+        Assert.Equal((1, OfferStatus.Draft), (first.VersionNo, first.Status));
+        Assert.Equal((2, OfferStatus.Draft), (second.VersionNo, second.Status));
+        Assert.Empty(second.Rows);
+    }
+
+    [Fact]
+    public async Task Copy_creates_next_version_with_same_rows()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+
+        var copy = await CreateOfferAsync(admin, job.Id, offer.Id);
+
+        Assert.Equal(2, copy.VersionNo);
+        Assert.Equal(offer.Note, copy.Note);
+        Assert.Equal(offer.Rows, copy.Rows);
+    }
+
+    [Fact]
+    public async Task Copy_from_other_job_returns_400()
+    {
+        var (admin, _, offer) = await OfferWithRowsAsync();
+        var otherJob = await CreateJobAsync(admin);
+
+        var response = await admin.PostAsJsonAsync($"/api/jobs/{otherJob.Id}/offers", new CreateOfferRequest(offer.Id), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_sees_purchase_price_and_markup()
+    {
+        var (admin, _, created) = await OfferWithRowsAsync();
+
+        var offer = await admin.GetFromJsonAsync<OfferDto>($"/api/offers/{created.Id}", Ct);
+
+        var wood = offer!.Rows[0];
+        Assert.Equal((123.45m, 20m, 148.14m, 296.28m), (wood.PurchasePrice, wood.MarkupPercent, wood.UnitPrice, wood.Amount));
+        Assert.Equal((5496.28m, 1374.07m, 6870.35m), (offer.Subtotal, offer.Vat, offer.Total));
+    }
+
+    [Fact]
+    public async Task Employee_never_receives_purchase_price_or_markup()
+    {
+        var (_, job, offer) = await OfferWithRowsAsync();
+        var employee = await Fixture.LoginAsEmployeeAsync();
+
+        foreach (var path in new[] { $"/api/jobs/{job.Id}/offers", $"/api/offers/{offer.Id}" })
+        {
+            var json = await employee.GetStringAsync(path, Ct);
+            Assert.DoesNotContain("123.45", json);
+            using var document = JsonDocument.Parse(json);
+            var offers = document.RootElement.ValueKind == JsonValueKind.Array ? document.RootElement.EnumerateArray().ToList() : [document.RootElement];
+            var rows = offers.SelectMany(o => o.GetProperty("rows").EnumerateArray()).ToList();
+            Assert.Equal(2, rows.Count);
+            Assert.All(rows, row =>
+            {
+                Assert.Equal(JsonValueKind.Null, row.GetProperty("purchasePrice").ValueKind);
+                Assert.Equal(JsonValueKind.Null, row.GetProperty("markupPercent").ValueKind);
+            });
+            Assert.All(offers, o => Assert.Equal(6870.35m, o.GetProperty("total").GetDecimal()));
+        }
+    }
+
+    [Fact]
+    public async Task Employee_cannot_create_update_or_delete_offer()
+    {
+        var (_, job, offer) = await OfferWithRowsAsync();
+        var employee = await Fixture.LoginAsEmployeeAsync();
+
+        var create = await employee.PostAsJsonAsync($"/api/jobs/{job.Id}/offers", new CreateOfferRequest(null), Ct);
+        var update = await UpdateAsync(employee, offer, Work);
+        var delete = await employee.DeleteAsync($"/api/offers/{offer.Id}", Ct);
+
+        Assert.All([create, update, delete], r => Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode));
+    }
+
+    [Fact]
+    public async Task Update_replaces_rows_in_order()
+    {
+        var (admin, _, offer) = await OfferWithRowsAsync();
+
+        var response = await UpdateAsync(admin, offer, Work, Wood with { Description = "Skivor" });
+
+        var updated = await response.Content.ReadFromJsonAsync<OfferDto>(Ct);
+        Assert.Equal(["Montering", "Skivor"], updated!.Rows.Select(r => r.Description));
+        Assert.Equal(offer.Version + 1, updated.Version);
+    }
+
+    [Fact]
+    public async Task Update_with_stale_version_returns_409()
+    {
+        var (admin, _, offer) = await OfferWithRowsAsync();
+
+        var response = await UpdateAsync(admin, offer with { Version = offer.Version - 1 }, Work);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Update_of_sent_offer_returns_409()
+    {
+        var (admin, _, offer) = await OfferWithRowsAsync();
+        await Fixture.ExecuteAsync($"UPDATE offers SET status = 'Sent' WHERE id = {offer.Id}");
+
+        var response = await UpdateAsync(admin, offer, Work);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    public static TheoryData<string> InvalidCases =>
+    [
+        "unknown-kind", "empty-description", "long-description", "zero-quantity", "negative-quantity", "negative-price",
+        "negative-markup", "huge-markup", "three-decimals", "huge-quantity", "huge-amount", "too-many-rows", "long-note",
+    ];
+
+    [Theory]
+    [MemberData(nameof(InvalidCases))]
+    public async Task Invalid_rows_return_400(string invalidCase)
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var offer = await CreateOfferAsync(admin, (await CreateJobAsync(admin)).Id);
+        var note = invalidCase == "long-note" ? new string('a', 10_001) : null;
+        SaveOfferRowRequest[] rows = invalidCase switch
+        {
+            "unknown-kind" => [Wood with { Kind = "Wood" }],
+            "empty-description" => [Wood with { Description = " " }],
+            "long-description" => [Wood with { Description = new string('a', 501) }],
+            "zero-quantity" => [Wood with { Quantity = 0m }],
+            "negative-quantity" => [Wood with { Quantity = -1m }],
+            "negative-price" => [Wood with { Price = -1m }],
+            "negative-markup" => [Wood with { MarkupPercent = -1m }],
+            "huge-markup" => [Wood with { MarkupPercent = 1001m }],
+            "three-decimals" => [Wood with { Quantity = 1.005m }],
+            "huge-quantity" => [Wood with { Quantity = 10_000_000m }],
+            "huge-amount" => [Wood with { Quantity = 9_999_999.99m, Price = 9_999_999.99m }],
+            "too-many-rows" => [.. Enumerable.Repeat(Work, 201)],
+            _ => [Work],
+        };
+
+        var response = await admin.PutAsJsonAsync($"/api/offers/{offer.Id}", new UpdateOfferRequest(note, rows, offer.Version), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Swedish_characters_in_description_round_trip()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var offer = await CreateOfferAsync(admin, (await CreateJobAsync(admin)).Id);
+
+        var response = await UpdateAsync(admin, offer, Work with { Description = "Målning av fönsterbågar, ä/ö" });
+
+        var read = await admin.GetFromJsonAsync<OfferDto>($"/api/offers/{offer.Id}", Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Målning av fönsterbågar, ä/ö", read!.Rows[0].Description);
+    }
+
+    [Fact]
+    public async Task Delete_draft_removes_it_and_delete_sent_returns_409()
+    {
+        var (admin, job, draft) = await OfferWithRowsAsync();
+        var sent = await CreateOfferAsync(admin, job.Id);
+        await Fixture.ExecuteAsync($"UPDATE offers SET status = 'Sent' WHERE id = {sent.Id}");
+
+        var deleteDraft = await admin.DeleteAsync($"/api/offers/{draft.Id}", Ct);
+        var deleteSent = await admin.DeleteAsync($"/api/offers/{sent.Id}", Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, deleteDraft.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, deleteSent.StatusCode);
+        Assert.Equal([sent.Id], (await admin.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{job.Id}/offers", Ct))!.Select(o => o.Id));
+    }
+
+    [Fact]
+    public async Task Unknown_job_or_offer_returns_404()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+
+        var responses = new[]
+        {
+            await admin.GetAsync("/api/jobs/999999/offers", Ct),
+            await admin.GetAsync("/api/offers/999999", Ct),
+            await admin.PostAsJsonAsync("/api/jobs/999999/offers", new CreateOfferRequest(null), Ct),
+            await admin.PutAsJsonAsync("/api/offers/999999", new UpdateOfferRequest(null, [], 1), Ct),
+            await admin.DeleteAsync("/api/offers/999999", Ct),
+        };
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.NotFound, r.StatusCode));
+    }
+}

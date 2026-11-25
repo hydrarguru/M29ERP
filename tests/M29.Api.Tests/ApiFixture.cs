@@ -84,7 +84,7 @@ public sealed class ApiFixture : IAsyncLifetime
         Time.Now = DefaultNow;
         await using var connection = new MySqlConnection(ConnectionString);
         await connection.ExecuteAsync(
-            "DELETE FROM jobs; DELETE FROM customers; DELETE FROM categories; DELETE FROM board_columns;");
+            "DELETE FROM offer_rows; DELETE FROM offers; DELETE FROM jobs; DELETE FROM customers; DELETE FROM categories; DELETE FROM board_columns;");
         await connection.ExecuteAsync(Migrator.ReadScript("0002_default_columns.sql"));
     }
 
