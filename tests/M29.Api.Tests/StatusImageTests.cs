@@ -216,4 +216,57 @@ public class StatusImageTests(ApiFixture fixture) : ApiTest(fixture)
             return await inner.DeleteAsync(path);
         }
     }
+
+    [Fact]
+    public async Task Parallel_uploads_never_exceed_ten_images()
+    {
+        var (admin, _, entry) = await SetupAsync();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 14).Select(i => UploadAsync(admin, entry.Id, $"bild{i}.png", Png)));
+
+        Assert.Equal(10, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
+        Assert.Equal(4, responses.Count(r => r.StatusCode == HttpStatusCode.BadRequest));
+        Assert.Equal(10, (await ReloadAsync(admin, entry)).Images.Count);
+        Assert.Equal(10, FilesOnDisk().Length);
+    }
+
+    [Fact]
+    public async Task Failed_file_write_leaves_no_image_row()
+    {
+        var (admin, _, entry) = await SetupAsync();
+        var failing = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+            services.Replace(ServiceDescriptor.Singleton<IFileStore>(new CreateFailingStore(new LocalFileStore(Fixture.FilesRoot)))));
+
+        var response = await UploadAsync(failing, entry.Id, "a.png", Png);
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Empty((await ReloadAsync(admin, entry)).Images);
+    }
+
+    [Fact]
+    public async Task Row_that_cannot_be_saved_removes_the_just_written_file()
+    {
+        var (admin, _, entry) = await SetupAsync();
+        await Fixture.ExecuteAsync($"INSERT INTO job_status_images (entry_id, file_name) VALUES ({entry.Id}, '{entry.Id}-a.png')");
+
+        var response = await UploadAsync(admin, entry.Id, "a.png", Png);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.DoesNotContain(FilesOnDisk(), f => f.EndsWith("a.png"));
+    }
+
+    private sealed class CreateFailingStore(IFileStore inner) : IFileStore
+    {
+        public Task<IReadOnlyList<StoredItem>> ListAsync(string folder) => inner.ListAsync(folder);
+
+        public Task EnsureFolderAsync(string folder) => inner.EnsureFolderAsync(folder);
+
+        public Task WriteAsync(string path, Stream content) => inner.WriteAsync(path, content);
+
+        public Task<bool> TryCreateAsync(string path, Stream content) => throw new FileStoreException("down");
+
+        public Task<Stream?> OpenReadAsync(string path) => inner.OpenReadAsync(path);
+
+        public Task<bool> DeleteAsync(string path) => inner.DeleteAsync(path);
+    }
 }

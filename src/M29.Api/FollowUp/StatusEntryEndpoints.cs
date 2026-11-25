@@ -93,7 +93,9 @@ public static class StatusEntryEndpoints
             {
                 var name = FileRules.SafeName(file.FileName);
                 if (FileRules.Validate(FileFolder.Images, name, file.Length) is { } error) return Results.Problem(error, statusCode: 400);
-                if (await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM job_status_images WHERE entry_id = @id", new { id }) >= MaxImages)
+                await using var transaction = await connection.BeginTransactionAsync();
+                await connection.ExecuteScalarAsync<int>("SELECT id FROM job_status_entries WHERE id = @id FOR UPDATE", new { id }, transaction);
+                if (await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM job_status_images WHERE entry_id = @id", new { id }, transaction) >= MaxImages)
                 {
                     return Results.Problem("A status entry can have at most 10 images.", statusCode: 400);
                 }
@@ -108,7 +110,17 @@ public static class StatusEntryEndpoints
                     taken.Add(storedName);
                 }
 
-                await connection.ExecuteAsync("INSERT INTO job_status_images (entry_id, file_name) VALUES (@id, @storedName)", new { id, storedName });
+                try
+                {
+                    await connection.ExecuteAsync("INSERT INTO job_status_images (entry_id, file_name) VALUES (@id, @storedName)", new { id, storedName }, transaction);
+                    await transaction.CommitAsync();
+                }
+                catch (MySqlException e) when (DuplicateKey.Is(e))
+                {
+                    await store.DeleteAsync($"{path}/{storedName}");
+                    return Results.Problem("The image already exists.", statusCode: 409);
+                }
+
                 return Results.Created(string.Empty, new FileDto(storedName, file.Length, time.GetUtcNow().UtcDateTime, null, null, null));
             })).DisableAntiforgery();
 
