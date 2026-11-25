@@ -199,4 +199,19 @@ public class StatusReportPdfTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(HttpStatusCode.BadGateway, (await ReportAsync(down, job.Id, entry.Id)).StatusCode);
     }
+
+    [Fact]
+    public async Task Too_many_image_bytes_for_one_report_is_400_and_nothing_is_saved()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        var entry = await StatusEntryTests.AddAsync(admin, job.Id);
+        var big = new byte[24 * 1024 * 1024];
+        for (var i = 1; i <= 5; i++) await UploadAsync(admin, entry.Id, $"{i}.png", big);
+
+        var response = await ReportAsync(admin, job.Id, entry.Id);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.DoesNotContain(FilesOnDisk(), f => f.EndsWith(".pdf"));
+    }
 }

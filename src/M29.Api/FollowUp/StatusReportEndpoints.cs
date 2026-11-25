@@ -9,6 +9,8 @@ namespace M29.Api.FollowUp;
 
 public static class StatusReportEndpoints
 {
+    public const long MaxImageBytes = 100L * 1024 * 1024;
+
     public static void MapStatusReportEndpoints(this IEndpointRouteBuilder api) =>
         api.MapPost("/jobs/{jobId:int}/status-reports/pdf", async (Database db, JobFolders folders, IFileStore store, TimeProvider time, int jobId, StatusReportRequest request) =>
         {
@@ -24,6 +26,10 @@ public static class StatusReportEndpoints
             try
             {
                 var imagesPath = await folders.EnsureSubfolderAsync(customer.Number, customer.Name, job.Number, job.Title, FileFolder.Reports, StatusEntryEndpoints.ImagesFolder);
+                var wanted = chosen.SelectMany(e => e.Images).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var imageBytes = (await store.ListAsync(imagesPath)).Where(i => wanted.Contains(i.Name)).Sum(i => i.Size);
+                if (imageBytes > MaxImageBytes) return Results.Problem("The selected entries have more than 100 MB of images. Select fewer entries.", statusCode: 400);
+
                 var entries = new List<ReportEntry>();
                 foreach (var entry in chosen) entries.Add(new ReportEntry(entry.Date, entry.AuthorName, entry.Text, await ReadImagesAsync(store, imagesPath, entry.Images)));
 

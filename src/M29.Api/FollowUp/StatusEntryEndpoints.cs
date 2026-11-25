@@ -66,12 +66,26 @@ public static class StatusEntryEndpoints
         entries.MapDelete("/{id:int}", (Database db, JobFolders folders, IFileStore store, ClaimsPrincipal user, int id, int version) =>
             WithEntryAsync(db, folders, user, id, write: true, async (path, connection) =>
             {
-                if (await connection.ExecuteScalarAsync<int>("SELECT version FROM job_status_entries WHERE id = @id", new { id }) != version) return Conflict();
-                var names = await connection.QueryAsync<string>("SELECT file_name FROM job_status_images WHERE entry_id = @id", new { id });
-                foreach (var name in names) await store.DeleteAsync($"{path}/{name}");
-                await connection.ExecuteAsync("DELETE FROM job_status_images WHERE entry_id = @id", new { id });
-                var deleted = await connection.ExecuteAsync("DELETE FROM job_status_entries WHERE id = @id AND version = @version", new { id, version });
-                return deleted == 0 ? Conflict() : Results.NoContent();
+                await using var transaction = await connection.BeginTransactionAsync();
+                var names = (await connection.QueryAsync<string>("SELECT file_name FROM job_status_images WHERE entry_id = @id", new { id }, transaction)).ToList();
+                await connection.ExecuteAsync("DELETE FROM job_status_images WHERE entry_id = @id", new { id }, transaction);
+                var deleted = await connection.ExecuteAsync("DELETE FROM job_status_entries WHERE id = @id AND version = @version", new { id, version }, transaction);
+                if (deleted == 0) return Conflict();
+                await transaction.CommitAsync();
+
+                // The entry is already gone; a file that cannot be removed now stays behind in Nextcloud rather than undoing the delete.
+                foreach (var name in names)
+                {
+                    try
+                    {
+                        await store.DeleteAsync($"{path}/{name}");
+                    }
+                    catch (FileStoreException)
+                    {
+                    }
+                }
+
+                return Results.NoContent();
             }));
 
         entries.MapPost("/{id:int}/images", (Database db, JobFolders folders, IFileStore store, ClaimsPrincipal user, TimeProvider time, int id, IFormFile file) =>

@@ -181,4 +181,39 @@ public class StatusImageTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal([name], (await ReloadAsync(admin, entry)).Images);
     }
+
+    [Fact]
+    public async Task Entry_changed_during_delete_never_loses_images_without_deleting_the_entry()
+    {
+        var (admin, _, entry) = await SetupAsync();
+        await UploadAsync(admin, entry.Id, "a.png", Png);
+        var real = Fixture.Services.GetRequiredService<IFileStore>();
+        var racing = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+            services.Replace(ServiceDescriptor.Singleton<IFileStore>(new VersionBumpingStore(real, Fixture, entry.Id))));
+
+        var response = await racing.DeleteAsync($"/api/status-entries/{entry.Id}?version={entry.Version}", Ct);
+
+        var entryExists = await Fixture.QueryOneAsync<long>($"SELECT COUNT(*) FROM job_status_entries WHERE id = {entry.Id}") == 1;
+        if (response.StatusCode == HttpStatusCode.Conflict) Assert.Single(FilesOnDisk());
+        else Assert.False(entryExists);
+    }
+
+    private sealed class VersionBumpingStore(IFileStore inner, ApiFixture fixture, int entryId) : IFileStore
+    {
+        public Task<IReadOnlyList<StoredItem>> ListAsync(string folder) => inner.ListAsync(folder);
+
+        public Task EnsureFolderAsync(string folder) => inner.EnsureFolderAsync(folder);
+
+        public Task WriteAsync(string path, Stream content) => inner.WriteAsync(path, content);
+
+        public Task<bool> TryCreateAsync(string path, Stream content) => inner.TryCreateAsync(path, content);
+
+        public Task<Stream?> OpenReadAsync(string path) => inner.OpenReadAsync(path);
+
+        public async Task<bool> DeleteAsync(string path)
+        {
+            await fixture.ExecuteAsync($"UPDATE job_status_entries SET version = version + 1 WHERE id = {entryId}");
+            return await inner.DeleteAsync(path);
+        }
+    }
 }
