@@ -96,3 +96,30 @@ Desktop-klienten ansluter till API:t via miljövariabeln `M29_API_URL`, till exe
 - Starta API:t med `dotnet run --project src/M29.Api`. Det lyssnar på `http://localhost:5080` och behöver `ConnectionStrings:Default`, `Jwt:Key` och `Admin:*`, till exempel via `dotnet user-secrets`.
 - Webbklienten kräver workloaden `wasm-tools` (`sudo dotnet workload install wasm-tools`).
 - Testerna (`dotnet test`) startar en egen MariaDB i Docker.
+
+### Testdata
+
+`tools/M29.DevSeed` fyller en tom lokal databas med svenska testdata via API:t, så att uppdragsnummer, lösenord och kontroller går genom den riktiga koden. Det lägger in:
+
+- tre anställda
+- fem kunder med kategorier
+- uppdrag i alla kolumner, några försenade
+- offerter i alla statusar
+- tidrapporter, där ett uppdrag ligger över 80 % av budgeten och ett över 100 %
+- ÄTA, reklamationer, lägesrapporter och länkar
+
+Filer och bilder ingår inte.
+
+Verktyget vägrar köra mot något annat än `localhost` och mot en databas som redan har kunder. Det loggar in som admin med samma miljövariabler som snabbinloggningen i desktop-klienten. De anställda (`erik@m29.local`, `sara@m29.local` och `jonas@m29.local`) får samma lösenord som admin.
+
+1. Starta en tom databas och API:t, till exempel med Docker Compose och `deploy/.env` som ovan (`DOMAIN=http://localhost`, `Files__Root` satt).
+2. Sätt variablerna till admin i `deploy/.env` (`Admin__Email` och `Admin__Password`) och kör verktyget. `M29_API_URL` är `http://localhost/` via Caddy eller `http://localhost:5080/` med `dotnet run`, som också är standardvärdet:
+
+    ```bash
+    export M29_DEV_EMAIL=<Admin__Email> M29_DEV_PASSWORD=<Admin__Password> M29_API_URL=http://localhost/
+    dotnet run --project tools/M29.DevSeed
+    ```
+
+3. Starta desktop-klienten i Debug i samma terminal, så loggar snabbinloggningen in som admin: `dotnet run --project src/M29.Client.Desktop`.
+
+Datumen räknas från dagens datum. Kör om mot en tom databas för att få nya. Avbryts körningen halvvägs vägrar nästa körning, eftersom kunderna redan finns. Töm då databasen först.

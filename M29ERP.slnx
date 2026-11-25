@@ -6,6 +6,9 @@
     <Project Path="src/M29.Client/M29.Client.csproj" />
     <Project Path="src/M29.Contracts/M29.Contracts.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/M29.DevSeed/M29.DevSeed.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/M29.Api.Tests/M29.Api.Tests.csproj" />
     <Project Path="tests/M29.Client.Tests/M29.Client.Tests.csproj" />

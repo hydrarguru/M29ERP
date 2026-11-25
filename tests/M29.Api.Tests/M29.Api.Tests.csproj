@@ -11,6 +11,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/M29.Api/M29.Api.csproj" />
+    <ProjectReference Include="../../tools/M29.DevSeed/M29.DevSeed.csproj" />
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
