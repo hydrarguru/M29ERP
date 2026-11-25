@@ -43,6 +43,9 @@ public partial class MainViewModel : ViewModelBase
         CurrentPage = list;
     }
 
+    [RelayCommand]
+    private void ShowTime() => CurrentPage = new TimeReportViewModel(_api, CurrentUser!, TimeProvider.System);
+
     [RelayCommand(CanExecute = nameof(IsAdmin))]
     private void ShowAdmin() => CurrentPage = new AdminViewModel(_api);
 

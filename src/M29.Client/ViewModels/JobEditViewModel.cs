@@ -129,10 +129,4 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     private bool CanOpenOffers() => _existing is not null && _openOffers is not null;
 
     private bool CanSave() => SelectedCustomer is not null && !string.IsNullOrWhiteSpace(Title);
-
-    private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)
-    {
-        target.Clear();
-        foreach (var item in items) target.Add(item);
-    }
 }

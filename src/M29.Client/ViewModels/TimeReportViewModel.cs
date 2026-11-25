@@ -1,0 +1,176 @@
+using System.Collections.ObjectModel;
+using System.Net;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using M29.Client.Api;
+using M29.Contracts;
+
+namespace M29.Client.ViewModels;
+
+public partial class TimeReportViewModel : ViewModelBase
+{
+    public const string ConflictMessage = "Tidraden har ändrats av någon annan. Dagen har laddats om.";
+    public const string BadRequestMessage = "Kontrollera uppdrag, timmar och aktivitet. Högst 24 timmar per dag och inget datum framåt i tiden.";
+
+    private readonly IApiClient _api;
+    private readonly UserDto _currentUser;
+    private bool _loaded;
+
+    public TimeReportViewModel(IApiClient api, UserDto currentUser, TimeProvider time)
+    {
+        _api = api;
+        _currentUser = currentUser;
+        Today = time.GetLocalNow().Date;
+        Date = Today;
+    }
+
+    public DateTime Today { get; }
+
+    public bool CanPickPerson => _currentUser.Role == Roles.Admin;
+
+    public ObservableCollection<UserDto> People { get; } = [];
+    public ObservableCollection<JobDto> JobOptions { get; } = [];
+    public ObservableCollection<TimeEntryDto> Entries { get; } = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(NextDayCommand))]
+    public partial DateTime Date { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial UserDto? SelectedPerson { get; set; }
+
+    [ObservableProperty] public partial decimal DayTotal { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial JobDto? SelectedJob { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial decimal? Hours { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string Activity { get; set; } = "";
+
+    [ObservableProperty] public partial string? Comment { get; set; }
+    [ObservableProperty] public partial TimeEntryDto? Editing { get; set; }
+    [ObservableProperty] public partial string? Error { get; set; }
+
+    public async Task LoadAsync()
+    {
+        if (!_loaded)
+        {
+            Error = await ErrorMessages.RunAsync(async () =>
+            {
+                var jobs = await _api.GetJobsAsync(null);
+                IReadOnlyList<UserDto> people = CanPickPerson ? await _api.GetUsersAsync(activeOnly: true) : [_currentUser];
+                Replace(JobOptions, jobs);
+                Replace(People, people);
+                SelectedPerson = People.FirstOrDefault(p => p.Id == _currentUser.Id) ?? People.FirstOrDefault();
+            });
+            if (Error is not null) return;
+            _loaded = true;
+        }
+
+        await ReloadAsync(null);
+    }
+
+    partial void OnDateChanged(DateTime value) => ReloadIfLoaded();
+
+    partial void OnSelectedPersonChanged(UserDto? value) => ReloadIfLoaded();
+
+    private async void ReloadIfLoaded()
+    {
+        if (!_loaded) return;
+        ClearForm();
+        await ReloadAsync(null);
+    }
+
+    private async Task ReloadAsync(string? notice)
+    {
+        var error = await ErrorMessages.RunAsync(async () =>
+        {
+            if (SelectedPerson is not { } person) return;
+            var day = DateOnly.FromDateTime(Date);
+            Replace(Entries, await _api.GetTimeEntriesAsync(person.Id, null, day, day));
+            DayTotal = Entries.Sum(e => e.Hours);
+        });
+        Error = error ?? notice;
+    }
+
+    [RelayCommand]
+    private void PreviousDay() => Date = Date.AddDays(-1);
+
+    [RelayCommand(CanExecute = nameof(CanGoForward))]
+    private void NextDay() => Date = Date.AddDays(1);
+
+    private bool CanGoForward() => Date < Today;
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private async Task SaveAsync()
+    {
+        var request = new SaveTimeEntryRequest(SelectedPerson!.Id, SelectedJob!.Id, DateOnly.FromDateTime(Date), Hours!.Value, Activity, Comment);
+        var editing = Editing;
+        var conflict = false;
+        var error = await ErrorMessages.RunAsync(
+            async () =>
+            {
+                if (editing is null) await _api.CreateTimeEntryAsync(request);
+                else await _api.UpdateTimeEntryAsync(editing.Id, new UpdateTimeEntryRequest(request, editing.Version));
+            },
+            status =>
+            {
+                conflict = status == HttpStatusCode.Conflict;
+                return status switch
+                {
+                    HttpStatusCode.Conflict => ConflictMessage,
+                    HttpStatusCode.BadRequest => BadRequestMessage,
+                    _ => null,
+                };
+            });
+        if (error is not null && !conflict)
+        {
+            Error = error;
+            return;
+        }
+
+        ClearForm();
+        await ReloadAsync(error);
+    }
+
+    private bool CanSave() => SelectedPerson is not null && SelectedJob is not null && Hours > 0 && !string.IsNullOrWhiteSpace(Activity);
+
+    [RelayCommand]
+    private void Edit(TimeEntryDto entry)
+    {
+        Editing = entry;
+        SelectedJob = JobOptions.FirstOrDefault(j => j.Id == entry.JobId);
+        Hours = entry.Hours;
+        Activity = entry.Activity;
+        Comment = entry.Comment;
+    }
+
+    [RelayCommand]
+    private void CancelEdit() => ClearForm();
+
+    [RelayCommand]
+    private async Task DeleteAsync(TimeEntryDto entry)
+    {
+        var error = await ErrorMessages.RunAsync(
+            () => _api.DeleteTimeEntryAsync(entry.Id, entry.Version),
+            status => status == HttpStatusCode.Conflict ? ConflictMessage : null);
+        if (Editing?.Id == entry.Id) ClearForm();
+        await ReloadAsync(error);
+    }
+
+    private void ClearForm()
+    {
+        Editing = null;
+        SelectedJob = null;
+        Hours = null;
+        Activity = "";
+        Comment = null;
+    }
+}

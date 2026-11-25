@@ -14,6 +14,7 @@ public static class DisplayText
 
     public static readonly FuncValueConverter<string?, string> OfferStatusConverter = new(OfferStatus);
     public static readonly FuncValueConverter<decimal, string> MoneyConverter = new(OfferMath.Sek);
+    public static readonly FuncValueConverter<decimal, string> HoursConverter = new(TimeBudget.Hours);
 
     public static string OfferStatus(string? status) => status switch
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -85,6 +86,23 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
 
     public async Task<byte[]> GetOfferPdfAsync(int id) =>
         await (await SendAsync(HttpMethod.Get, $"api/offers/{id}/pdf", null)).Content.ReadAsByteArrayAsync();
+
+    public Task<IReadOnlyList<TimeEntryDto>> GetTimeEntriesAsync(int? userId, int? jobId, DateOnly? from, DateOnly? to) =>
+        GetAsync("api/time-entries" + Query(("userId", userId?.ToString()), ("jobId", jobId?.ToString()), ("from", from?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("to", to?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
+            Json.IReadOnlyListTimeEntryDto);
+
+    public Task<TimeEntryDto> CreateTimeEntryAsync(SaveTimeEntryRequest request) =>
+        SendAsync(HttpMethod.Post, "api/time-entries", JsonContent.Create(request, Json.SaveTimeEntryRequest), Json.TimeEntryDto);
+
+    public Task<TimeEntryDto> UpdateTimeEntryAsync(int id, UpdateTimeEntryRequest request) =>
+        SendAsync(HttpMethod.Put, $"api/time-entries/{id}", JsonContent.Create(request, Json.UpdateTimeEntryRequest), Json.TimeEntryDto);
+
+    public Task DeleteTimeEntryAsync(int id, int version) => SendAsync(HttpMethod.Delete, $"api/time-entries/{id}?version={version}", null);
+
+    public Task<IReadOnlyList<JobHoursDto>> GetJobHoursAsync(int? jobId) => GetAsync("api/jobs/hours" + Query(("jobId", jobId?.ToString())), Json.IReadOnlyListJobHoursDto);
+
+    private static string Query(params (string Name, string? Value)[] parameters) =>
+        string.Concat(parameters.Where(p => p.Value is not null).Select((p, i) => $"{(i == 0 ? '?' : '&')}{p.Name}={p.Value}"));
 
     private Task<T> GetAsync<T>(string path, JsonTypeInfo<T> result) => SendAsync(HttpMethod.Get, path, null, result);
 

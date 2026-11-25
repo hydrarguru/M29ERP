@@ -17,6 +17,16 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Show_time_opens_time_report()
+    {
+        var (main, _) = await LoggedIn();
+
+        main.ShowTimeCommand.Execute(null);
+
+        Assert.IsType<TimeReportViewModel>(main.CurrentPage);
+    }
+
+    [Fact]
     public async Task Opening_job_from_board_and_cancelling_returns_to_board()
     {
         var (main, _) = await LoggedIn();

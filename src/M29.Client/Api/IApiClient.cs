@@ -55,4 +55,14 @@ public interface IApiClient
     Task DeleteOfferAsync(int id, int version);
 
     Task<byte[]> GetOfferPdfAsync(int id);
+
+    Task<IReadOnlyList<TimeEntryDto>> GetTimeEntriesAsync(int? userId, int? jobId, DateOnly? from, DateOnly? to);
+
+    Task<TimeEntryDto> CreateTimeEntryAsync(SaveTimeEntryRequest request);
+
+    Task<TimeEntryDto> UpdateTimeEntryAsync(int id, UpdateTimeEntryRequest request);
+
+    Task DeleteTimeEntryAsync(int id, int version);
+
+    Task<IReadOnlyList<JobHoursDto>> GetJobHoursAsync(int? jobId);
 }

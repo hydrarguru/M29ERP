@@ -12,6 +12,8 @@ public sealed class FakeApiClient : IApiClient
     public List<ColumnDto> Columns { get; } = [];
     public List<JobDto> Jobs { get; } = [];
     public List<OfferDto> Offers { get; } = [];
+    public List<TimeEntryDto> TimeEntries { get; } = [];
+    public List<JobHoursDto> JobHours { get; } = [];
     public List<object> Calls { get; } = [];
     public Exception? NextError { get; set; }
 
@@ -113,6 +115,33 @@ public sealed class FakeApiClient : IApiClient
     public byte[] Pdf { get; set; } = "%PDF"u8.ToArray();
 
     public Task<byte[]> GetOfferPdfAsync(int id) => Record(("pdf", id), Pdf);
+
+    public Task<IReadOnlyList<TimeEntryDto>> GetTimeEntriesAsync(int? userId, int? jobId, DateOnly? from, DateOnly? to) =>
+        Get<IReadOnlyList<TimeEntryDto>>(TimeEntries
+            .Where(e => (userId is null || e.UserId == userId) && (jobId is null || e.JobId == jobId) && (from is null || e.Date >= from) && (to is null || e.Date <= to))
+            .ToList());
+
+    public Task<TimeEntryDto> CreateTimeEntryAsync(SaveTimeEntryRequest request)
+    {
+        var created = TimeEntry(TimeEntries.Count + 100, request, 1);
+        TimeEntries.Add(created);
+        return Record(request, created);
+    }
+
+    public Task<TimeEntryDto> UpdateTimeEntryAsync(int id, UpdateTimeEntryRequest request) =>
+        Record((id, request), TimeEntry(id, request.Entry, request.Version + 1));
+
+    public Task DeleteTimeEntryAsync(int id, int version) => Record(("delete-time-entry", id, version), 0);
+
+    public Task<IReadOnlyList<JobHoursDto>> GetJobHoursAsync(int? jobId) =>
+        Record<IReadOnlyList<JobHoursDto>>(("job-hours", jobId), JobHours.Where(h => jobId is null || h.JobId == jobId).ToList());
+
+    private TimeEntryDto TimeEntry(int id, SaveTimeEntryRequest r, int version)
+    {
+        var job = Jobs.FirstOrDefault(j => j.Id == r.JobId);
+        return new(id, r.UserId ?? 0, Users.FirstOrDefault(u => u.Id == r.UserId)?.Name ?? "", r.JobId, job?.Number ?? "", job?.Title ?? "",
+            r.Date, r.Hours, r.Activity, r.Comment, version);
+    }
 
     private JobDto Job(int id, SaveJobRequest r) =>
         new(id, $"1001-2611-{id:D2}", r.CustomerId, Customers.FirstOrDefault(c => c.Id == r.CustomerId)?.Name ?? "", r.Title, r.Description,

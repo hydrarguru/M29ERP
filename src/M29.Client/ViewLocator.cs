@@ -16,6 +16,7 @@ public class ViewLocator : IDataTemplate
         CustomerEditViewModel => new CustomerEditView(),
         JobEditViewModel => new JobEditView(),
         OffersViewModel => new OffersView(),
+        TimeReportViewModel => new TimeReportView(),
         AdminViewModel => new AdminView(),
         null => null,
         _ => new TextBlock { Text = $"Ingen vy för {param.GetType().Name}" },
