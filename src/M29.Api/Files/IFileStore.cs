@@ -12,6 +12,8 @@ public interface IFileStore
 
     Task WriteAsync(string path, Stream content);
 
+    Task<bool> TryCreateAsync(string path, Stream content);
+
     Task<Stream?> OpenReadAsync(string path);
 
     Task<bool> DeleteAsync(string path);

@@ -78,7 +78,7 @@ public class FileTests(ApiFixture fixture) : ApiTest(fixture)
         var job = await CreateJobAsync(client);
         var response = await UploadAsync(client, job.Id, folder, name, new byte[length]);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(await ListAsync(client, job.Id, "images"));
+        Assert.Empty(await Store.ListAsync($"M29 ERP/1001 Åkesson & Söner/{job.Number} Bygg #5/{FolderNames.Sub(folder)}"));
     }
 
     [Fact]
@@ -89,13 +89,61 @@ public class FileTests(ApiFixture fixture) : ApiTest(fixture)
         var upload = await UploadAsync(client, job.Id, "images", "../x.png", Png);
         Assert.Equal("x.png", (await upload.Content.ReadFromJsonAsync<FileDto>(Ct))!.Name);
 
-        foreach (var name in new[] { "..%2Fsecret.png", "a%5Cb.png" })
+        foreach (var name in new[] { "a%5Cb.png", "..%5Cx.png" })
         {
-            Assert.Contains((await client.GetAsync($"/api/jobs/{job.Id}/files/images/{name}", Ct)).StatusCode, new[] { HttpStatusCode.BadRequest, HttpStatusCode.NotFound });
-            Assert.Contains((await client.DeleteAsync($"/api/jobs/{job.Id}/files/images/{name}", Ct)).StatusCode, new[] { HttpStatusCode.BadRequest, HttpStatusCode.NotFound });
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/jobs/{job.Id}/files/images/{name}", Ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.DeleteAsync($"/api/jobs/{job.Id}/files/images/{name}", Ct)).StatusCode);
         }
 
+        var jobFolder = $"M29 ERP/1001 Åkesson & Söner/{job.Number} Bygg #5";
+        Assert.Equal(["1001 Åkesson & Söner"], (await Store.ListAsync("M29 ERP")).Select(i => i.Name));
+        Assert.Equal(5, (await Store.ListAsync(jobFolder)).Count);
+        Assert.Equal(["x.png"], (await Store.ListAsync($"{jobFolder}/Bilder")).Select(i => i.Name));
+
         Assert.Equal("x.png", Assert.Single(await ListAsync(client, job.Id, "images")).Name);
+    }
+
+    private sealed class RacingStore(IFileStore inner, string racingFile) : IFileStore
+    {
+        private bool _raced;
+
+        public async Task<IReadOnlyList<StoredItem>> ListAsync(string folder)
+        {
+            var items = await inner.ListAsync(folder);
+            if (!_raced && folder.EndsWith("/Bilder"))
+            {
+                _raced = true;
+                await inner.WriteAsync($"{folder}/{racingFile}", new MemoryStream([42]));
+            }
+
+            return items;
+        }
+
+        public Task EnsureFolderAsync(string folder) => inner.EnsureFolderAsync(folder);
+
+        public Task WriteAsync(string path, Stream content) => inner.WriteAsync(path, content);
+
+        public Task<bool> TryCreateAsync(string path, Stream content) => inner.TryCreateAsync(path, content);
+
+        public Task<Stream?> OpenReadAsync(string path) => inner.OpenReadAsync(path);
+
+        public Task<bool> DeleteAsync(string path) => inner.DeleteAsync(path);
+    }
+
+    [Fact]
+    public async Task Concurrent_upload_with_same_name_does_not_overwrite()
+    {
+        var original = Store;
+        var client = await Fixture.LoginAsync(ApiFixture.EmployeeEmail, ApiFixture.EmployeePassword);
+        var job = await CreateJobAsync(client);
+        var raced = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+            services.Replace(ServiceDescriptor.Singleton<IFileStore>(new RacingStore(original, "bild.png"))));
+
+        var response = await UploadAsync(raced, job.Id, "images", "bild.png", Png);
+
+        Assert.Equal("bild (2).png", (await response.Content.ReadFromJsonAsync<FileDto>(Ct))!.Name);
+        await using var kept = await original.OpenReadAsync($"M29 ERP/1001 Åkesson & Söner/{job.Number} Bygg #5/Bilder/bild.png");
+        Assert.Equal(42, kept!.ReadByte());
     }
 
     [Fact]

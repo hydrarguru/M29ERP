@@ -48,6 +48,17 @@ public abstract class FileStoreContract
     }
 
     [Fact]
+    public async Task TryCreate_does_not_overwrite()
+    {
+        var store = Create();
+        await store.EnsureFolderAsync("f");
+        Assert.True(await store.TryCreateAsync("f/a.txt", Bytes("first")));
+        Assert.False(await store.TryCreateAsync("f/a.txt", Bytes("second")));
+        await using var stream = await store.OpenReadAsync("f/a.txt");
+        Assert.Equal("first", await new StreamReader(stream!).ReadToEndAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Read_missing_returns_null() => Assert.Null(await Create().OpenReadAsync("f/none.txt"));
 
     [Fact]

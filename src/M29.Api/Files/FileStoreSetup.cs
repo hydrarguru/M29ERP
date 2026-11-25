@@ -14,7 +14,7 @@ public static class FileStoreSetup
                 throw new InvalidOperationException("Nextcloud:User and Nextcloud:AppPassword are required when Nextcloud:Url is set.");
             }
 
-            return services.AddSingleton<IFileStore>(new NextcloudFileStore(new HttpClient(), url, user, password));
+            return services.AddSingleton<IFileStore>(new NextcloudFileStore(new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }), url, user, password));
         }
 
         var root = configuration["Files:Root"];

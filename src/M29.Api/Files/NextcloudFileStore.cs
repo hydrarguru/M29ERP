@@ -6,14 +6,26 @@ using System.Xml.Linq;
 
 namespace M29.Api.Files;
 
-public sealed class NextcloudFileStore(HttpClient http, string baseUrl, string user, string appPassword) : IFileStore
+public sealed class NextcloudFileStore : IFileStore
 {
     private static readonly XNamespace Dav = "DAV:";
     private static readonly HttpMethod Propfind = new("PROPFIND");
     private static readonly HttpMethod Mkcol = new("MKCOL");
 
-    private readonly string _filesUrl = $"{baseUrl.TrimEnd('/')}/remote.php/dav/files/{Uri.EscapeDataString(user)}";
-    private readonly AuthenticationHeaderValue _auth = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{appPassword}")));
+    private readonly HttpClient _http;
+    private readonly string _filesUrl;
+    private readonly AuthenticationHeaderValue _auth;
+
+    // A hung server must fail fast: job creation waits for the folder setup, and a client timeout there invites a duplicate job.
+    public NextcloudFileStore(HttpClient http, string baseUrl, string user, string appPassword, TimeSpan? timeout = null)
+    {
+        _http = http;
+        _http.Timeout = timeout ?? TimeSpan.FromSeconds(15);
+        _filesUrl = $"{baseUrl.TrimEnd('/')}/remote.php/dav/files/{Uri.EscapeDataString(user)}";
+        _auth = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{appPassword}")));
+    }
+
+    internal HttpClient Http => _http;
 
     public async Task<IReadOnlyList<StoredItem>> ListAsync(string folder)
     {
@@ -52,6 +64,17 @@ public sealed class NextcloudFileStore(HttpClient http, string baseUrl, string u
         request.Content = new StreamContent(content);
         using var response = await SendAsync(request);
         Require(response);
+    }
+
+    public async Task<bool> TryCreateAsync(string path, Stream content)
+    {
+        using var request = Request(HttpMethod.Put, Url(path));
+        request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
+        request.Content = new StreamContent(content);
+        using var response = await SendAsync(request);
+        if (response.StatusCode == HttpStatusCode.PreconditionFailed) return false;
+        Require(response);
+        return true;
     }
 
     public async Task<Stream?> OpenReadAsync(string path)
@@ -106,7 +129,7 @@ public sealed class NextcloudFileStore(HttpClient http, string baseUrl, string u
     {
         try
         {
-            return await http.SendAsync(request, completion);
+            return await _http.SendAsync(request, completion);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {

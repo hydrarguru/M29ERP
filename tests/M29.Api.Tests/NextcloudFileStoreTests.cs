@@ -12,12 +12,13 @@ public class NextcloudFileStoreTests
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
-        public List<(HttpMethod Method, string Url, string? Auth, string? Depth)> Requests { get; } = [];
+        public List<(HttpMethod Method, string Url, string? Auth, string? Depth, string? IfNoneMatch)> Requests { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Add((request.Method, request.RequestUri!.AbsoluteUri, request.Headers.Authorization?.ToString(),
-                request.Headers.TryGetValues("Depth", out var depth) ? depth.Single() : null));
+                request.Headers.TryGetValues("Depth", out var depth) ? depth.Single() : null,
+                request.Headers.IfNoneMatch.FirstOrDefault()?.ToString()));
             return Task.FromResult(respond(request));
         }
     }
@@ -52,6 +53,35 @@ public class NextcloudFileStoreTests
         Assert.Equal(HttpMethod.Put, request.Method);
         Assert.Equal("https://cloud.test/remote.php/dav/files/svc/M29%20ERP/1042%20%C3%85kesson%20%26%20S%C3%B6ner/Bygg%20%235/a%20%25.png", request.Url);
         Assert.Equal("Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("svc:" + Password)), request.Auth);
+    }
+
+    [Fact]
+    public async Task TryCreate_sends_if_none_match_and_treats_412_as_existing()
+    {
+        var (store, handler) = Create(_ => Status(HttpStatusCode.PreconditionFailed));
+        Assert.False(await store.TryCreateAsync("a/b.txt", new MemoryStream([1])));
+        Assert.Equal(HttpMethod.Put, handler.Requests.Single().Method);
+        Assert.Equal("*", handler.Requests.Single().IfNoneMatch);
+    }
+
+    [Fact]
+    public void Default_timeout_is_short() =>
+        Assert.Equal(TimeSpan.FromSeconds(15), new NextcloudFileStore(new HttpClient(), "https://cloud.test", "svc", Password).Http.Timeout);
+
+    [Fact]
+    public async Task Hanging_server_becomes_FileStoreException()
+    {
+        var store = new NextcloudFileStore(new HttpClient(new HangingHandler()), "https://cloud.test", "svc", Password, TimeSpan.FromMilliseconds(100));
+        await Assert.ThrowsAsync<FileStoreException>(() => store.ListAsync("x"));
+    }
+
+    private sealed class HangingHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return new HttpResponseMessage();
+        }
     }
 
     [Fact]

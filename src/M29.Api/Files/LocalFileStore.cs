@@ -29,6 +29,22 @@ public sealed class LocalFileStore(string root) : IFileStore
         await content.CopyToAsync(target);
     }
 
+    public async Task<bool> TryCreateAsync(string path, Stream content)
+    {
+        FileStream target;
+        try
+        {
+            target = new FileStream(Resolve(path), FileMode.CreateNew, FileAccess.Write);
+        }
+        catch (IOException) when (File.Exists(Resolve(path)))
+        {
+            return false;
+        }
+
+        await using (target) await content.CopyToAsync(target);
+        return true;
+    }
+
     public Task<Stream?> OpenReadAsync(string path)
     {
         var file = Resolve(path);

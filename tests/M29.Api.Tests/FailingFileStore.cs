@@ -10,6 +10,8 @@ internal sealed class FailingFileStore : IFileStore
 
     public Task WriteAsync(string path, Stream content) => throw new FileStoreException("down");
 
+    public Task<bool> TryCreateAsync(string path, Stream content) => throw new FileStoreException("down");
+
     public Task<Stream?> OpenReadAsync(string path) => throw new FileStoreException("down");
 
     public Task<bool> DeleteAsync(string path) => throw new FileStoreException("down");

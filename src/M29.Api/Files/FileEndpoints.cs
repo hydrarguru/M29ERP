@@ -40,10 +40,16 @@ public static class FileEndpoints
                     }
                 }
 
-                var existing = (await store.ListAsync(path)).Select(i => i.Name);
-                var uniqueName = FileRules.Unique(name, existing);
-                await using var content = file.OpenReadStream();
-                await store.WriteAsync($"{path}/{uniqueName}", content);
+                var taken = (await store.ListAsync(path)).Select(i => i.Name).ToList();
+                string uniqueName;
+                while (true)
+                {
+                    uniqueName = FileRules.Unique(name, taken);
+                    await using var content = file.OpenReadStream();
+                    if (await store.TryCreateAsync($"{path}/{uniqueName}", content)) break;
+                    taken.Add(uniqueName);
+                }
+
                 if (mail is not null)
                 {
                     await connection.ExecuteAsync(
