@@ -48,6 +48,7 @@ api.MapColumnEndpoints();
 api.MapJobEndpoints();
 api.MapOfferEndpoints();
 api.MapFileEndpoints();
+api.MapLinkEndpoints();
 api.MapTimeEntryEndpoints();
 api.MapJobHoursEndpoints();
 
