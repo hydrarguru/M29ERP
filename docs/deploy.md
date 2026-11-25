@@ -97,6 +97,27 @@ Desktop-klienten ansluter till API:t via miljövariabeln `M29_API_URL`, till exe
 - Webbklienten kräver workloaden `wasm-tools` (`sudo dotnet workload install wasm-tools`).
 - Testerna (`dotnet test`) startar en egen MariaDB i Docker.
 
+### Lokal stack med databas
+
+Profilen `local-db` lägger till en MariaDB-container (`db`) i Docker Compose, så att hela appen startar med ett kommando. Utan profilen startar bara `api` och `web`, som i drift, där databasen är den på VPS:en.
+
+1. Sätt följande i `deploy/.env`, utöver `DOMAIN=http://localhost`, `Jwt__Key`, `Admin__*` och `Files__Root`:
+
+    ```
+    ConnectionStrings__Default=Server=db;Port=3306;Database=m29erp;User ID=m29erp;Password=<lösenord>
+    LOCAL_DB_PASSWORD=<samma lösenord>
+    ```
+
+2. Starta. API:t väntar tills databasen svarar:
+
+    ```bash
+    docker compose -f deploy/docker-compose.yml --profile local-db up -d --build
+    ```
+
+3. Stoppa med `docker compose -f deploy/docker-compose.yml --profile local-db down`. Datan ligger kvar i volymen `db_data`. Lägg till `-v` för att tömma databasen, till exempel innan testdatan körs om.
+
+Adminlösenordet i `Admin__Password` används bara när databasen är tom. Byter du det i filen efteråt gäller fortfarande det gamla, tills databasen töms.
+
 ### Testdata
 
 `tools/M29.DevSeed` fyller en tom lokal databas med svenska testdata via API:t, så att uppdragsnummer, lösenord och kontroller går genom den riktiga koden. Det lägger in:
@@ -112,7 +133,7 @@ Filer och bilder ingår inte.
 
 Verktyget vägrar köra mot något annat än `localhost` och mot en databas som redan har kunder. Det loggar in som admin med samma miljövariabler som snabbinloggningen i desktop-klienten. De anställda (`erik@m29.local`, `sara@m29.local` och `jonas@m29.local`) får samma lösenord som admin.
 
-1. Starta en tom databas och API:t, till exempel med Docker Compose och `deploy/.env` som ovan (`DOMAIN=http://localhost`, `Files__Root` satt).
+1. Starta en tom databas och API:t, till exempel med profilen `local-db` ovan.
 2. Sätt variablerna till admin i `deploy/.env` (`Admin__Email` och `Admin__Password`) och kör verktyget. `M29_API_URL` är `http://localhost/` via Caddy eller `http://localhost:5080/` med `dotnet run`, som också är standardvärdet:
 
     ```bash
