@@ -1,0 +1,121 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Xml.Linq;
+
+namespace M29.Api.Files;
+
+public sealed class NextcloudFileStore(HttpClient http, string baseUrl, string user, string appPassword) : IFileStore
+{
+    private static readonly XNamespace Dav = "DAV:";
+    private static readonly HttpMethod Propfind = new("PROPFIND");
+    private static readonly HttpMethod Mkcol = new("MKCOL");
+
+    private readonly string _filesUrl = $"{baseUrl.TrimEnd('/')}/remote.php/dav/files/{Uri.EscapeDataString(user)}";
+    private readonly AuthenticationHeaderValue _auth = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{appPassword}")));
+
+    public async Task<IReadOnlyList<StoredItem>> ListAsync(string folder)
+    {
+        var url = Url(folder);
+        using var request = Request(Propfind, url);
+        request.Headers.Add("Depth", "1");
+        using var response = await SendAsync(request);
+        if (response.StatusCode == HttpStatusCode.NotFound) return [];
+        Require(response);
+
+        var self = Uri.UnescapeDataString(new Uri(url).AbsolutePath).TrimEnd('/');
+        var document = XDocument.Parse(await response.Content.ReadAsStringAsync());
+        return document.Descendants(Dav + "response")
+            .Select(r => (Href: Uri.UnescapeDataString(new Uri(new Uri(url), (string)r.Element(Dav + "href")!).AbsolutePath).TrimEnd('/'), Node: r))
+            .Where(r => r.Href != self)
+            .Select(r => ToItem(r.Href, r.Node))
+            .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public async Task EnsureFolderAsync(string folder)
+    {
+        var path = "";
+        foreach (var segment in folder.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            path = path.Length == 0 ? segment : $"{path}/{segment}";
+            using var request = Request(Mkcol, Url(path));
+            using var response = await SendAsync(request);
+            if (response.StatusCode != HttpStatusCode.MethodNotAllowed) Require(response);
+        }
+    }
+
+    public async Task WriteAsync(string path, Stream content)
+    {
+        using var request = Request(HttpMethod.Put, Url(path));
+        request.Content = new StreamContent(content);
+        using var response = await SendAsync(request);
+        Require(response);
+    }
+
+    public async Task<Stream?> OpenReadAsync(string path)
+    {
+        var response = await SendAsync(Request(HttpMethod.Get, Url(path)), HttpCompletionOption.ResponseHeadersRead);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            response.Dispose();
+            return null;
+        }
+
+        try
+        {
+            Require(response);
+            return await response.Content.ReadAsStreamAsync();
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
+    }
+
+    public async Task<bool> DeleteAsync(string path)
+    {
+        using var request = Request(HttpMethod.Delete, Url(path));
+        using var response = await SendAsync(request);
+        if (response.StatusCode == HttpStatusCode.NotFound) return false;
+        Require(response);
+        return true;
+    }
+
+    private static StoredItem ToItem(string href, XElement node)
+    {
+        var props = node.Descendants(Dav + "prop").First();
+        var isFolder = props.Element(Dav + "resourcetype")?.Element(Dav + "collection") is not null;
+        long.TryParse((string?)props.Element(Dav + "getcontentlength"), CultureInfo.InvariantCulture, out var size);
+        var modified = DateTimeOffset.TryParse((string?)props.Element(Dav + "getlastmodified"), CultureInfo.InvariantCulture, out var parsed)
+            ? parsed.UtcDateTime
+            : DateTime.UnixEpoch;
+        return new StoredItem(href[(href.LastIndexOf('/') + 1)..], isFolder, isFolder ? 0 : size, modified);
+    }
+
+    private string Url(string path) =>
+        path.Length == 0
+            ? _filesUrl
+            : $"{_filesUrl}/{string.Join('/', path.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.EscapeDataString))}";
+
+    private HttpRequestMessage Request(HttpMethod method, string url) => new(method, url) { Headers = { Authorization = _auth } };
+
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, HttpCompletionOption completion = HttpCompletionOption.ResponseContentRead)
+    {
+        try
+        {
+            return await http.SendAsync(request, completion);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            throw new FileStoreException("The file server did not respond.", e);
+        }
+    }
+
+    private static void Require(HttpResponseMessage response)
+    {
+        if (!response.IsSuccessStatusCode) throw new FileStoreException($"The file server answered {(int)response.StatusCode}.");
+    }
+}
