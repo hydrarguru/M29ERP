@@ -54,6 +54,7 @@ TODO.md                  framtida funktioner
 3. **Tidrapport:** inmatning per dag och jämförelse mot offert med budgetvarning.
 4. **Filer:** `IFileStore`, bilder, länkar, mejlimport (.eml/.msg) och leverantörsofferter som filer. I webbläsaren används filväljare.
 5. **Uppföljning:** lägesrapport (intern logg och extern PDF) samt ÄTA och reklamation.
+6. **Hårdning:** inga nya funktioner. Fält över kolumnlängd och saknade fält ger 400 i stället för 500, filändelsen behålls vid långa namn, `DELETE` på en undermapp nekas, ett oläsbart WebDAV-svar ger 502, deadlocks vid flytt och godkännande körs om, och bildgränsen per statuspost är atomär. Webbcontainern får bara `DOMAIN`, `.dockerignore` finns, databasanvändaren får bara ansluta från Compose-nätverket `m29` (`172.28.0.0/16`) och driftdokumentationen täcker migrering, backup och återställning. Handtestet står i `docs/stage-6-hand-test.md`.
 
 Varje etapp byggs med TDD. Följande ska ha tester: numreringen (inklusive två uppdrag som skapas samtidigt, så att samma nummer inte delas ut två gånger, säkrat med ett unikt index och nytt försök), offertberäkningen (avrundning till öre, moms), att Anställd inte kan se inköpspris i API-svaret, Kanban-flytt med concurrency-konflikt och budgetvarningens gränser.
 

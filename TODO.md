@@ -22,3 +22,11 @@
 - ÄTA och reklamationer på offert-PDF:en eller som egen PDF
 - Bilagor på ÄTA och reklamationer
 - Miniatyrer av lägesrapportens bilder och omordning av poster
+- Fråga om osparade offertrader innan man byter offert eller lämnar sidan
+- Flagga på kolumner för "klar", så att levererade kort inte visas som försenade
+- Färre MKCOL-anrop när ett uppdrags mappar skapas
+- Tomma luckor i offertvyn för Anställd, tydligare meddelande när offerten att kopiera saknas, kryssrutor vid val av poster till lägesrapporten
+- Sparande av statusposter och bilder när Nextcloud ligger nere (radering kräver idag Nextcloud även utan bilder)
+- Länkformulärets och offertradens fält är för smala i fönster under 900 px
+- Timfältet i tidrapporten bör testas med tangentbord i webbläsare (NumericUpDown tog inte emot syntetiska tangenttryck)
+- Kontrollera PDF-nedladdning i Firefox och Safari och skrivbordsklienten på Windows
