@@ -1,6 +1,9 @@
 using System.Security.Claims;
 using Dapper;
+using M29.Api.Customers;
 using M29.Api.Db;
+using M29.Api.Files;
+using M29.Api.Jobs;
 using M29.Api.TimeEntries;
 using M29.Contracts;
 using MySqlConnector;
@@ -10,6 +13,8 @@ namespace M29.Api.FollowUp;
 public static class StatusEntryEndpoints
 {
     public const int MaxText = 10_000;
+    public const int MaxImages = 10;
+    private const string ImagesSubfolder = "Bilder";
 
     private const string Select =
         """
@@ -25,7 +30,8 @@ public static class StatusEntryEndpoints
             await using var connection = await db.OpenAsync();
             if (!await JobExistsAsync(connection, jobId)) return Results.NotFound();
             var rows = await connection.QueryAsync<EntryRow>($"{Select} WHERE e.job_id = @jobId ORDER BY e.entry_date DESC, e.id DESC", new { jobId });
-            return Results.Ok(rows.Select(r => r.ToDto()).ToList());
+            var images = await ImagesAsync(connection, "e.job_id = @jobId", new { jobId });
+            return Results.Ok(rows.Select(r => r.ToDto(images[r.Id])).ToList());
         });
 
         api.MapPost("/jobs/{jobId:int}/status-entries", async (Database db, TimeProvider time, ClaimsPrincipal user, int jobId, SaveStatusEntryRequest request) =>
@@ -59,15 +65,87 @@ public static class StatusEntryEndpoints
             return updated == 0 ? Conflict() : Results.Ok(await FindAsync(connection, id));
         });
 
-        entries.MapDelete("/{id:int}", async (Database db, ClaimsPrincipal user, int id, int version) =>
-        {
-            await using var connection = await db.OpenAsync();
-            if (await AuthorAsync(connection, id) is not { } authorId) return Results.NotFound();
-            if (!CanWrite(user, authorId)) return Results.Forbid();
-            var deleted = await connection.ExecuteAsync("DELETE FROM job_status_entries WHERE id = @id AND version = @version", new { id, version });
-            return deleted == 0 ? Conflict() : Results.NoContent();
-        });
+        entries.MapDelete("/{id:int}", (Database db, JobFolders folders, IFileStore store, ClaimsPrincipal user, int id, int version) =>
+            WithEntryAsync(db, folders, user, id, write: true, async (path, connection) =>
+            {
+                if (await connection.ExecuteScalarAsync<int>("SELECT version FROM job_status_entries WHERE id = @id", new { id }) != version) return Conflict();
+                var names = await connection.QueryAsync<string>("SELECT file_name FROM job_status_images WHERE entry_id = @id", new { id });
+                foreach (var name in names) await store.DeleteAsync($"{path}/{name}");
+                await connection.ExecuteAsync("DELETE FROM job_status_images WHERE entry_id = @id", new { id });
+                var deleted = await connection.ExecuteAsync("DELETE FROM job_status_entries WHERE id = @id AND version = @version", new { id, version });
+                return deleted == 0 ? Conflict() : Results.NoContent();
+            }));
+
+        entries.MapPost("/{id:int}/images", (Database db, JobFolders folders, IFileStore store, ClaimsPrincipal user, TimeProvider time, int id, IFormFile file) =>
+            WithEntryAsync(db, folders, user, id, write: true, async (path, connection) =>
+            {
+                var name = FileRules.SafeName(file.FileName);
+                if (FileRules.Validate(FileFolder.Images, name, file.Length) is { } error) return Results.Problem(error, statusCode: 400);
+                if (await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM job_status_images WHERE entry_id = @id", new { id }) >= MaxImages)
+                {
+                    return Results.Problem("A status entry can have at most 10 images.", statusCode: 400);
+                }
+
+                var taken = (await store.ListAsync(path)).Select(i => i.Name).ToList();
+                string storedName;
+                while (true)
+                {
+                    storedName = FileRules.Unique($"{id}-{name}", taken);
+                    await using var content = file.OpenReadStream();
+                    if (await store.TryCreateAsync($"{path}/{storedName}", content)) break;
+                    taken.Add(storedName);
+                }
+
+                await connection.ExecuteAsync("INSERT INTO job_status_images (entry_id, file_name) VALUES (@id, @storedName)", new { id, storedName });
+                return Results.Created(string.Empty, new FileDto(storedName, file.Length, time.GetUtcNow().UtcDateTime, null, null, null));
+            })).DisableAntiforgery();
+
+        entries.MapGet("/{id:int}/images/{name}", (Database db, JobFolders folders, IFileStore store, ClaimsPrincipal user, int id, string name) =>
+            FileEndpoints.IsPlainName(name)
+                ? WithEntryAsync(db, folders, user, id, write: false, async (path, connection) =>
+                    await HasImageAsync(connection, id, name) && await store.OpenReadAsync($"{path}/{name}") is { } stream
+                        ? Results.File(stream, "application/octet-stream", name)
+                        : Results.NotFound())
+                : Task.FromResult(FileEndpoints.BadName()));
+
+        entries.MapDelete("/{id:int}/images/{name}", (Database db, JobFolders folders, IFileStore store, ClaimsPrincipal user, int id, string name) =>
+            FileEndpoints.IsPlainName(name)
+                ? WithEntryAsync(db, folders, user, id, write: true, async (path, connection) =>
+                {
+                    if (!await HasImageAsync(connection, id, name)) return Results.NotFound();
+                    await store.DeleteAsync($"{path}/{name}");
+                    await connection.ExecuteAsync("DELETE FROM job_status_images WHERE entry_id = @id AND file_name = @name", new { id, name });
+                    return Results.NoContent();
+                })
+                : Task.FromResult(FileEndpoints.BadName()));
     }
+
+    private static async Task<IResult> WithEntryAsync(Database db, JobFolders folders, ClaimsPrincipal user, int entryId, bool write, Func<string, MySqlConnection, Task<IResult>> action)
+    {
+        await using var connection = await db.OpenAsync();
+        var entry = await connection.QuerySingleOrDefaultAsync<EntryRef>("SELECT job_id AS JobId, created_by AS AuthorId FROM job_status_entries WHERE id = @entryId", new { entryId });
+        if (entry is null) return Results.NotFound();
+        if (write && !CanWrite(user, entry.AuthorId)) return Results.Forbid();
+
+        var job = (await JobEndpoints.FindAsync(connection, entry.JobId))!;
+        var customer = (await CustomerEndpoints.FindAsync(connection, job.CustomerId))!;
+        try
+        {
+            return await action(await folders.EnsureSubfolderAsync(customer.Number, customer.Name, job.Number, job.Title, FileFolder.Reports, ImagesSubfolder), connection);
+        }
+        catch (FileStoreException)
+        {
+            return Results.Problem("The file server is not available.", statusCode: 502);
+        }
+    }
+
+    private static Task<bool> HasImageAsync(MySqlConnection connection, int entryId, string name) =>
+        connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM job_status_images WHERE entry_id = @entryId AND file_name = @name)", new { entryId, name });
+
+    private static async Task<ILookup<int, string>> ImagesAsync(MySqlConnection connection, string filter, object parameters) =>
+        (await connection.QueryAsync<(int EntryId, string Name)>(
+            $"SELECT i.entry_id, i.file_name FROM job_status_images i JOIN job_status_entries e ON e.id = i.entry_id WHERE {filter} ORDER BY i.id", parameters))
+        .ToLookup(i => i.EntryId, i => i.Name);
 
     internal static bool CanWrite(ClaimsPrincipal user, int authorId) => user.IsInRole(Roles.Admin) || authorId == FollowUpRules.CurrentUserId(user);
 
@@ -83,7 +161,9 @@ public static class StatusEntryEndpoints
     };
 
     private static async Task<StatusEntryDto?> FindAsync(MySqlConnection connection, int id) =>
-        (await connection.QuerySingleOrDefaultAsync<EntryRow>($"{Select} WHERE e.id = @id", new { id }))?.ToDto();
+        (await connection.QuerySingleOrDefaultAsync<EntryRow>($"{Select} WHERE e.id = @id", new { id })) is { } row
+            ? row.ToDto((await ImagesAsync(connection, "e.id = @id", new { id }))[id])
+            : null;
 
     private static IResult Conflict() => Results.Problem("The status entry was changed by someone else.", statusCode: 409);
 
@@ -92,6 +172,8 @@ public static class StatusEntryEndpoints
 
     private sealed record EntryRow(int Id, int JobId, DateTime Date, string Text, int AuthorId, string AuthorName, DateTime CreatedAt, int Version)
     {
-        public StatusEntryDto ToDto() => new(Id, JobId, DateOnly.FromDateTime(Date), Text, AuthorId, AuthorName, [], FollowUpRules.Utc(CreatedAt), Version);
+        public StatusEntryDto ToDto(IEnumerable<string> images) => new(Id, JobId, DateOnly.FromDateTime(Date), Text, AuthorId, AuthorName, images.ToList(), FollowUpRules.Utc(CreatedAt), Version);
     }
+
+    private sealed record EntryRef(int JobId, int AuthorId);
 }

@@ -12,6 +12,13 @@ public sealed class JobFolders(IFileStore store, ILogger<JobFolders> logger)
         return path;
     }
 
+    public async Task<string> EnsureSubfolderAsync(int customerNumber, string customerName, string jobNumber, string jobTitle, string folderKey, string subfolder)
+    {
+        var path = $"{await EnsureAsync(customerNumber, customerName, jobNumber, jobTitle, folderKey)}/{subfolder}";
+        await store.EnsureFolderAsync(path);
+        return path;
+    }
+
     public async Task EnsureJobAsync(int customerNumber, string customerName, string jobNumber, string jobTitle)
     {
         var jobPath = await EnsureJobFolderAsync(customerNumber, customerName, jobNumber, jobTitle);

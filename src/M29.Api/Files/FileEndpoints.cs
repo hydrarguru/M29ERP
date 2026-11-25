@@ -99,9 +99,9 @@ public static class FileEndpoints
         }
     }
 
-    private static bool IsPlainName(string name) => name is not ("" or "." or "..") && name.IndexOfAny(['/', '\\']) < 0;
+    internal static bool IsPlainName(string name) => name is not ("" or "." or "..") && name.IndexOfAny(['/', '\\']) < 0;
 
-    private static IResult BadName() => Results.Problem("Invalid file name.", statusCode: 400);
+    internal static IResult BadName() => Results.Problem("Invalid file name.", statusCode: 400);
 
     private static async Task<Dictionary<string, MailRow>> MailsAsync(MySqlConnection connection, int jobId) =>
         (await connection.QueryAsync<MailRow>(

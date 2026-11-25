@@ -66,4 +66,17 @@ public sealed class JobFoldersTests : IDisposable
         await _folders.EnsureAsync(1042, "Åkesson", "1042-2611-01", "A", "images");
         Assert.Contains("Bilder", await NamesAsync("M29 ERP/1042 Åkesson/1042-2611-01 A"));
     }
+
+    [Fact]
+    public async Task Subfolder_is_created_inside_the_folder_and_found_after_rename()
+    {
+        var first = await _folders.EnsureSubfolderAsync(1042, "Åkesson", "1042-2611-01", "A", "reports", "Bilder");
+        Directory.Move(Path.Combine(_root, "M29 ERP/1042 Åkesson/1042-2611-01 A"), Path.Combine(_root, "M29 ERP/1042 Åkesson/1042-2611-01 Annat"));
+
+        var second = await _folders.EnsureSubfolderAsync(1042, "Åkesson", "1042-2611-01", "A", "reports", "Bilder");
+
+        Assert.Equal("M29 ERP/1042 Åkesson/1042-2611-01 A/Rapporter/Bilder", first);
+        Assert.Equal("M29 ERP/1042 Åkesson/1042-2611-01 Annat/Rapporter/Bilder", second);
+        Assert.Equal(["Bilder"], await NamesAsync("M29 ERP/1042 Åkesson/1042-2611-01 Annat/Rapporter"));
+    }
 }
