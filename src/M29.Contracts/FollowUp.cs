@@ -26,3 +26,19 @@ public record SaveExtraWorkRequest(string Description, decimal Hours, decimal Am
 public record UpdateExtraWorkRequest(SaveExtraWorkRequest Extra, int Version);
 
 public record SetExtraWorkStatusRequest(string Status, int Version);
+
+public record ClaimDto(
+    int Id,
+    int JobId,
+    string Description,
+    string Cause,
+    string? Action,
+    decimal Cost,
+    int CreatedBy,
+    string CreatedByName,
+    DateTime CreatedAt,
+    int Version);
+
+public record SaveClaimRequest(string Description, string Cause, string? Action, decimal Cost);
+
+public record UpdateClaimRequest(SaveClaimRequest Claim, int Version);

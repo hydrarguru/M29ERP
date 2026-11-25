@@ -53,6 +53,7 @@ api.MapLinkEndpoints();
 api.MapTimeEntryEndpoints();
 api.MapJobHoursEndpoints();
 api.MapExtraWorkEndpoints();
+api.MapClaimEndpoints();
 
 app.Run();
 
