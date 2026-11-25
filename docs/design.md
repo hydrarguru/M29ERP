@@ -23,7 +23,7 @@ M29 Kreateam behöver ett internt verktyg för produktions- och projektledning: 
 ## Mina val (kan rättas)
 - **Kategorier:** en lista som admin redigerar, en kategori per uppdrag.
 - **Kund:** namn, orgnr, kontaktperson, e-post, telefon och adress.
-- **Offerter:** flera per uppdrag (versioner) med status Utkast, Skickad, Godkänd eller Avböjd. Bara en godkänd offert räknas mot tidrapporten.
+- **Offerter:** flera per uppdrag (versioner) med status Utkast, Skickad, Godkänd eller Avböjd. Bara en godkänd offert räknas mot tidrapporten, och databasen tillåter högst en godkänd offert per uppdrag. Bara Admin skapar och redigerar offerter, eftersom en materialrad inte går att räkna utan inköpspriset. Anställda läser offerten och laddar ner PDF:en. Bara utkast kan redigeras. En ändring efter att offerten skickats görs som en ny version, som kopierar raderna. Á-priset avrundas till öre innan radbeloppet räknas, så att antal × á-pris = belopp på PDF:en.
 - **ÄTA:** beskrivning, timmar, belopp och status (Föreslagen, Godkänd, Avböjd).
 - **Reklamation:** beskrivning, orsak, åtgärd och kostnad.
 - **Budgetvarning:** gul vid 80 % och röd vid 100 % av offererade timmar.
