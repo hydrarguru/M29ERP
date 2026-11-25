@@ -7,17 +7,17 @@
         <StackPanel Width="480" Spacing="8" Margin="16" HorizontalAlignment="Left">
             <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" />
             <TextBlock Text="Namn *" />
-            <TextBox Text="{Binding Name}" AutomationProperties.Name="Namn" />
+            <TextBox Text="{Binding Name}" MaxLength="200" AutomationProperties.Name="Namn" />
             <TextBlock Text="Organisationsnummer" />
-            <TextBox Text="{Binding OrgNo}" AutomationProperties.Name="Organisationsnummer" />
+            <TextBox Text="{Binding OrgNo}" MaxLength="20" AutomationProperties.Name="Organisationsnummer" />
             <TextBlock Text="Kontaktperson" />
-            <TextBox Text="{Binding ContactPerson}" AutomationProperties.Name="Kontaktperson" />
+            <TextBox Text="{Binding ContactPerson}" MaxLength="200" AutomationProperties.Name="Kontaktperson" />
             <TextBlock Text="E-post" />
-            <TextBox Text="{Binding Email}" AutomationProperties.Name="E-post" />
+            <TextBox Text="{Binding Email}" MaxLength="254" AutomationProperties.Name="E-post" />
             <TextBlock Text="Telefon" />
-            <TextBox Text="{Binding Phone}" AutomationProperties.Name="Telefon" />
+            <TextBox Text="{Binding Phone}" MaxLength="50" AutomationProperties.Name="Telefon" />
             <TextBlock Text="Adress" />
-            <TextBox Text="{Binding Address}" AcceptsReturn="True" Height="72" AutomationProperties.Name="Adress" />
+            <TextBox Text="{Binding Address}" AcceptsReturn="True" Height="72" MaxLength="500" AutomationProperties.Name="Adress" />
             <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
                        IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <StackPanel Orientation="Horizontal" Spacing="8">

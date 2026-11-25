@@ -21,9 +21,9 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
             <TextBlock Text="Titel *" />
-            <TextBox Text="{Binding Title}" AutomationProperties.Name="Titel" />
+            <TextBox Text="{Binding Title}" MaxLength="200" AutomationProperties.Name="Titel" />
             <TextBlock Text="Beskrivning" />
-            <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" AutomationProperties.Name="Beskrivning" />
+            <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" MaxLength="20000" AutomationProperties.Name="Beskrivning" />
             <TextBlock Text="Kategori" />
             <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}"
                       HorizontalAlignment="Stretch" AutomationProperties.Name="Kategori">

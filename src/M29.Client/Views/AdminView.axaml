@@ -36,8 +36,8 @@
                 </DockPanel>
                 <StackPanel Grid.Column="1" Spacing="8">
                     <TextBlock Text="Ny användare" FontWeight="SemiBold" />
-                    <TextBox Text="{Binding NewEmail}" PlaceholderText="E-post" AutomationProperties.Name="E-post för ny användare" />
-                    <TextBox Text="{Binding NewName}" PlaceholderText="Namn" AutomationProperties.Name="Namn för ny användare" />
+                    <TextBox Text="{Binding NewEmail}" PlaceholderText="E-post" MaxLength="254" AutomationProperties.Name="E-post för ny användare" />
+                    <TextBox Text="{Binding NewName}" PlaceholderText="Namn" MaxLength="200" AutomationProperties.Name="Namn för ny användare" />
                     <TextBox Text="{Binding NewPassword}" PasswordChar="•" PlaceholderText="Lösenord (minst 8 tecken)"
                              AutomationProperties.Name="Lösenord för ny användare" />
                     <CheckBox Content="Admin" IsChecked="{Binding NewIsAdmin}" />
@@ -65,11 +65,11 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding EditName}" Width="240" AutomationProperties.Name="Nytt namn på vald kategori" />
+                    <TextBox Text="{Binding EditName}" Width="240" MaxLength="100" AutomationProperties.Name="Nytt namn på vald kategori" />
                     <Button Content="Byt namn" Command="{Binding RenameCommand}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding NewName}" Width="240" PlaceholderText="Ny kategori" AutomationProperties.Name="Ny kategori" />
+                    <TextBox Text="{Binding NewName}" Width="240" PlaceholderText="Ny kategori" MaxLength="100" AutomationProperties.Name="Ny kategori" />
                     <Button Content="Lägg till" Command="{Binding AddCommand}" />
                 </StackPanel>
             </StackPanel>
@@ -96,11 +96,11 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding EditName}" Width="240" AutomationProperties.Name="Nytt namn på vald kolumn" />
+                    <TextBox Text="{Binding EditName}" Width="240" MaxLength="100" AutomationProperties.Name="Nytt namn på vald kolumn" />
                     <Button Content="Byt namn" Command="{Binding RenameCommand}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding NewName}" Width="240" PlaceholderText="Ny kolumn" AutomationProperties.Name="Ny kolumn" />
+                    <TextBox Text="{Binding NewName}" Width="240" PlaceholderText="Ny kolumn" MaxLength="100" AutomationProperties.Name="Ny kolumn" />
                     <Button Content="Lägg till" Command="{Binding AddCommand}" />
                 </StackPanel>
             </StackPanel>
