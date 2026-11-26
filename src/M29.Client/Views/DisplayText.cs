@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 using M29.Contracts;
@@ -36,14 +38,17 @@ public static class DisplayText
         _ => status ?? "",
     };
 
-    public static readonly FuncValueConverter<string?, IBrush> BudgetBrushConverter = new(level => Brush.Parse(BudgetColor(level)));
+    public static readonly FuncValueConverter<string?, IBrush?> BudgetBrushConverter = new(level => Token(BudgetBrushKey(level)));
 
-    public static string BudgetColor(string? level) => level switch
+    public static string BudgetBrushKey(string? level) => level switch
     {
-        BudgetLevel.Warning => "#B54708",
-        BudgetLevel.Over => "#B42318",
-        _ => "#667085",
+        BudgetLevel.Warning => "M29.WarningText",
+        BudgetLevel.Over => "M29.DangerText",
+        _ => "M29.TextMuted",
     };
+
+    public static IBrush? Token(string key) =>
+        Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var value) ? value as IBrush : null;
 
     public static readonly FuncValueConverter<long, string> FileSizeConverter = new(FileSize);
 

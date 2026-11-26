@@ -9,5 +9,6 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/M29.Client/M29.Client.csproj" />
+    <None Include="../../src/M29.Client/Theme/Tokens.axaml" Link="Tokens.axaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

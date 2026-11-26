@@ -1,0 +1,160 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{DynamicResource M29.Ground}" />
+        <Setter Property="Foreground" Value="{DynamicResource M29.Text}" />
+        <Setter Property="FontSize" Value="{StaticResource M29.FontBody}" />
+    </Style>
+
+    <Style Selector="TextBlock.h1">
+        <Setter Property="FontSize" Value="{StaticResource M29.FontPage}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+        <Setter Property="FontSize" Value="{StaticResource M29.FontSection}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="{StaticResource M29.FontCaption}" />
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontSize" Value="{StaticResource M29.FontCaption}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource M29.TextMuted}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource M29.TextMuted}" />
+    </Style>
+    <Style Selector="TextBlock.num">
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="TextBlock.warning">
+        <Setter Property="Foreground" Value="{DynamicResource M29.WarningText}" />
+    </Style>
+    <Style Selector="TextBlock.danger">
+        <Setter Property="Foreground" Value="{DynamicResource M29.DangerText}" />
+    </Style>
+    <Style Selector="TextBlock.success">
+        <Setter Property="Foreground" Value="{DynamicResource M29.SuccessText}" />
+    </Style>
+
+    <Style Selector="Button">
+        <Setter Property="MinHeight" Value="{StaticResource M29.ControlHeight}" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="CornerRadius" Value="{StaticResource M29.Radius}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{DynamicResource M29.Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M29.Primary}" />
+        <Setter Property="Foreground" Value="{DynamicResource M29.OnPrimary}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource M29.PrimaryHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M29.PrimaryHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource M29.OnPrimary}" />
+    </Style>
+    <Style Selector="Button.danger">
+        <Setter Property="Foreground" Value="{DynamicResource M29.DangerText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M29.Danger}" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource M29.DangerSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M29.Danger}" />
+        <Setter Property="Foreground" Value="{DynamicResource M29.DangerText}" />
+    </Style>
+    <Style Selector="Button.ghost, Button.icon, Button.link">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.icon">
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="MinWidth" Value="{StaticResource M29.ControlHeight}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.icon PathIcon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+    </Style>
+    <Style Selector="Button.link">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource M29.Focus}" />
+    </Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+
+    <Style Selector="TextBox, ComboBox, CalendarDatePicker, NumericUpDown">
+        <Setter Property="MinHeight" Value="{StaticResource M29.ControlHeight}" />
+        <Setter Property="CornerRadius" Value="{StaticResource M29.Radius}" />
+    </Style>
+
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource M29.Card}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M29.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource M29.Radius}" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="Border.chip">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="8,1" />
+        <Setter Property="Background" Value="{DynamicResource M29.Hover}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.chip > TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource M29.FontCaption}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.chip.warning">
+        <Setter Property="Background" Value="{DynamicResource M29.WarningSurface}" />
+    </Style>
+    <Style Selector="Border.chip.warning > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource M29.WarningText}" />
+    </Style>
+    <Style Selector="Border.chip.danger">
+        <Setter Property="Background" Value="{DynamicResource M29.DangerSurface}" />
+    </Style>
+    <Style Selector="Border.chip.danger > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource M29.DangerText}" />
+    </Style>
+    <Style Selector="Border.chip.success">
+        <Setter Property="Background" Value="{DynamicResource M29.SuccessSurface}" />
+    </Style>
+    <Style Selector="Border.chip.success > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource M29.SuccessText}" />
+    </Style>
+
+    <Style Selector="ProgressBar.budget">
+        <Setter Property="Height" Value="4" />
+        <Setter Property="MinHeight" Value="4" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="Background" Value="{DynamicResource M29.BarTrack}" />
+        <Setter Property="Foreground" Value="{DynamicResource M29.BarFill}" />
+    </Style>
+    <Style Selector="ProgressBar.budget.warning">
+        <Setter Property="Foreground" Value="{DynamicResource M29.Warning}" />
+    </Style>
+    <Style Selector="ProgressBar.budget.over">
+        <Setter Property="Foreground" Value="{DynamicResource M29.Danger}" />
+    </Style>
+
+    <Style Selector="ListBox">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TabItem">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="12,0" />
+    </Style>
+</Styles>

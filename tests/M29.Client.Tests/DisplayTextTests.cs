@@ -27,10 +27,10 @@ public class DisplayTextTests
         Assert.Equal(["Föreslagen", "Godkänd", "Avböjd"], ExtraWorkStatus.All.Select(DisplayText.ExtraWork));
 
     [Fact]
-    public void Budget_color_per_level()
+    public void Budget_brush_key_per_level()
     {
-        Assert.Equal(["#667085", "#667085", "#B54708", "#B42318"],
-            new[] { BudgetLevel.None, BudgetLevel.Ok, BudgetLevel.Warning, BudgetLevel.Over }.Select(DisplayText.BudgetColor));
+        Assert.Equal(["M29.TextMuted", "M29.TextMuted", "M29.WarningText", "M29.DangerText"],
+            new[] { BudgetLevel.None, BudgetLevel.Ok, BudgetLevel.Warning, BudgetLevel.Over }.Select(DisplayText.BudgetBrushKey));
     }
 
     [Theory]
