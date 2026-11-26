@@ -6,6 +6,9 @@
 	}
 
 	handle {
+		# index.html and app.css keep their names between releases, so browsers must revalidate them or a new release stays hidden.
+		@unhashed not path /_framework/* /_content/*
+		header @unhashed Cache-Control no-cache
 		root * /srv
 		try_files {path} /index.html
 		file_server
