@@ -1,8 +1,11 @@
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using M29.Client;
 using M29.Client.Api;
 using M29.Client.ViewModels;
@@ -68,6 +71,7 @@ Capture("customer-edit");
 main.ShowTimeCommand.Execute(null);
 Pump(2500);
 Capture("time");
+CaptureCalendar();
 main.ShowAdminCommand.Execute(null);
 Pump(2500);
 Capture("admin");
@@ -82,6 +86,36 @@ void Pump(int ms)
         Dispatcher.UIThread.RunJobs();
         Thread.Sleep(20);
     }
+}
+
+void CaptureCalendar()
+{
+    shot++;
+    var picker = window.GetVisualDescendants().OfType<CalendarDatePicker>().First();
+    foreach (var (variant, tag) in new[] { (ThemeVariant.Light, "light"), (ThemeVariant.Dark, "dark") })
+    {
+        Application.Current!.RequestedThemeVariant = variant;
+        picker.IsDropDownOpen = true;
+        Pump(500);
+        var popup = picker.GetVisualDescendants().OfType<Popup>().First();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        TopLevel.GetTopLevel(popup.Child)?.CaptureRenderedFrame()?.Save(Path.Combine(outDir, $"{shot:D2}-calendar-{tag}.png"), PngBitmapEncoderOptions.Default);
+        picker.IsDropDownOpen = false;
+        Pump(200);
+    }
+    var today = picker.SelectedDate;
+    Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
+    picker.SelectedDate = today?.AddDays(-3);
+    Pump(500);
+    picker.IsDropDownOpen = true;
+    Pump(500);
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    TopLevel.GetTopLevel(picker.GetVisualDescendants().OfType<Popup>().First().Child)?.CaptureRenderedFrame()?.Save(Path.Combine(outDir, $"{shot:D2}-calendar-other-day-light.png"), PngBitmapEncoderOptions.Default);
+    picker.IsDropDownOpen = false;
+    picker.SelectedDate = today;
+    Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+    Pump(500);
+    Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
 }
 
 void Capture(string name)
