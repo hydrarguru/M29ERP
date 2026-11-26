@@ -94,6 +94,25 @@
             <StaticResource x:Key="CalendarDatePickerBorderBrush" ResourceKey="M29.BorderStrong" />
             <StaticResource x:Key="CalendarDatePickerBorderBrushPointerOver" ResourceKey="M29.TextMuted" />
             <StaticResource x:Key="CalendarDatePickerBorderBrushPressed" ResourceKey="M29.Focus" />
+            <StaticResource x:Key="CalendarDatePickerCalendarGlyphForeground" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewBackground" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewCalendarItemRevealBackground" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewCalendarItemRevealBorderBrush" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewBorderBrush" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewForeground" ResourceKey="M29.Text" />
+            <StaticResource x:Key="CalendarViewCalendarItemForeground" ResourceKey="M29.Text" />
+            <StaticResource x:Key="CalendarViewOutOfScopeBackground" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewOutOfScopeForeground" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewBlackoutForeground" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewWeekDayForegroundDisabled" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewHoverBorderBrush" ResourceKey="M29.BorderStrong" />
+            <StaticResource x:Key="CalendarViewPressedBorderBrush" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewSelectedBorderBrush" ResourceKey="M29.Primary" />
+            <StaticResource x:Key="CalendarViewSelectedHoverBorderBrush" ResourceKey="M29.Primary" />
+            <StaticResource x:Key="CalendarViewSelectedPressedBorderBrush" ResourceKey="M29.Primary" />
+            <StaticResource x:Key="CalendarViewNavigationButtonBorderBrushPointerOver" ResourceKey="M29.BorderStrong" />
+            <StaticResource x:Key="CalendarViewNavigationButtonForegroundPointerOver" ResourceKey="M29.Text" />
+            <StaticResource x:Key="CalendarViewNavigationButtonForegroundPressed" ResourceKey="M29.Text" />
             <StaticResource x:Key="SystemControlFocusVisualPrimaryBrush" ResourceKey="M29.Focus" />
             <StaticResource x:Key="SystemControlFocusVisualSecondaryBrush" ResourceKey="M29.Card" />
             <StaticResource x:Key="SystemControlHighlightListAccentLowBrush" ResourceKey="M29.Selected" />
@@ -214,6 +233,25 @@
             <StaticResource x:Key="CalendarDatePickerBorderBrush" ResourceKey="M29.BorderStrong" />
             <StaticResource x:Key="CalendarDatePickerBorderBrushPointerOver" ResourceKey="M29.TextMuted" />
             <StaticResource x:Key="CalendarDatePickerBorderBrushPressed" ResourceKey="M29.Focus" />
+            <StaticResource x:Key="CalendarDatePickerCalendarGlyphForeground" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewBackground" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewCalendarItemRevealBackground" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewCalendarItemRevealBorderBrush" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewBorderBrush" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewForeground" ResourceKey="M29.Text" />
+            <StaticResource x:Key="CalendarViewCalendarItemForeground" ResourceKey="M29.Text" />
+            <StaticResource x:Key="CalendarViewOutOfScopeBackground" ResourceKey="M29.Card" />
+            <StaticResource x:Key="CalendarViewOutOfScopeForeground" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewBlackoutForeground" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewWeekDayForegroundDisabled" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewHoverBorderBrush" ResourceKey="M29.BorderStrong" />
+            <StaticResource x:Key="CalendarViewPressedBorderBrush" ResourceKey="M29.TextMuted" />
+            <StaticResource x:Key="CalendarViewSelectedBorderBrush" ResourceKey="M29.Primary" />
+            <StaticResource x:Key="CalendarViewSelectedHoverBorderBrush" ResourceKey="M29.Primary" />
+            <StaticResource x:Key="CalendarViewSelectedPressedBorderBrush" ResourceKey="M29.Primary" />
+            <StaticResource x:Key="CalendarViewNavigationButtonBorderBrushPointerOver" ResourceKey="M29.BorderStrong" />
+            <StaticResource x:Key="CalendarViewNavigationButtonForegroundPointerOver" ResourceKey="M29.Text" />
+            <StaticResource x:Key="CalendarViewNavigationButtonForegroundPressed" ResourceKey="M29.Text" />
             <StaticResource x:Key="SystemControlFocusVisualPrimaryBrush" ResourceKey="M29.Focus" />
             <StaticResource x:Key="SystemControlFocusVisualSecondaryBrush" ResourceKey="M29.Card" />
             <StaticResource x:Key="SystemControlHighlightListAccentLowBrush" ResourceKey="M29.Selected" />
@@ -243,6 +281,9 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
     <x:Double x:Key="TabItemHeaderFontSize">16</x:Double>
+    <x:Double x:Key="CalendarDayButtonFontSize">14</x:Double>
+    <x:Double x:Key="CalendarFontSize">14</x:Double>
+    <Thickness x:Key="CalendarDatePickerPadding">10,5,6,5</Thickness>
     <x:Double x:Key="M29.ControlHeight">32</x:Double>
     <CornerRadius x:Key="M29.Radius">6</CornerRadius>
     <x:Double x:Key="M29.FontCaption">12</x:Double>

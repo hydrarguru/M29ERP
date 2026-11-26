@@ -95,6 +95,23 @@
         <Setter Property="MinHeight" Value="{StaticResource M29.ControlHeight}" />
         <Setter Property="CornerRadius" Value="{StaticResource M29.Radius}" />
     </Style>
+    <Style Selector="CalendarDatePicker /template/ Calendar">
+        <Setter Property="CornerRadius" Value="{StaticResource M29.Radius}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M29.Border}" />
+        <Setter Property="Margin" Value="8,4,8,16" />
+        <Setter Property="Effect" Value="drop-shadow(0 6 16 #40000000)" />
+    </Style>
+    <!-- Fluent paints the calendar's BorderBrush behind the day grid, so the grid needs its own background for the border to stay a border. -->
+    <Style Selector="CalendarItem /template/ Grid#PART_MonthView, CalendarItem /template/ Grid#PART_YearView">
+        <Setter Property="Background" Value="{DynamicResource M29.Card}" />
+    </Style>
+    <Style Selector="CalendarDayButton, CalendarButton">
+        <Setter Property="CornerRadius" Value="{StaticResource M29.Radius}" />
+    </Style>
+    <Style Selector="CalendarDayButton /template/ Border, CalendarButton /template/ Border">
+        <Setter Property="CornerRadius" Value="{StaticResource M29.Radius}" />
+    </Style>
 
     <Style Selector="Border.card">
         <Setter Property="Background" Value="{DynamicResource M29.Card}" />
