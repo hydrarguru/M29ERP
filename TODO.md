@@ -1,7 +1,7 @@
 # TODO
 
 - Skicka offert via mejl från appen
-- M29:s riktiga logga i offert-PDF:en (`src/M29.Api/Offers/logo.png` är tills vidare Avalonias ikon)
+- M29:s egna färger och logga när de levereras: byt värden i `src/M29.Client/Theme/Tokens.axaml`, ikonerna `src/M29.Client/Assets/m29.*` och offert-PDF:ens logga (`src/M29.Api/Offers/logo.png` är tills vidare Avalonias ikon)
 - Ändra radordning i en offert
 - Giltighetstid, betalningsvillkor och M29:s adress på offert-PDF:en
 - Godkänd offert flyttar uppdraget på tavlan
@@ -27,6 +27,7 @@
 - Färre MKCOL-anrop när ett uppdrags mappar skapas
 - Tomma luckor i offertvyn för Anställd, tydligare meddelande när offerten att kopiera saknas, kryssrutor vid val av poster till lägesrapporten
 - Sparande av statusposter och bilder när Nextcloud ligger nere (radering kräver idag Nextcloud även utan bilder)
-- Länkformulärets och offertradens fält är för smala i fönster under 900 px
 - Timfältet i tidrapporten bör testas med tangentbord i webbläsare (NumericUpDown tog inte emot syntetiska tangenttryck)
 - Kontrollera PDF-nedladdning i Firefox och Safari och skrivbordsklienten på Windows
+- Manuellt val av ljust eller mörkt tema i appen, om personalen vill ha det (idag följer appen systemets inställning)
+- Adminkontot som skapas vid start godtar lösenord kortare än 8 tecken, medan nya användare kräver minst 8 (upptäckt vid seedning)

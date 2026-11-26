@@ -55,10 +55,61 @@ TODO.md                  framtida funktioner
 4. **Filer:** `IFileStore`, bilder, länkar, mejlimport (.eml/.msg) och leverantörsofferter som filer. I webbläsaren används filväljare.
 5. **Uppföljning:** lägesrapport (intern logg och extern PDF) samt ÄTA och reklamation.
 6. **Hårdning:** inga nya funktioner. Fält över kolumnlängd och saknade fält ger 400 i stället för 500, filändelsen behålls vid långa namn, `DELETE` på en undermapp nekas, ett oläsbart WebDAV-svar ger 502, deadlocks vid flytt och godkännande körs om, och bildgränsen per statuspost är atomär. Webbcontainern får bara `DOMAIN`, `.dockerignore` finns, databasanvändaren får bara ansluta från Compose-nätverket `m29` (`172.28.0.0/16`) och driftdokumentationen täcker migrering, backup och återställning. Handtestet står i `docs/stage-6-hand-test.md`.
+7. **Design:** ett eget tema i ljust och mörkt, responsiv layout ner till 360 px och tillgänglighet enligt WCAG 2.2 AA. Se avsnittet Etapp 7: utseende.
 
 Varje etapp byggs med TDD. Följande ska ha tester: numreringen (inklusive två uppdrag som skapas samtidigt, så att samma nummer inte delas ut två gånger, säkrat med ett unikt index och nytt försök), offertberäkningen (avrundning till öre, moms), att Anställd inte kan se inköpspris i API-svaret, Kanban-flytt med concurrency-konflikt och budgetvarningens gränser.
 
 Framtida funktioner finns i `TODO.md` i projektroten.
+
+## Etapp 7: utseende
+
+Riktningen valdes av användaren bland flera skisser: layouten från A (mörk sidomeny, randig kant på kort över 80 % av budgeten, röd kant över 100 %, budgetstapel), färgerna från D (vit "whiteboard"-botten med skiffergrå meny och primärfärg), kolumnrubrikerna från E (fyllda rubrikblock som korten hänger under, i en skifferskala som mörknar åt höger) och en cirkel med den ansvariges initialer på varje kort.
+
+### Tokens
+
+Källan är [`Theme/Tokens.axaml`](../src/M29.Client/Theme/Tokens.axaml), med en ljus och en mörk uppsättning med samma nycklar. Fluents egna resursnycklar pekar om till dem, så standardkontroller följer temat. Urval:
+
+| Token | Ljust | Mörkt | Används till |
+|---|---|---|---|
+| `M29.Ground` | `#FBFCFD` | `#151B22` | sidans botten |
+| `M29.Card` | `#FFFFFF` | `#1F2832` | kort, fält, knappar |
+| `M29.Rail` | `#2E3A46` | `#10151B` | sidomeny, toppfält, nedre meny |
+| `M29.Text` / `M29.TextMuted` | `#18212B` / `#5B6B7A` | `#E3E9EF` / `#8C9BAA` | text |
+| `M29.Primary` | `#2E3A46` | `#C9D4DF` | huvudknapp |
+| `M29.Warning` / `M29.WarningText` | `#B98200` / `#7A4A00` | `#F2C46B` | 80 % av budgeten |
+| `M29.Danger` / `M29.DangerText` | `#C0392B` / `#9B1C12` | `#FF6B5E` / `#FF8F85` | över budget, försenad, ta bort |
+| `M29.Focus` | `#2F6FB5` | `#8FB8E8` | fokusram, länk vid hovring |
+| `M29.Header0`–`4` | `#E4E9EE` → `#2E3A46` | `#2C3844` → `#A9BCCF` | kolumnrubriker efter position |
+
+Kolumnrubrikens steg räknas som `round(index × 4 / (antal − 1))`, så första kolumnen är ljusast och sista mörkast oavsett hur många kolumner det finns.
+
+### Typografi och mått
+
+- Systemets standardtypsnitt, med siffror i fast bredd (`+tnum`) i tal, datum och belopp.
+- Storlekar 12, 14, 16, 20 och 24 px (bildtext, brödtext, avsnitt, sidrubrik, ordmärke).
+- Kontroller är minst 32 px höga, flikar 40 px. Hörnradie 6 px. Sidmarginal 24 × 20 px.
+- Ikoner från Fluent UI System Icons (MIT), se `THIRD-PARTY-NOTICES.md`. Ordmärket "M29" är neutralt tills M29 levererar en egen logga.
+
+### Brytpunkt
+
+Under 720 px bredd (mätt på innehållsytan med container queries, inte fönstret):
+
+- Sidomenyn byts mot ett toppfält med sidans namn och ett nedre menyfält.
+- Tavlan visar en kolumn i taget, vald i en lista med kolumnens rubrikfärg.
+- Listor och sidopaneler (offerter, kunder, användare) läggs ovanför eller under innehållet.
+- Offertrader blir kort. Offertredigeraren byter redan under 860 px, eftersom radrutnätet behöver den bredden.
+
+Uppdragssidan visar formuläret och tidkortet bredvid varandra från 1024 px innehållsbredd.
+
+### Tillgänglighet
+
+WCAG 2.2 AA: textkontrast minst 4,5:1 och grafik minst 3:1 i båda teman, vilket `ThemeContrastTests` kontrollerar mot `Tokens.axaml`. Fokus syns alltid. Status visas aldrig bara med färg: budgetnivå har ikon och text, offert- och ÄTA-status står i textchips. Ikonknappar har namn för skärmläsare.
+
+### Regler
+
+- Vyer innehåller inga hexfärger. Allt går via `DynamicResource` till en token eller via en stilklass i `Theme/Controls.axaml` (`primary`, `danger`, `ghost`, `icon`, `link`, `card`, `chip`, `h1`, `h2`, `label`, `muted`, `num` med flera).
+- Färger som beror på data väljs med stilklasser, inte med konverterare som läser resurser, eftersom en konverterare inte följer med när temat byts.
+- Fasta bredder används bara där de får plats på 360 px eller döljs under brytpunkten.
 
 ## Verifiering
 - `dotnet test` (kräver Docker lokalt för Testcontainers med MariaDB).
