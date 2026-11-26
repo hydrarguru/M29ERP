@@ -104,45 +104,23 @@ public class JobEditViewModelTests
     }
 
     [Fact]
-    public void Open_offers_only_for_existing_job()
+    public void New_job_form_cannot_switch_tabs()
     {
-        var api = Api();
-        JobDto? opened = null;
-        var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 3);
-        var existing = new JobEditViewModel(api, job, null, _ => { }, j => opened = j);
-        var created = new JobEditViewModel(api, null, null, _ => { }, j => opened = j);
+        var vm = new JobEditViewModel(Api(), null, null, _ => { }, _ => { });
 
-        Assert.False(created.OpenOffersCommand.CanExecute(null));
-        existing.OpenOffersCommand.Execute(null);
-        Assert.Equal(job, opened);
+        Assert.False(vm.ShowTabCommand.CanExecute(JobTab.Offers));
     }
 
     [Fact]
-    public void Open_files_only_for_existing_job()
+    public void Existing_job_form_switches_tab()
     {
-        var api = Api();
-        JobDto? opened = null;
+        JobTab? shown = null;
         var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 3);
-        var existing = new JobEditViewModel(api, job, null, _ => { }, null, j => opened = j);
-        var created = new JobEditViewModel(api, null, null, _ => { }, null, j => opened = j);
+        var vm = new JobEditViewModel(Api(), job, null, _ => { }, t => shown = t);
 
-        Assert.False(created.OpenFilesCommand.CanExecute(null));
-        existing.OpenFilesCommand.Execute(null);
-        Assert.Equal(job, opened);
-    }
+        vm.ShowTabCommand.Execute(JobTab.Files);
 
-    [Fact]
-    public void Open_follow_up_only_for_existing_job()
-    {
-        var api = Api();
-        JobDto? opened = null;
-        var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 3);
-        var existing = new JobEditViewModel(api, job, null, _ => { }, null, null, j => opened = j);
-        var created = new JobEditViewModel(api, null, null, _ => { }, null, null, j => opened = j);
-
-        Assert.False(created.OpenFollowUpCommand.CanExecute(null));
-        existing.OpenFollowUpCommand.Execute(null);
-        Assert.Equal(job, opened);
+        Assert.Equal(JobTab.Files, shown);
     }
 
     [Fact]

@@ -6,15 +6,22 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobDto>? openOffers = null, Action<JobDto>? openFiles = null, Action<JobDto>? openFollowUp = null) : ViewModelBase
+public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobTab>? showTab = null) : ViewModelBase, IJobPage
 {
     private readonly IApiClient _api = api;
     private readonly JobDto? _existing = existing;
     private readonly int? _customerId = customerId;
     private readonly Action<JobDto?> _close = close;
-    private readonly Action<JobDto>? _openOffers = openOffers;
-    private readonly Action<JobDto>? _openFiles = openFiles;
-    private readonly Action<JobDto>? _openFollowUp = openFollowUp;
+    private readonly Action<JobTab>? _showTab = showTab;
+
+    public JobDto? Job => _existing;
+
+    public JobTab Tab => JobTab.Overview;
+
+    [RelayCommand(CanExecute = nameof(CanShowTab))]
+    private void ShowTab(JobTab tab) => _showTab!(tab);
+
+    private bool CanShowTab(JobTab tab) => _existing is not null && _showTab is not null;
 
     public ObservableCollection<CustomerDto> CustomerOptions { get; } = [];
     public ObservableCollection<CategoryDto> CategoryOptions { get; } = [];
@@ -55,12 +62,14 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     public ObservableCollection<TimeEntryDto> TimeEntries { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HoursText), nameof(Level))]
+    [NotifyPropertyChangedFor(nameof(HoursText), nameof(Level), nameof(BudgetPercent))]
     public partial JobHoursDto? Hours { get; set; }
 
     public string? HoursText => BudgetText.Describe(Hours);
 
     public string Level => Hours?.Level ?? BudgetLevel.None;
+
+    public double? BudgetPercent => BudgetText.Percent(Hours);
 
     public string Heading => _existing is null ? "Nytt uppdrag" : $"Uppdrag {_existing.Number}";
 
@@ -146,20 +155,6 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     [RelayCommand]
     private void Cancel() => _close(null);
 
-    [RelayCommand(CanExecute = nameof(CanOpenOffers))]
-    private void OpenOffers() => _openOffers!(_existing!);
-
-    private bool CanOpenOffers() => _existing is not null && _openOffers is not null;
-
-    [RelayCommand(CanExecute = nameof(CanOpenFiles))]
-    private void OpenFiles() => _openFiles!(_existing!);
-
-    private bool CanOpenFiles() => _existing is not null && _openFiles is not null;
-
-    [RelayCommand(CanExecute = nameof(CanOpenFollowUp))]
-    private void OpenFollowUp() => _openFollowUp!(_existing!);
-
-    private bool CanOpenFollowUp() => _existing is not null && _openFollowUp is not null;
 
     private bool CanSave() => SelectedCustomer is not null && !string.IsNullOrWhiteSpace(Title);
 }

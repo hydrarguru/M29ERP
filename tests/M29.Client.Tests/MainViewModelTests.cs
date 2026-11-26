@@ -39,41 +39,58 @@ public class MainViewModelTests
         Assert.Same(board, main.CurrentPage);
     }
 
-    [Fact]
-    public async Task Open_files_from_job_shows_files_page_and_back_returns()
+    private static async Task<JobEditViewModel> OpenBoardJob(MainViewModel main, FakeApiClient api)
     {
-        var (main, api) = await LoggedIn();
         api.Columns.Add(new ColumnDto(10, "Förfrågan", 0));
         api.Jobs.Add(new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 1));
         var board = (BoardViewModel)main.CurrentPage;
         await board.LoadAsync();
-
         board.OpenJobCommand.Execute(board.Columns.SelectMany(c => c.Cards).Single());
-        var form = Assert.IsType<JobEditViewModel>(main.CurrentPage);
-        form.OpenFilesCommand.Execute(null);
-        var files = Assert.IsType<FilesViewModel>(main.CurrentPage);
-        files.CloseCommand.Execute(null);
-
-        Assert.Same(form, main.CurrentPage);
+        return Assert.IsType<JobEditViewModel>(main.CurrentPage);
     }
 
     [Fact]
-    public async Task Open_follow_up_from_job_shows_page_and_back_returns()
+    public async Task Board_job_offers_files_back_returns_to_board()
     {
         var (main, api) = await LoggedIn();
-        api.Columns.Add(new ColumnDto(10, "Förfrågan", 0));
-        api.Jobs.Add(new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 1));
-        var board = (BoardViewModel)main.CurrentPage;
-        await board.LoadAsync();
+        var board = main.CurrentPage;
+        var form = await OpenBoardJob(main, api);
 
-        board.OpenJobCommand.Execute(board.Columns.SelectMany(c => c.Cards).Single());
-        var form = Assert.IsType<JobEditViewModel>(main.CurrentPage);
-        form.OpenFollowUpCommand.Execute(null);
+        form.ShowTabCommand.Execute(JobTab.Offers);
+        Assert.IsType<OffersViewModel>(main.CurrentPage).ShowTabCommand.Execute(JobTab.Files);
+        Assert.IsType<FilesViewModel>(main.CurrentPage).CloseCommand.Execute(null);
+
+        Assert.Same(board, main.CurrentPage);
+    }
+
+    [Fact]
+    public async Task Customer_job_followup_back_returns_to_customer_list()
+    {
+        var (main, api) = await LoggedIn();
+        var job = new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 1);
+        api.Jobs.Add(job);
+        main.ShowCustomersCommand.Execute(null);
+        var list = Assert.IsType<CustomerListViewModel>(main.CurrentPage);
+
+        list.OpenJobCommand.Execute(job);
+        Assert.IsType<JobEditViewModel>(main.CurrentPage).ShowTabCommand.Execute(JobTab.FollowUp);
         var followUp = Assert.IsType<FollowUpViewModel>(main.CurrentPage);
         followUp.CloseCommand.Execute(null);
 
         Assert.Equal(main.IsAdmin, followUp.IsAdmin);
-        Assert.Same(form, main.CurrentPage);
+        Assert.Same(list, main.CurrentPage);
+    }
+
+    [Fact]
+    public async Task Overview_tab_from_offers_shows_job_form_for_same_job()
+    {
+        var (main, api) = await LoggedIn();
+        var form = await OpenBoardJob(main, api);
+
+        form.ShowTabCommand.Execute(JobTab.Offers);
+        Assert.IsType<OffersViewModel>(main.CurrentPage).ShowTabCommand.Execute(JobTab.Overview);
+
+        Assert.Equal(9, Assert.IsType<JobEditViewModel>(main.CurrentPage).Job?.Id);
     }
 
     [Fact]

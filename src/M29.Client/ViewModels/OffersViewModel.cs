@@ -6,13 +6,18 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, Action back) : ViewModelBase
+public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, Action back, Action<JobTab>? showTab = null) : ViewModelBase, IJobPage
 {
     private readonly IApiClient _api = api;
     private readonly bool _isAdmin = isAdmin;
     private readonly Action _back = back;
 
     public JobDto Job { get; } = job;
+
+    public JobTab Tab => JobTab.Offers;
+
+    [RelayCommand]
+    private void ShowTab(JobTab tab) => showTab?.Invoke(tab);
 
     public string Heading => $"Offerter för {Job.Number} {Job.Title}";
 

@@ -5,81 +5,133 @@
              xmlns:c="using:M29.Contracts"
              x:Class="M29.Client.Views.JobEditView"
              x:DataType="vm:JobEditViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border#FormCard, Border#TimeCard">
+            <Setter Property="DockPanel.Dock" Value="Top" />
+        </Style>
+        <Style Selector="Border#TimeCard">
+            <Setter Property="Margin" Value="0,16,0,0" />
+        </Style>
+        <ContainerQuery Name="job" Query="min-width:1024">
+            <Style Selector="Border#FormCard, Border#TimeCard">
+                <Setter Property="DockPanel.Dock" Value="Left" />
+            </Style>
+            <Style Selector="Border#FormCard">
+                <Setter Property="Width" Value="640" />
+            </Style>
+            <Style Selector="Border#TimeCard">
+                <Setter Property="Width" Value="360" />
+                <Setter Property="Margin" Value="16,0,0,0" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
     <ScrollViewer>
-        <StackPanel Width="520" Spacing="8" Margin="16" HorizontalAlignment="Left">
-            <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" />
-            <TextBlock Text="Kund *" />
-            <ComboBox ItemsSource="{Binding CustomerOptions}" SelectedItem="{Binding SelectedCustomer}"
-                      IsEnabled="{Binding CanChangeCustomer}" HorizontalAlignment="Stretch" AutomationProperties.Name="Kund">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="c:CustomerDto">
-                        <TextBlock>
-                            <Run Text="{Binding Number}" Foreground="#667085" />
-                            <Run Text="{Binding Name}" />
-                        </TextBlock>
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <TextBlock Text="Titel *" />
-            <TextBox Text="{Binding Title}" MaxLength="200" AutomationProperties.Name="Titel" />
-            <TextBlock Text="Beskrivning" />
-            <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" MaxLength="20000" AutomationProperties.Name="Beskrivning" />
-            <TextBlock Text="Kategori" />
-            <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}"
-                      HorizontalAlignment="Stretch" AutomationProperties.Name="Kategori">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="c:CategoryDto">
-                        <TextBlock Text="{Binding Name}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <TextBlock Text="Ansvarig" />
-            <ComboBox ItemsSource="{Binding ResponsibleOptions}" SelectedItem="{Binding SelectedResponsible}"
-                      HorizontalAlignment="Stretch" AutomationProperties.Name="Ansvarig">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="c:UserDto">
-                        <TextBlock Text="{Binding Name}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <StackPanel Orientation="Horizontal" Spacing="16">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Start" />
-                    <CalendarDatePicker SelectedDate="{Binding StartDate}" AutomationProperties.Name="Startdatum" />
-                </StackPanel>
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Leverans" />
-                    <CalendarDatePicker SelectedDate="{Binding DeliveryDate}" AutomationProperties.Name="Leveransdatum" />
-                </StackPanel>
+        <Panel Container.Name="job" Container.Sizing="Width">
+            <StackPanel Spacing="16" Margin="24,20">
+                <v:JobHeader IsVisible="{Binding !CanChangeCustomer}" BackCommand="{Binding CancelCommand}" />
+                <TextBlock Text="{Binding Heading}" Classes="h1" IsVisible="{Binding CanChangeCustomer}" />
+
+                <DockPanel LastChildFill="False">
+                    <Border x:Name="FormCard" Classes="card">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Kund *" Classes="label" />
+                            <ComboBox ItemsSource="{Binding CustomerOptions}" SelectedItem="{Binding SelectedCustomer}"
+                                      IsEnabled="{Binding CanChangeCustomer}" HorizontalAlignment="Stretch" AutomationProperties.Name="Kund">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="c:CustomerDto">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Number}" Classes="muted num" />
+                                            <TextBlock Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="Titel *" Classes="label" Margin="0,6,0,0" />
+                            <TextBox Text="{Binding Title}" MaxLength="200" AutomationProperties.Name="Titel" />
+                            <TextBlock Text="Beskrivning" Classes="label" Margin="0,6,0,0" />
+                            <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" MaxLength="20000"
+                                     AutomationProperties.Name="Beskrivning" />
+                            <TextBlock Text="Kategori" Classes="label" Margin="0,6,0,0" />
+                            <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}"
+                                      HorizontalAlignment="Stretch" AutomationProperties.Name="Kategori">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="c:CategoryDto">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="Ansvarig" Classes="label" Margin="0,6,0,0" />
+                            <ComboBox ItemsSource="{Binding ResponsibleOptions}" SelectedItem="{Binding SelectedResponsible}"
+                                      HorizontalAlignment="Stretch" AutomationProperties.Name="Ansvarig">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="c:UserDto">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <WrapPanel Margin="0,6,0,0" ItemSpacing="16" LineSpacing="6">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Start" Classes="label" />
+                                    <CalendarDatePicker SelectedDate="{Binding StartDate}" AutomationProperties.Name="Startdatum" />
+                                </StackPanel>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Leverans" Classes="label" />
+                                    <CalendarDatePicker SelectedDate="{Binding DeliveryDate}" AutomationProperties.Name="Leveransdatum" />
+                                </StackPanel>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding Error}" Classes="danger" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+                                <Button Content="Spara" Classes="primary" Command="{Binding SaveCommand}" IsDefault="True" />
+                                <Button Content="Avbryt" Command="{Binding CancelCommand}" IsCancel="True" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="TimeCard" Classes="card"
+                            IsVisible="{Binding HoursText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Tid" Classes="h2" />
+                            <ProgressBar Classes="budget" Value="{Binding BudgetPercent}"
+                                         IsVisible="{Binding BudgetPercent, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                         Classes.warning="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Warning}}"
+                                         Classes.over="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Over}}"
+                                         AutomationProperties.Name="Andel av budgeterad tid" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" Foreground="{DynamicResource M29.WarningText}"
+                                          IsVisible="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Warning}}" />
+                                <PathIcon Data="{StaticResource Icon.Over}" Width="16" Height="16" Foreground="{DynamicResource M29.DangerText}"
+                                          IsVisible="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Over}}" />
+                                <TextBlock Text="{Binding HoursText}" FontWeight="SemiBold" TextWrapping="Wrap" Classes="num"
+                                           Classes.warning="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Warning}}"
+                                           Classes.danger="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Over}}" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding TimeEntries}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="c:TimeEntryDto">
+                                        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource M29.Border}" Padding="0,6">
+                                            <StackPanel Spacing="2">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Hours, Converter={x:Static v:DisplayText.HoursConverter}}"
+                                                               Classes="num" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding Date, StringFormat='{}{0:yyyy-MM-dd}'}" Classes="muted num" Margin="0,0,8,0" />
+                                                    <TextBlock Text="{Binding UserName}" TextTrimming="CharacterEllipsis" Margin="8,0" />
+                                                </DockPanel>
+                                                <TextBlock TextWrapping="Wrap" Classes="caption">
+                                                    <Run Text="{Binding Activity}" />
+                                                    <Run Text="{Binding Comment}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </DockPanel>
             </StackPanel>
-            <StackPanel Spacing="4" Margin="0,8,0,0" IsVisible="{Binding HoursText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <TextBlock Text="{Binding HoursText}" FontWeight="SemiBold"
-                           Foreground="{Binding Level, Converter={x:Static v:DisplayText.BudgetBrushConverter}}" />
-                <ItemsControl ItemsSource="{Binding TimeEntries}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="c:TimeEntryDto">
-                            <Grid ColumnDefinitions="90,140,70,*" Margin="0,1">
-                                <TextBlock Grid.Column="0" Text="{Binding Date, StringFormat='{}{0:yyyy-MM-dd}'}" Foreground="#667085" />
-                                <TextBlock Grid.Column="1" Text="{Binding UserName}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" Text="{Binding Hours, Converter={x:Static v:DisplayText.HoursConverter}}" TextAlignment="Right" />
-                                <TextBlock Grid.Column="3" Margin="12,0,0,0" TextWrapping="Wrap">
-                                    <Run Text="{Binding Activity}" />
-                                    <Run Text="{Binding Comment}" Foreground="#667085" />
-                                </TextBlock>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-            <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
-                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Spara" Command="{Binding SaveCommand}" IsDefault="True" />
-                <Button Content="Avbryt" Command="{Binding CancelCommand}" IsCancel="True" />
-                <Button Content="Offerter" Command="{Binding OpenOffersCommand}" IsVisible="{Binding !CanChangeCustomer}" />
-                <Button Content="Filer och länkar" Command="{Binding OpenFilesCommand}" IsVisible="{Binding !CanChangeCustomer}" />
-                <Button Content="Uppföljning" Command="{Binding OpenFollowUpCommand}" IsVisible="{Binding !CanChangeCustomer}" />
-            </StackPanel>
-        </StackPanel>
+        </Panel>
     </ScrollViewer>
 </UserControl>

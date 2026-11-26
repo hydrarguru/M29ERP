@@ -83,7 +83,7 @@ public partial class MainViewModel : ViewModelBase
         CustomerListViewModel? list = null;
         list = new CustomerListViewModel(_api,
             customer => CurrentPage = new CustomerEditViewModel(_api, customer, _ => CurrentPage = list!),
-            (job, customerId) => CurrentPage = new JobEditViewModel(_api, job, customerId, _ => CurrentPage = list!, OpenOffers, OpenFiles, OpenFollowUp));
+            OpenJob);
         CurrentPage = list;
     }
 
@@ -110,29 +110,34 @@ public partial class MainViewModel : ViewModelBase
         CurrentPage = new LoginViewModel(_api, OnLoggedIn);
     }
 
-    private void OpenJobFrom(JobDto? job)
+    private ViewModelBase? _jobOrigin;
+    private JobEditViewModel? _jobOverview;
+
+    private void OpenJobFrom(JobDto? job) => OpenJob(job, null);
+
+    private void OpenJob(JobDto? job, int? customerId)
     {
-        var back = CurrentPage;
-        CurrentPage = new JobEditViewModel(_api, job, null, _ => CurrentPage = back, OpenOffers, OpenFiles, OpenFollowUp);
+        _jobOrigin = CurrentPage;
+        Action<JobTab>? showTab = job is null ? null : tab => ShowJobTab(job, tab);
+        _jobOverview = new JobEditViewModel(_api, job, customerId, _ => BackToJobOrigin(), showTab);
+        CurrentPage = _jobOverview;
     }
 
-    private void OpenOffers(JobDto job)
+    private void ShowJobTab(JobDto job, JobTab tab)
     {
-        var back = CurrentPage;
-        CurrentPage = new OffersViewModel(_api, job, IsAdmin, () => CurrentPage = back);
+        if (CurrentPage is IJobPage { } page && page.Tab == tab) return;
+        Action<JobTab> showTab = next => ShowJobTab(job, next);
+        CurrentPage = tab switch
+        {
+            JobTab.Offers => new OffersViewModel(_api, job, IsAdmin, BackToJobOrigin, showTab),
+            JobTab.Files => new FilesViewModel(_api, job, BackToJobOrigin, showTab),
+            JobTab.FollowUp => new FollowUpViewModel(_api, job, CurrentUser!, BackToJobOrigin, null, showTab),
+            _ => _jobOverview!,
+        };
     }
 
-    private void OpenFiles(JobDto job)
-    {
-        var back = CurrentPage;
-        CurrentPage = new FilesViewModel(_api, job, () => CurrentPage = back);
-    }
+    private void BackToJobOrigin() => CurrentPage = _jobOrigin!;
 
-    private void OpenFollowUp(JobDto job)
-    {
-        var back = CurrentPage;
-        CurrentPage = new FollowUpViewModel(_api, job, CurrentUser!, () => CurrentPage = back);
-    }
 
     private void OnLoggedIn(UserDto user)
     {

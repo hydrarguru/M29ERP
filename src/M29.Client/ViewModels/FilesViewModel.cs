@@ -7,7 +7,7 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class FilesViewModel(IApiClient api, JobDto job, Action close) : ViewModelBase
+public partial class FilesViewModel(IApiClient api, JobDto job, Action close, Action<JobTab>? showTab = null) : ViewModelBase, IJobPage
 {
     public const string TooLargeMessage = "Filen är större än 25 MB.";
     public const string UploadFailedMessage = "Filen kunde inte laddas upp. Kontrollera filtyp och storlek (högst 25 MB).";
@@ -17,6 +17,11 @@ public partial class FilesViewModel(IApiClient api, JobDto job, Action close) : 
     private readonly Action _close = close;
 
     public JobDto Job { get; } = job;
+
+    public JobTab Tab => JobTab.Files;
+
+    [RelayCommand]
+    private void ShowTab(JobTab tab) => showTab?.Invoke(tab);
 
     public string Heading => $"Filer och länkar för {Job.Number} {Job.Title}";
 

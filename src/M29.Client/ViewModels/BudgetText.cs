@@ -11,4 +11,7 @@ public static class BudgetText
         { BudgetHours: 0 } => $"Tid: {TimeBudget.Hours(hours.ReportedHours)} av {TimeBudget.Hours(0)}",
         { BudgetHours: { } budget } => $"Tid: {TimeBudget.Hours(hours.ReportedHours)} av {TimeBudget.Hours(budget)} ({Math.Floor(hours.ReportedHours / budget * 100)} %)",
     };
+
+    public static double? Percent(JobHoursDto? hours) =>
+        hours?.BudgetHours is > 0 and { } budget ? Math.Min(100, (double)(hours.ReportedHours / budget * 100)) : null;
 }

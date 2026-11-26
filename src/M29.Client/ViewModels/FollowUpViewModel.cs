@@ -8,7 +8,7 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto currentUser, Action close, TimeProvider? time = null) : ViewModelBase
+public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto currentUser, Action close, TimeProvider? time = null, Action<JobTab>? showTab = null) : ViewModelBase, IJobPage
 {
     public const string ConflictMessage = "Någon annan har ändrat posten. Ladda om och försök igen.";
     public const string ForbiddenMessage = "Du har inte behörighet till det här.";
@@ -25,6 +25,11 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     private readonly IApiClient _api = api;
 
     public JobDto Job { get; } = job;
+
+    public JobTab Tab => JobTab.FollowUp;
+
+    [RelayCommand]
+    private void ShowTab(JobTab tab) => showTab?.Invoke(tab);
 
     public bool IsAdmin => currentUser.Role == Roles.Admin;
 
