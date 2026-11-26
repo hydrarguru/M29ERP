@@ -143,4 +143,10 @@ Verktyget vägrar köra mot något annat än `localhost` och mot en databas som 
 
 3. Starta desktop-klienten i Debug i samma terminal, så loggar snabbinloggningen in som admin: `dotnet run --project src/M29.Client.Desktop`.
 
+För att granska utseendet utan att klicka runt finns `tools/M29.Screenshots`. Det loggar in med samma variabler som snabbinloggningen, går igenom alla vyer via vymodellerna och sparar en PNG per vy, bredd (360, 420, 1024 och 1440 px) och tema (ljust, och mörkt vid 420 och 1440). Kräver den seedade stacken. Mappen `screenshots/` ignoreras av git.
+
+```bash
+dotnet run --project tools/M29.Screenshots -- screenshots/efter
+```
+
 Datumen räknas från dagens datum. Kör om mot en tom databas för att få nya. Avbryts körningen halvvägs vägrar nästa körning, eftersom kunderna redan finns. Töm då databasen först.
