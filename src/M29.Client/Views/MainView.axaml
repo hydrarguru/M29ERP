@@ -1,25 +1,152 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:M29.Client.ViewModels"
+             xmlns:v="using:M29.Client.Views"
              x:Class="M29.Client.Views.MainView"
              x:DataType="vm:MainViewModel">
-    <DockPanel>
-        <Border DockPanel.Dock="Top" Background="#F9FAFB" BorderBrush="#D0D5DD" BorderThickness="0,0,0,1" Padding="16,8"
-                IsVisible="{Binding CurrentUser, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding CurrentUser.Name}" VerticalAlignment="Center" />
-                    <Button Content="Logga ut" Command="{Binding LogoutCommand}" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="M29" FontWeight="Bold" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0" />
-                    <Button Content="Tavla" Command="{Binding ShowBoardCommand}" />
-                    <Button Content="Kunder" Command="{Binding ShowCustomersCommand}" />
-                    <Button Content="Tid" Command="{Binding ShowTimeCommand}" />
-                    <Button Content="Admin" Command="{Binding ShowAdminCommand}" IsVisible="{Binding IsAdmin}" />
-                </StackPanel>
-            </DockPanel>
-        </Border>
-        <ContentControl Content="{Binding CurrentPage}" />
-    </DockPanel>
+    <UserControl.Styles>
+        <Style Selector="ListBox.nav">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style Selector="ListBox.nav ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource M29.RailText}" />
+            <Setter Property="CornerRadius" Value="{StaticResource M29.Radius}" />
+            <Setter Property="FocusAdorner">
+                <FocusAdornerTemplate>
+                    <Border BorderThickness="2" CornerRadius="6" BorderBrush="{DynamicResource M29.RailTextSelected}" />
+                </FocusAdornerTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.nav ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{DynamicResource M29.RailText}" />
+        </Style>
+        <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource M29.RailSelected}" />
+            <Setter Property="Foreground" Value="{DynamicResource M29.RailTextSelected}" />
+        </Style>
+        <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource M29.RailSelected}" />
+            <Setter Property="Foreground" Value="{DynamicResource M29.RailTextSelected}" />
+        </Style>
+        <Style Selector="ListBox.rail ListBoxItem">
+            <Setter Property="Margin" Value="8,1" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.rail ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.rail ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource M29.RailTextSelected}" />
+        </Style>
+        <Style Selector="ListBox.bottom ListBoxItem">
+            <Setter Property="Padding" Value="0,6" />
+            <Setter Property="Margin" Value="2,4" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.onrail">
+            <Setter Property="Foreground" Value="{DynamicResource M29.RailText}" />
+        </Style>
+        <Style Selector="Button.onrail:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource M29.RailSelected}" />
+            <Setter Property="Foreground" Value="{DynamicResource M29.RailTextSelected}" />
+        </Style>
+
+        <Style Selector="Border#TopBar, Border#BottomBar">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <ContainerQuery Name="shell" Query="max-width:719">
+            <Style Selector="Border#Rail">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="Border#TopBar, Border#BottomBar">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <Panel Container.Name="shell" Container.Sizing="Width">
+        <DockPanel>
+            <Panel DockPanel.Dock="Left" IsVisible="{Binding CurrentUser, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Border x:Name="Rail" Width="200" Background="{DynamicResource M29.Rail}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="M29" FontSize="20" FontWeight="SemiBold" Margin="20,20,20,16"
+                                   Foreground="{DynamicResource M29.RailTextSelected}" AutomationProperties.Name="M29 Projektverktyg" />
+                        <StackPanel DockPanel.Dock="Bottom" Margin="8,8,8,16" Spacing="4">
+                            <TextBlock Text="{Binding CurrentUser.Name}" Classes="caption" Margin="12,0" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource M29.RailText}" />
+                            <Button Classes="ghost onrail" Command="{Binding LogoutCommand}" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <PathIcon Data="{StaticResource Icon.Logout}" Width="16" Height="16" />
+                                    <TextBlock Text="Logga ut" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <ListBox Classes="nav rail" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
+                                 AutomationProperties.Name="Huvudmeny">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NavItem">
+                                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,9">
+                                        <PathIcon Data="{Binding IconKey, Converter={x:Static v:DisplayText.IconConverter}}" Width="18" Height="18" />
+                                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+            </Panel>
+
+            <Panel DockPanel.Dock="Top" IsVisible="{Binding CurrentUser, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Border x:Name="TopBar" Height="56" Background="{DynamicResource M29.Rail}" Padding="16,0,8,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Classes="icon onrail" ToolTip.Tip="Konto"
+                                AutomationProperties.Name="Konto och utloggning">
+                            <PathIcon Data="{StaticResource Icon.Person}" />
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Spacing="8" MinWidth="200">
+                                        <TextBlock Text="{Binding CurrentUser.Name}" FontWeight="SemiBold" />
+                                        <Button Command="{Binding LogoutCommand}" HorizontalAlignment="Stretch">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <PathIcon Data="{StaticResource Icon.Logout}" Width="16" Height="16" />
+                                                <TextBlock Text="Logga ut" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <TextBlock Text="{Binding PageTitle}" Classes="h2" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource M29.RailTextSelected}" />
+                    </DockPanel>
+                </Border>
+            </Panel>
+
+            <Panel DockPanel.Dock="Bottom" IsVisible="{Binding CurrentUser, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Border x:Name="BottomBar" Background="{DynamicResource M29.Rail}">
+                    <ListBox Classes="nav bottom" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
+                             AutomationProperties.Name="Huvudmeny">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NavItem">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                    <PathIcon Data="{Binding IconKey, Converter={x:Static v:DisplayText.IconConverter}}" Width="20" Height="20" />
+                                    <TextBlock Text="{Binding Label}" Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </Panel>
+
+            <ContentControl Content="{Binding CurrentPage}" />
+        </DockPanel>
+    </Panel>
 </UserControl>

@@ -101,4 +101,73 @@ public class MainViewModelTests
         Assert.IsType<LoginViewModel>(main.CurrentPage);
         Assert.Null(main.CurrentUser);
     }
+
+    [Fact]
+    public async Task Nav_items_hide_admin_for_employee()
+    {
+        var (main, _) = await LoggedIn();
+
+        Assert.Equal(["Tavla", "Kunder", "Tid"], main.NavItems.Select(i => i.Label));
+    }
+
+    [Fact]
+    public async Task Nav_items_include_admin_for_admin()
+    {
+        var (main, _) = await LoggedIn(Roles.Admin);
+
+        Assert.Equal([NavSection.Board, NavSection.Customers, NavSection.Time, NavSection.Admin], main.NavItems.Select(i => i.Section));
+    }
+
+    [Fact]
+    public async Task Login_selects_board_nav()
+    {
+        var (main, _) = await LoggedIn();
+
+        Assert.Equal(NavSection.Board, main.SelectedNav?.Section);
+        Assert.Equal("Tavla", main.PageTitle);
+    }
+
+    [Fact]
+    public async Task Selecting_customers_nav_shows_customer_list()
+    {
+        var (main, _) = await LoggedIn();
+
+        main.SelectedNav = main.NavItems.Single(i => i.Section == NavSection.Customers);
+
+        Assert.IsType<CustomerListViewModel>(main.CurrentPage);
+        Assert.Equal("Kunder", main.PageTitle);
+    }
+
+    [Fact]
+    public async Task Show_command_selects_its_nav_item()
+    {
+        var (main, _) = await LoggedIn();
+
+        main.ShowTimeCommand.Execute(null);
+
+        Assert.Equal(NavSection.Time, main.SelectedNav?.Section);
+    }
+
+    [Fact]
+    public async Task Opening_job_from_customers_keeps_customers_selected()
+    {
+        var (main, _) = await LoggedIn();
+        main.ShowCustomersCommand.Execute(null);
+        var list = (CustomerListViewModel)main.CurrentPage;
+
+        list.NewCustomerCommand.Execute(null);
+
+        Assert.Equal(NavSection.Customers, main.SelectedNav?.Section);
+    }
+
+    [Fact]
+    public async Task Logout_clears_selected_nav()
+    {
+        var (main, _) = await LoggedIn();
+
+        main.LogoutCommand.Execute(null);
+
+        Assert.Null(main.SelectedNav);
+        Assert.Empty(main.NavItems);
+    }
 }

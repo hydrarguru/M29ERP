@@ -23,19 +23,63 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAdmin))]
+    [NotifyPropertyChangedFor(nameof(NavItems))]
     [NotifyCanExecuteChangedFor(nameof(ShowAdminCommand))]
     public partial UserDto? CurrentUser { get; set; }
 
     public bool IsAdmin => CurrentUser?.Role == Roles.Admin;
 
+    private static readonly NavItem[] AllNavItems =
+    [
+        new(NavSection.Board, "Tavla", "Icon.Board"),
+        new(NavSection.Customers, "Kunder", "Icon.Customers"),
+        new(NavSection.Time, "Tid", "Icon.Time"),
+        new(NavSection.Admin, "Admin", "Icon.Admin"),
+    ];
+
+    private bool _selectingNav;
+
+    public IReadOnlyList<NavItem> NavItems =>
+        CurrentUser is null ? [] : [.. AllNavItems.Where(i => i.Section != NavSection.Admin || IsAdmin)];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageTitle))]
+    public partial NavItem? SelectedNav { get; set; }
+
+    public string PageTitle => SelectedNav?.Label ?? "";
+
+    partial void OnSelectedNavChanged(NavItem? value)
+    {
+        if (_selectingNav || value is null) return;
+        switch (value.Section)
+        {
+            case NavSection.Board: ShowBoard(); break;
+            case NavSection.Customers: ShowCustomers(); break;
+            case NavSection.Time: ShowTime(); break;
+            case NavSection.Admin when IsAdmin: ShowAdmin(); break;
+        }
+    }
+
+    private void Select(NavSection? section)
+    {
+        _selectingNav = true;
+        SelectedNav = section is null ? null : NavItems.FirstOrDefault(i => i.Section == section);
+        _selectingNav = false;
+    }
+
     public void Navigate(ViewModelBase page) => CurrentPage = page;
 
     [RelayCommand]
-    private void ShowBoard() => CurrentPage = new BoardViewModel(_api, TimeProvider.System, OpenJobFrom);
+    private void ShowBoard()
+    {
+        Select(NavSection.Board);
+        CurrentPage = new BoardViewModel(_api, TimeProvider.System, OpenJobFrom);
+    }
 
     [RelayCommand]
     private void ShowCustomers()
     {
+        Select(NavSection.Customers);
         CustomerListViewModel? list = null;
         list = new CustomerListViewModel(_api,
             customer => CurrentPage = new CustomerEditViewModel(_api, customer, _ => CurrentPage = list!),
@@ -44,15 +88,24 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void ShowTime() => CurrentPage = new TimeReportViewModel(_api, CurrentUser!, TimeProvider.System);
+    private void ShowTime()
+    {
+        Select(NavSection.Time);
+        CurrentPage = new TimeReportViewModel(_api, CurrentUser!, TimeProvider.System);
+    }
 
     [RelayCommand(CanExecute = nameof(IsAdmin))]
-    private void ShowAdmin() => CurrentPage = new AdminViewModel(_api);
+    private void ShowAdmin()
+    {
+        Select(NavSection.Admin);
+        CurrentPage = new AdminViewModel(_api);
+    }
 
     [RelayCommand]
     private void Logout()
     {
         _api.Logout();
+        Select(null);
         CurrentUser = null;
         CurrentPage = new LoginViewModel(_api, OnLoggedIn);
     }
@@ -89,6 +142,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OnUnauthorized()
     {
+        Select(null);
         CurrentUser = null;
         CurrentPage = new LoginViewModel(_api, OnLoggedIn, LoggedOutMessage);
     }

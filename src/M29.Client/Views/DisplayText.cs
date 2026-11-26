@@ -47,6 +47,9 @@ public static class DisplayText
         _ => "M29.TextMuted",
     };
 
+    public static readonly FuncValueConverter<string?, Geometry?> IconConverter = new(key =>
+        key is not null && Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var value) ? value as Geometry : null);
+
     public static IBrush? Token(string key) =>
         Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var value) ? value as IBrush : null;
 
