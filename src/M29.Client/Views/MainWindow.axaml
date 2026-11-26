@@ -6,7 +6,7 @@
         xmlns:views="using:M29.Client.Views"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="M29.Client.Views.MainWindow"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/m29.ico"
         Title="M29 Projektverktyg" Width="1280" Height="800">
         <views:MainView />
 </Window>
