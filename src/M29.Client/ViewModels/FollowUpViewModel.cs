@@ -40,7 +40,7 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     public ObservableCollection<StatusEntryDto> Entries { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HoursText), nameof(Level), nameof(OverviewText))]
+    [NotifyPropertyChangedFor(nameof(HoursText), nameof(Level), nameof(OverviewText), nameof(BudgetPercent))]
     public partial JobHoursDto? Hours { get; set; }
 
     [ObservableProperty] public partial string? Error { get; set; }
@@ -48,6 +48,8 @@ public partial class FollowUpViewModel(IApiClient api, JobDto job, UserDto curre
     public string? HoursText => BudgetText.Describe(Hours);
 
     public string Level => Hours?.Level ?? BudgetLevel.None;
+
+    public double? BudgetPercent => BudgetText.Percent(Hours);
 
     public string OverviewText
     {

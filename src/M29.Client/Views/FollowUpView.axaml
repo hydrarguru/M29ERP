@@ -5,167 +5,256 @@
              xmlns:c="using:M29.Contracts"
              x:Class="M29.Client.Views.FollowUpView"
              x:DataType="vm:FollowUpViewModel">
-    <DockPanel Margin="16">
-        <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Tillbaka" Command="{Binding CloseCommand}" />
-                <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+    <UserControl.Styles>
+        <Style Selector="ListBox#EntriesList ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="24,20">
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+            <v:JobHeader BackCommand="{Binding CloseCommand}" />
+            <StackPanel Spacing="6" Margin="0,4,0,0" MaxWidth="640" HorizontalAlignment="Left"
+                        IsVisible="{Binding HoursText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <ProgressBar Classes="budget" Value="{Binding BudgetPercent}" Width="320" HorizontalAlignment="Left"
+                             IsVisible="{Binding BudgetPercent, Converter={x:Static ObjectConverters.IsNotNull}}"
+                             Classes.warning="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Warning}}"
+                             Classes.over="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Over}}"
+                             AutomationProperties.Name="Andel av budgeterad tid" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" Foreground="{DynamicResource M29.WarningText}"
+                              IsVisible="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Warning}}" />
+                    <PathIcon Data="{StaticResource Icon.Over}" Width="16" Height="16" Foreground="{DynamicResource M29.DangerText}"
+                              IsVisible="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Over}}" />
+                    <TextBlock Text="{Binding HoursText}" Classes="num" FontWeight="SemiBold" TextWrapping="Wrap"
+                               Classes.warning="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Warning}}"
+                               Classes.danger="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Over}}" />
+                </StackPanel>
             </StackPanel>
-            <TextBlock Text="{Binding HoursText}" IsVisible="{Binding HoursText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                       Foreground="{Binding Level, Converter={x:Static v:DisplayText.BudgetBrushConverter}}" />
-            <TextBlock Text="{Binding OverviewText}" Foreground="#667085" />
-            <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
+            <TextBlock Text="{Binding OverviewText}" Classes="muted" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Error}" Classes="danger" TextWrapping="Wrap"
                        IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
         <TabControl>
             <TabItem Header="Lägesrapport">
-                <DockPanel Margin="0,12,0,0">
-                    <StackPanel DockPanel.Dock="Top" Spacing="6" MaxWidth="700" HorizontalAlignment="Left" Margin="0,0,0,12">
-                        <TextBlock Text="Datum" />
-                        <CalendarDatePicker SelectedDate="{Binding NewEntryDate}" DisplayDateEnd="{Binding Today}" AutomationProperties.Name="Datum" />
-                        <TextBlock Text="Text" />
-                        <TextBox Text="{Binding NewEntryText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" AutomationProperties.Name="Text" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="Spara post" Command="{Binding SaveEntryCommand}" />
-                            <Button Content="Avbryt" Command="{Binding CancelEntryEditCommand}" />
-                        </StackPanel>
-                    </StackPanel>
-                    <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,12,0,0">
-                        <TextBlock Text="Markera poster i listan och skapa en PDF för kunden. PDF:en sparas även i mappen Rapporter." Foreground="#667085" TextWrapping="Wrap" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="Skapa PDF av valda poster" Click="OnCreateReportClick" />
-                            <Button Content="Ladda ner vald rapport" Click="OnDownloadReportClick" />
-                        </StackPanel>
-                        <ListBox x:Name="ReportsList" ItemsSource="{Binding Reports}" MaxHeight="140" AutomationProperties.Name="Skapade rapporter">
+                <ScrollViewer Margin="0,12,0,0">
+                    <StackPanel Spacing="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MaxWidth="640" />
+                                </Grid.ColumnDefinitions>
+                                <Border Classes="card">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Datum" Classes="label" />
+                                        <CalendarDatePicker SelectedDate="{Binding NewEntryDate}" DisplayDateEnd="{Binding Today}" AutomationProperties.Name="Datum" />
+                                        <TextBlock Text="Text" Classes="label" Margin="0,6,0,0" />
+                                        <TextBox Text="{Binding NewEntryText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" AutomationProperties.Name="Text" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                                            <Button Content="Spara post" Classes="primary" Command="{Binding SaveEntryCommand}" />
+                                            <Button Content="Avbryt" Command="{Binding CancelEntryEditCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        <TextBlock Text="Inga poster än. Skriv den första ovan." Classes="muted" IsVisible="{Binding !Entries.Count}" />
+                        <ListBox x:Name="EntriesList" ItemsSource="{Binding Entries}" SelectionMode="Multiple,Toggle"
+                                 SelectionChanged="OnEntrySelectionChanged" AutomationProperties.Name="Poster"
+                                 IsVisible="{Binding Entries.Count}">
                             <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="c:FileDto">
-                                    <TextBlock>
-                                        <Run Text="{Binding Name}" />
-                                        <Run Text="{Binding ModifiedUtc, StringFormat=' · {0:yyyy-MM-dd}'}" Foreground="#667085" />
-                                    </TextBlock>
+                                <DataTemplate x:DataType="c:StatusEntryDto">
+                                    <Border BorderBrush="{DynamicResource M29.Border}" BorderThickness="1" CornerRadius="6" Padding="12">
+                                        <StackPanel Spacing="4">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Date, StringFormat='{}{0:yyyy-MM-dd}'}" Classes="num" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding AuthorName}" Classes="muted" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                            <ItemsControl ItemsSource="{Binding Images}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <DockPanel Margin="0,2">
+                                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                                                                <Button Classes="ghost" Content="Ladda ner" Tag="{Binding}" Click="OnDownloadImageClick" />
+                                                                <Button Classes="danger" Content="Ta bort" Tag="{Binding}" Click="OnDeleteImageClick" />
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding}" Classes="muted caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <WrapPanel ItemSpacing="4" LineSpacing="4" Margin="-12,0,0,0">
+                                                <Button Classes="ghost" Click="OnAttachImageClick">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <PathIcon Data="{StaticResource Icon.Upload}" Width="14" Height="14" />
+                                                        <TextBlock Text="Lägg till bild" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="ghost" Content="Ändra"
+                                                        Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).EditEntryCommand}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Classes="danger" Content="Ta bort" Click="OnConfirmClick" Margin="12,0,0,0"
+                                                        Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).DeleteEntryCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                    </StackPanel>
-                    <ListBox x:Name="EntriesList" ItemsSource="{Binding Entries}" SelectionMode="Multiple,Toggle"
-                             SelectionChanged="OnEntrySelectionChanged" AutomationProperties.Name="Poster">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="c:StatusEntryDto">
-                                <StackPanel Spacing="4" Margin="0,4">
-                                    <TextBlock FontWeight="SemiBold">
-                                        <Run Text="{Binding Date, StringFormat='{}{0:yyyy-MM-dd}'}" />
-                                        <Run Text="{Binding AuthorName, StringFormat=' · {0}'}" Foreground="#667085" FontWeight="Normal" />
-                                    </TextBlock>
-                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                                    <ItemsControl ItemsSource="{Binding Images}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="x:String">
-                                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2">
-                                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" Foreground="#667085" />
-                                                    <Button Content="Ladda ner" Tag="{Binding}" Click="OnDownloadImageClick" />
-                                                    <Button Content="Ta bort" Tag="{Binding}" Click="OnDeleteImageClick" />
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button Content="Lägg till bild" Click="OnAttachImageClick" />
-                                        <Button Content="Ändra"
-                                                Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).EditEntryCommand}"
-                                                CommandParameter="{Binding}" />
-                                        <Button Content="Ta bort" Click="OnConfirmClick"
-                                                Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).DeleteEntryCommand}"
-                                                CommandParameter="{Binding}" />
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Rapport till kund" Classes="h2" />
+                            <TextBlock Text="Markera poster i listan och skapa en PDF för kunden. PDF:en sparas även i mappen Rapporter." Classes="muted" TextWrapping="Wrap" />
+                            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                <Button Content="Skapa PDF av valda poster" Classes="primary" Click="OnCreateReportClick" />
+                                <Button Click="OnDownloadReportClick">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Data="{StaticResource Icon.Download}" Width="14" Height="14" />
+                                        <TextBlock Text="Ladda ner vald rapport" />
                                     </StackPanel>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
+                                </Button>
+                            </WrapPanel>
+                            <ListBox x:Name="ReportsList" ItemsSource="{Binding Reports}" MaxHeight="140" AutomationProperties.Name="Skapade rapporter">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="c:FileDto">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Name}" />
+                                            <TextBlock Text="{Binding ModifiedUtc, StringFormat='{}{0:yyyy-MM-dd}'}" Classes="muted num" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
             <TabItem Header="ÄTA">
-                <DockPanel Margin="0,12,0,0">
-                    <StackPanel DockPanel.Dock="Top" Spacing="6" MaxWidth="700" HorizontalAlignment="Left" Margin="0,0,0,12">
-                        <TextBlock Text="Beskrivning" />
-                        <TextBox Text="{Binding ExtraDescription}" AutomationProperties.Name="ÄTA-beskrivning" />
-                        <TextBlock Text="Timmar" />
-                        <TextBox Text="{Binding ExtraHours}" AutomationProperties.Name="ÄTA-timmar" />
-                        <TextBlock Text="Belopp (kr, exkl. moms)" />
-                        <TextBox Text="{Binding ExtraAmount}" AutomationProperties.Name="ÄTA-belopp" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="Spara ÄTA" Command="{Binding SaveExtraWorkCommand}" />
-                            <Button Content="Avbryt" Command="{Binding CancelExtraEditCommand}" />
-                        </StackPanel>
-                    </StackPanel>
-                    <ScrollViewer>
+                <ScrollViewer Margin="0,12,0,0">
+                    <StackPanel Spacing="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MaxWidth="640" />
+                                </Grid.ColumnDefinitions>
+                                <Border Classes="card">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Beskrivning" Classes="label" />
+                                        <TextBox Text="{Binding ExtraDescription}" AutomationProperties.Name="ÄTA-beskrivning" />
+                                        <WrapPanel ItemSpacing="16" LineSpacing="6" Margin="0,6,0,0">
+                                            <StackPanel Spacing="6" Width="140">
+                                                <TextBlock Text="Timmar" Classes="label" />
+                                                <TextBox Text="{Binding ExtraHours}" AutomationProperties.Name="ÄTA-timmar" />
+                                            </StackPanel>
+                                            <StackPanel Spacing="6" Width="200">
+                                                <TextBlock Text="Belopp (kr, exkl. moms)" Classes="label" />
+                                                <TextBox Text="{Binding ExtraAmount}" AutomationProperties.Name="ÄTA-belopp" />
+                                            </StackPanel>
+                                        </WrapPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                                            <Button Content="Spara ÄTA" Classes="primary" Command="{Binding SaveExtraWorkCommand}" />
+                                            <Button Content="Avbryt" Command="{Binding CancelExtraEditCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        <TextBlock Text="Inga ÄTA registrerade." Classes="muted" IsVisible="{Binding !ExtraWorks.Count}" />
                         <ItemsControl ItemsSource="{Binding ExtraWorks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="c:ExtraWorkDto">
-                                    <StackPanel Spacing="4" Margin="0,0,0,10">
-                                        <TextBlock Text="{Binding Description}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Foreground="#667085">
-                                            <Run Text="{Binding Status, Converter={x:Static v:DisplayText.ExtraWorkConverter}}" />
-                                            <Run Text="{Binding Hours, Converter={x:Static v:DisplayText.HoursConverter}, StringFormat=' · {0}'}" />
-                                            <Run Text="{Binding Amount, Converter={x:Static v:DisplayText.MoneyConverter}, StringFormat=' · {0}'}" />
-                                            <Run Text="{Binding CreatedByName, StringFormat=' · {0}'}" />
-                                        </TextBlock>
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <Button Content="Ändra" Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).EditExtraWorkCommand}" CommandParameter="{Binding}" />
-                                            <Button Content="Godkänn" Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).ApproveExtraWorkCommand}" CommandParameter="{Binding}"
-                                                    IsVisible="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).IsAdmin}" />
-                                            <Button Content="Avböj" Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).DeclineExtraWorkCommand}" CommandParameter="{Binding}"
-                                                    IsVisible="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).IsAdmin}" />
-                                            <Button Content="Ta bort" Click="OnConfirmClick"
-                                                    Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).DeleteExtraWorkCommand}" CommandParameter="{Binding}"
-                                                    IsVisible="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).IsAdmin}" />
+                                    <Border Classes="card" Padding="12">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding Description}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <WrapPanel ItemSpacing="8" LineSpacing="4">
+                                                <Border Classes="chip"
+                                                        Classes.success="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:ExtraWorkStatus.Approved}}"
+                                                        Classes.danger="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:ExtraWorkStatus.Declined}}">
+                                                    <TextBlock Text="{Binding Status, Converter={x:Static v:DisplayText.ExtraWorkConverter}}" />
+                                                </Border>
+                                                <TextBlock Classes="muted num" VerticalAlignment="Center">
+                                                    <Run Text="{Binding Hours, Converter={x:Static v:DisplayText.HoursConverter}}" />
+                                                    <Run Text="{Binding Amount, Converter={x:Static v:DisplayText.MoneyConverter}, StringFormat=' · {0}'}" />
+                                                    <Run Text="{Binding CreatedByName, StringFormat=' · {0}'}" />
+                                                </TextBlock>
+                                            </WrapPanel>
+                                            <WrapPanel ItemSpacing="4" LineSpacing="4" Margin="-12,4,0,0">
+                                                <Button Classes="ghost" Content="Ändra" Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).EditExtraWorkCommand}" CommandParameter="{Binding}" />
+                                                <Button Classes="ghost" Content="Godkänn" Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).ApproveExtraWorkCommand}" CommandParameter="{Binding}"
+                                                        IsVisible="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).IsAdmin}" />
+                                                <Button Classes="ghost" Content="Avböj" Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).DeclineExtraWorkCommand}" CommandParameter="{Binding}"
+                                                        IsVisible="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).IsAdmin}" />
+                                                <Button Classes="danger" Content="Ta bort" Click="OnConfirmClick" Margin="12,0,0,0"
+                                                        Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).DeleteExtraWorkCommand}" CommandParameter="{Binding}"
+                                                        IsVisible="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).IsAdmin}" />
+                                            </WrapPanel>
                                         </StackPanel>
-                                    </StackPanel>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </ScrollViewer>
-                </DockPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
             <TabItem Header="Reklamationer">
-                <DockPanel Margin="0,12,0,0">
-                    <StackPanel DockPanel.Dock="Top" Spacing="6" MaxWidth="700" HorizontalAlignment="Left" Margin="0,0,0,12">
-                        <TextBlock Text="Beskrivning" />
-                        <TextBox Text="{Binding ClaimDescription}" AutomationProperties.Name="Reklamationsbeskrivning" />
-                        <TextBlock Text="Orsak" />
-                        <TextBox Text="{Binding ClaimCause}" AutomationProperties.Name="Orsak" />
-                        <TextBlock Text="Åtgärd" />
-                        <TextBox Text="{Binding ClaimAction}" AutomationProperties.Name="Åtgärd" />
-                        <TextBlock Text="Kostnad (kr)" />
-                        <TextBox Text="{Binding ClaimCost}" AutomationProperties.Name="Kostnad" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="Spara reklamation" Command="{Binding SaveClaimCommand}" />
-                            <Button Content="Avbryt" Command="{Binding CancelClaimEditCommand}" />
-                        </StackPanel>
-                    </StackPanel>
-                    <ScrollViewer>
-                        <ItemsControl ItemsSource="{Binding Claims}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="c:ClaimDto">
-                                    <StackPanel Spacing="4" Margin="0,0,0,10">
-                                        <TextBlock Text="{Binding Description}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding Cause, StringFormat='Orsak: {0}'}" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding Action, StringFormat='Åtgärd: {0}'}" TextWrapping="Wrap"
-                                                   IsVisible="{Binding Action, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                        <TextBlock Foreground="#667085">
-                                            <Run Text="{Binding Cost, Converter={x:Static v:DisplayText.MoneyConverter}}" />
-                                            <Run Text="{Binding CreatedByName, StringFormat=' · {0}'}" />
-                                        </TextBlock>
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <Button Content="Ändra" Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).EditClaimCommand}" CommandParameter="{Binding}" />
-                                            <Button Content="Ta bort" Click="OnConfirmClick"
-                                                    Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).DeleteClaimCommand}" CommandParameter="{Binding}" />
+                <ScrollViewer Margin="0,12,0,0">
+                    <StackPanel Spacing="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MaxWidth="640" />
+                                </Grid.ColumnDefinitions>
+                                <Border Classes="card">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Beskrivning" Classes="label" />
+                                        <TextBox Text="{Binding ClaimDescription}" AutomationProperties.Name="Reklamationsbeskrivning" />
+                                        <TextBlock Text="Orsak" Classes="label" Margin="0,6,0,0" />
+                                        <TextBox Text="{Binding ClaimCause}" AutomationProperties.Name="Orsak" />
+                                        <TextBlock Text="Åtgärd" Classes="label" Margin="0,6,0,0" />
+                                        <TextBox Text="{Binding ClaimAction}" AutomationProperties.Name="Åtgärd" />
+                                        <StackPanel Spacing="6" Width="200" HorizontalAlignment="Left" Margin="0,6,0,0">
+                                            <TextBlock Text="Kostnad (kr)" Classes="label" />
+                                            <TextBox Text="{Binding ClaimCost}" AutomationProperties.Name="Kostnad" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                                            <Button Content="Spara reklamation" Classes="primary" Command="{Binding SaveClaimCommand}" />
+                                            <Button Content="Avbryt" Command="{Binding CancelClaimEditCommand}" />
                                         </StackPanel>
                                     </StackPanel>
+                                </Border>
+                            </Grid>
+                        <TextBlock Text="Inga reklamationer registrerade." Classes="muted" IsVisible="{Binding !Claims.Count}" />
+                        <ItemsControl ItemsSource="{Binding Claims}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="c:ClaimDto">
+                                    <Border Classes="card" Padding="12">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding Description}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Cause, StringFormat='Orsak: {0}'}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Action, StringFormat='Åtgärd: {0}'}" TextWrapping="Wrap"
+                                                       IsVisible="{Binding Action, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="muted num">
+                                                <Run Text="{Binding Cost, Converter={x:Static v:DisplayText.MoneyConverter}}" />
+                                                <Run Text="{Binding CreatedByName, StringFormat=' · {0}'}" />
+                                            </TextBlock>
+                                            <WrapPanel ItemSpacing="4" LineSpacing="4" Margin="-12,4,0,0">
+                                                <Button Classes="ghost" Content="Ändra" Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).EditClaimCommand}" CommandParameter="{Binding}" />
+                                                <Button Classes="danger" Content="Ta bort" Click="OnConfirmClick" Margin="12,0,0,0"
+                                                        Command="{Binding $parent[UserControl].((vm:FollowUpViewModel)DataContext).DeleteClaimCommand}" CommandParameter="{Binding}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </ScrollViewer>
-                </DockPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
     </DockPanel>

@@ -6,12 +6,16 @@
              x:Class="M29.Client.Views.TimeReportView"
              x:DataType="vm:TimeReportViewModel">
     <ScrollViewer>
-        <StackPanel Width="760" Spacing="8" Margin="16" HorizontalAlignment="Left">
-            <TextBlock Text="Tidrapport" FontSize="20" FontWeight="SemiBold" />
-            <StackPanel Orientation="Horizontal" Spacing="16">
-                <StackPanel Spacing="4" IsVisible="{Binding CanPickPerson}">
-                    <TextBlock Text="Person" />
-                    <ComboBox ItemsSource="{Binding People}" SelectedItem="{Binding SelectedPerson}" Width="220" AutomationProperties.Name="Person">
+        <Grid Margin="24,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="760" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="16">
+            <TextBlock Text="Tidrapport" Classes="h1" />
+            <WrapPanel ItemSpacing="16" LineSpacing="12">
+                <StackPanel Spacing="6" IsVisible="{Binding CanPickPerson}">
+                    <TextBlock Text="Person" Classes="label" />
+                    <ComboBox ItemsSource="{Binding People}" SelectedItem="{Binding SelectedPerson}" MinWidth="220" AutomationProperties.Name="Person">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="c:UserDto">
                                 <TextBlock Text="{Binding Name}" />
@@ -19,70 +23,96 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                 </StackPanel>
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Datum" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Föregående dag" Command="{Binding PreviousDayCommand}" />
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Datum" Classes="label" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button Classes="icon" Command="{Binding PreviousDayCommand}" ToolTip.Tip="Föregående dag"
+                                AutomationProperties.Name="Föregående dag">
+                            <PathIcon Data="{StaticResource Icon.ChevronLeft}" />
+                        </Button>
                         <CalendarDatePicker SelectedDate="{Binding Date}" DisplayDateEnd="{Binding Today}" AutomationProperties.Name="Datum" />
-                        <Button Content="Nästa dag" Command="{Binding NextDayCommand}" />
+                        <Button Classes="icon" Command="{Binding NextDayCommand}" ToolTip.Tip="Nästa dag"
+                                AutomationProperties.Name="Nästa dag">
+                            <PathIcon Data="{StaticResource Icon.ChevronRight}" />
+                        </Button>
                     </StackPanel>
                 </StackPanel>
+            </WrapPanel>
+
+            <StackPanel Spacing="8">
+                <TextBlock Text="Ingen tid rapporterad den här dagen." Classes="muted" IsVisible="{Binding !Entries.Count}" />
+                <ItemsControl ItemsSource="{Binding Entries}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="c:TimeEntryDto">
+                            <Border Classes="card" Padding="12">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <Button Content="Ändra" CommandParameter="{Binding}"
+                                                Command="{Binding $parent[ItemsControl].((vm:TimeReportViewModel)DataContext).EditCommand}" />
+                                        <Button Content="Ta bort" Classes="danger" CommandParameter="{Binding}"
+                                                Command="{Binding $parent[ItemsControl].((vm:TimeReportViewModel)DataContext).DeleteCommand}" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="2">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Hours, Converter={x:Static v:DisplayText.HoursConverter}}"
+                                                       Classes="num" FontWeight="SemiBold" Margin="8,0,0,0" />
+                                            <TextBlock TextWrapping="Wrap">
+                                                <Run Text="{Binding JobNumber}" Classes="muted" />
+                                                <Run Text="{Binding JobTitle}" FontWeight="SemiBold" />
+                                            </TextBlock>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Activity}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Comment}" Classes="muted caption" TextWrapping="Wrap"
+                                                   IsVisible="{Binding Comment, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="h2 num" Text="{Binding DayTotal, Converter={x:Static v:DisplayText.HoursConverter}, StringFormat='Summa: {0}'}" />
             </StackPanel>
-            <ItemsControl ItemsSource="{Binding Entries}" Margin="0,8,0,0">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="c:TimeEntryDto">
-                        <Grid ColumnDefinitions="*,80,160,Auto,Auto" Margin="0,2">
-                            <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap">
-                                <Run Text="{Binding JobNumber}" Foreground="#667085" />
-                                <Run Text="{Binding JobTitle}" />
-                                <Run Text="{Binding Comment}" Foreground="#667085" />
-                            </TextBlock>
-                            <TextBlock Grid.Column="1" Text="{Binding Hours, Converter={x:Static v:DisplayText.HoursConverter}}"
-                                       TextAlignment="Right" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="{Binding Activity}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                            <Button Grid.Column="3" Content="Ändra" Margin="8,0,0,0" CommandParameter="{Binding}"
-                                    Command="{Binding $parent[ItemsControl].((vm:TimeReportViewModel)DataContext).EditCommand}" />
-                            <Button Grid.Column="4" Content="Ta bort" Margin="8,0,0,0" CommandParameter="{Binding}"
-                                    Command="{Binding $parent[ItemsControl].((vm:TimeReportViewModel)DataContext).DeleteCommand}" />
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock FontWeight="SemiBold" Text="{Binding DayTotal, Converter={x:Static v:DisplayText.HoursConverter}, StringFormat='Summa: {0}'}" />
-            <Border BorderBrush="#D0D5DD" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,8,0,0">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Uppdrag *" />
+
+            <Border Classes="card">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Uppdrag *" Classes="label" />
                     <ComboBox ItemsSource="{Binding JobOptions}" SelectedItem="{Binding SelectedJob}" HorizontalAlignment="Stretch" AutomationProperties.Name="Uppdrag">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="c:JobDto">
-                                <TextBlock>
-                                    <Run Text="{Binding Number}" Foreground="#667085" />
-                                    <Run Text="{Binding Title}" />
-                                </TextBlock>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding Number}" Classes="muted num" />
+                                    <TextBlock Text="{Binding Title}" />
+                                </StackPanel>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Timmar *" />
+                    <WrapPanel ItemSpacing="16" LineSpacing="6" Margin="0,6,0,0">
+                        <StackPanel Spacing="6" MinWidth="140">
+                            <TextBlock Text="Timmar *" Classes="label" />
                             <NumericUpDown Value="{Binding Hours}" FormatString="N2" Increment="0.5" Minimum="0" Maximum="24" Width="140"
                                            NumberFormat="{x:Static c:OfferMath.SwedishNumbers}" AutomationProperties.Name="Timmar" />
                         </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Aktivitet *" />
-                            <TextBox Text="{Binding Activity}" Width="260" MaxLength="100" AutomationProperties.Name="Aktivitet" />
+                        <StackPanel Spacing="6" MinWidth="260">
+                            <TextBlock Text="Aktivitet *" Classes="label" />
+                            <TextBox Text="{Binding Activity}" MaxLength="100" AutomationProperties.Name="Aktivitet" />
                         </StackPanel>
-                    </StackPanel>
-                    <TextBlock Text="Kommentar" />
+                    </WrapPanel>
+                    <TextBlock Text="Kommentar" Classes="label" Margin="0,6,0,0" />
                     <TextBox Text="{Binding Comment}" AcceptsReturn="True" TextWrapping="Wrap" Height="60" MaxLength="2000" AutomationProperties.Name="Kommentar" />
-                    <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
+                    <TextBlock Text="{Binding Error}" Classes="danger" TextWrapping="Wrap"
                                IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Spara" Command="{Binding SaveCommand}" IsDefault="True" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <Button Content="Spara" Classes="primary" Command="{Binding SaveCommand}" IsDefault="True" />
                         <Button Content="Avbryt" Command="{Binding CancelEditCommand}" IsVisible="{Binding Editing, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
-        </StackPanel>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>

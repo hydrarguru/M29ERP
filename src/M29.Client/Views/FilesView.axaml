@@ -9,7 +9,7 @@
         <DataTemplate x:Key="FileTemplate" x:DataType="c:FileDto">
             <StackPanel>
                 <TextBlock Text="{Binding Name}" />
-                <TextBlock Foreground="#667085">
+                <TextBlock Classes="muted caption">
                     <Run Text="{Binding Size, Converter={x:Static v:DisplayText.FileSizeConverter}}" />
                     <Run Text="{Binding ModifiedUtc, StringFormat=' · {0:yyyy-MM-dd}'}" />
                 </TextBlock>
@@ -19,82 +19,154 @@
             <StackPanel>
                 <TextBlock Text="{Binding Subject}" FontWeight="SemiBold" IsVisible="{Binding Subject, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBlock Text="{Binding Sender}" IsVisible="{Binding Sender, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Foreground="#667085">
+                <TextBlock Classes="muted caption">
                     <Run Text="{Binding Name}" />
                     <Run Text="{Binding SentAt, StringFormat=' · {0:yyyy-MM-dd HH:mm}'}" />
                 </TextBlock>
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
-    <DockPanel Margin="16">
-        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Tillbaka" Command="{Binding CloseCommand}" />
-                <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+    <UserControl.Styles>
+        <Style Selector="Image#Preview">
+            <Setter Property="DockPanel.Dock" Value="Right" />
+            <Setter Property="Width" Value="320" />
+            <Setter Property="Margin" Value="16,0,0,0" />
+        </Style>
+        <ContainerQuery Name="files" Query="max-width:719">
+            <Style Selector="Image#Preview">
+                <Setter Property="DockPanel.Dock" Value="Bottom" />
+                <Setter Property="Width" Value="NaN" />
+                <Setter Property="Margin" Value="0,12,0,0" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <Panel Container.Name="files" Container.Sizing="Width">
+        <DockPanel Margin="24,20">
+            <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+                <v:JobHeader BackCommand="{Binding CloseCommand}" />
+                <TextBlock Text="{Binding Error}" Classes="danger" TextWrapping="Wrap"
+                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
-            <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
-                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </StackPanel>
-        <TabControl>
-            <TabItem Header="Bilder">
-                <DockPanel Margin="0,12,0,0">
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-                        <Button Content="Ladda upp" Tag="images" Click="OnUploadClick" />
-                        <Button Content="Ladda ner" Tag="images" Click="OnDownloadClick" />
-                        <Button x:Name="ImagesDelete" Content="Ta bort" Tag="images" Click="OnDeleteClick" />
-                    </StackPanel>
-                    <Image x:Name="Preview" DockPanel.Dock="Right" Width="320" MaxHeight="320" Margin="12,0,0,0" VerticalAlignment="Top" />
-                    <ListBox x:Name="ImagesList" ItemsSource="{Binding Images}" ItemTemplate="{StaticResource FileTemplate}"
-                             SelectionChanged="OnImageSelected" AutomationProperties.Name="Bilder" />
-                </DockPanel>
-            </TabItem>
-            <TabItem Header="Mejl">
-                <DockPanel Margin="0,12,0,0">
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-                        <Button Content="Ladda upp mejl (.eml, .msg)" Tag="mail" Click="OnUploadClick" />
-                        <Button Content="Ladda ner" Tag="mail" Click="OnDownloadClick" />
-                        <Button x:Name="MailDelete" Content="Ta bort" Tag="mail" Click="OnDeleteClick" />
-                    </StackPanel>
-                    <ListBox x:Name="MailList" ItemsSource="{Binding Mail}" ItemTemplate="{StaticResource MailTemplate}"
-                             SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Mejl" />
-                </DockPanel>
-            </TabItem>
-            <TabItem Header="Leverantörsofferter">
-                <DockPanel Margin="0,12,0,0">
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-                        <Button Content="Ladda upp" Tag="supplier-offers" Click="OnUploadClick" />
-                        <Button Content="Ladda ner" Tag="supplier-offers" Click="OnDownloadClick" />
-                        <Button x:Name="SupplierDelete" Content="Ta bort" Tag="supplier-offers" Click="OnDeleteClick" />
-                    </StackPanel>
-                    <ListBox x:Name="SupplierList" ItemsSource="{Binding SupplierOffers}" ItemTemplate="{StaticResource FileTemplate}"
-                             SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Leverantörsofferter" />
-                </DockPanel>
-            </TabItem>
-            <TabItem Header="Länkar">
-                <DockPanel Margin="0,12,0,0">
-                    <StackPanel DockPanel.Dock="Top" Spacing="6" MaxWidth="700" HorizontalAlignment="Left" Margin="0,0,0,12">
-                        <TextBlock Text="Webbadress" />
-                        <TextBox Text="{Binding NewLinkUrl}" AutomationProperties.Name="Webbadress" />
-                        <TextBlock Text="Beskrivning" />
-                        <TextBox Text="{Binding NewLinkDescription}" AutomationProperties.Name="Beskrivning" />
-                        <Button Content="Lägg till länk" Command="{Binding AddLinkCommand}" />
-                    </StackPanel>
-                    <ItemsControl ItemsSource="{Binding Links}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="c:JobLinkDto">
-                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
-                                    <Button Content="Öppna" Click="OnOpenLinkClick" />
-                                    <Button Content="Ta bort" Click="OnDeleteLinkClick" />
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Description}" FontWeight="SemiBold" IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                        <TextBlock Text="{Binding Url}" Foreground="#667085" />
+            <TabControl>
+                <TabItem Header="Bilder">
+                    <DockPanel Margin="0,12,0,0">
+                    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="0,0,0,12">
+                        <Button Classes="primary" Tag="images" Click="OnUploadClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Icon.Upload}" Width="14" Height="14" />
+                                <TextBlock Text="Ladda upp" />
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="images" Click="OnDownloadClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Icon.Download}" Width="14" Height="14" />
+                                <TextBlock Text="Ladda ner" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="ImagesDelete" Classes="danger" Content="Ta bort" Tag="images" Click="OnDeleteClick" />
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Inga bilder än. Ladda upp foton från bygget här." Classes="muted" Margin="0,0,0,8" IsVisible="{Binding !Images.Count}" />
+                        <Image x:Name="Preview" MaxHeight="320" VerticalAlignment="Top" HorizontalAlignment="Left" />
+                        <ListBox x:Name="ImagesList" ItemsSource="{Binding Images}" ItemTemplate="{StaticResource FileTemplate}"
+                                 SelectionChanged="OnImageSelected" AutomationProperties.Name="Bilder" />
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Mejl">
+                    <DockPanel Margin="0,12,0,0">
+                    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="0,0,0,12">
+                        <Button Classes="primary" Tag="mail" Click="OnUploadClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Icon.Upload}" Width="14" Height="14" />
+                                <TextBlock Text="Ladda upp mejl (.eml, .msg)" />
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="mail" Click="OnDownloadClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Icon.Download}" Width="14" Height="14" />
+                                <TextBlock Text="Ladda ner" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="MailDelete" Classes="danger" Content="Ta bort" Tag="mail" Click="OnDeleteClick" />
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Inga mejl än. Ladda upp .eml- eller .msg-filer." Classes="muted" Margin="0,0,0,8" IsVisible="{Binding !Mail.Count}" />
+                        <ListBox x:Name="MailList" ItemsSource="{Binding Mail}" ItemTemplate="{StaticResource MailTemplate}"
+                                 SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Mejl" />
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Leverantörsofferter">
+                    <DockPanel Margin="0,12,0,0">
+                    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="0,0,0,12">
+                        <Button Classes="primary" Tag="supplier-offers" Click="OnUploadClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Icon.Upload}" Width="14" Height="14" />
+                                <TextBlock Text="Ladda upp" />
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="supplier-offers" Click="OnDownloadClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Icon.Download}" Width="14" Height="14" />
+                                <TextBlock Text="Ladda ner" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SupplierDelete" Classes="danger" Content="Ta bort" Tag="supplier-offers" Click="OnDeleteClick" />
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Inga leverantörsofferter än." Classes="muted" Margin="0,0,0,8" IsVisible="{Binding !SupplierOffers.Count}" />
+                        <ListBox x:Name="SupplierList" ItemsSource="{Binding SupplierOffers}" ItemTemplate="{StaticResource FileTemplate}"
+                                 SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Leverantörsofferter" />
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Länkar">
+                    <ScrollViewer Margin="0,12,0,0">
+                        <StackPanel Spacing="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MaxWidth="640" />
+                                </Grid.ColumnDefinitions>
+                                <Border Classes="card">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Webbadress" Classes="label" />
+                                        <TextBox Text="{Binding NewLinkUrl}" AutomationProperties.Name="Webbadress" />
+                                        <TextBlock Text="Beskrivning" Classes="label" Margin="0,6,0,0" />
+                                        <TextBox Text="{Binding NewLinkDescription}" AutomationProperties.Name="Beskrivning" />
+                                        <Button Classes="primary" Command="{Binding AddLinkCommand}" Margin="0,8,0,0">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <PathIcon Data="{StaticResource Icon.Add}" Width="14" Height="14" />
+                                                <TextBlock Text="Lägg till länk" />
+                                            </StackPanel>
+                                        </Button>
                                     </StackPanel>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </DockPanel>
-            </TabItem>
-        </TabControl>
-    </DockPanel>
+                                </Border>
+                            </Grid>
+                            <TextBlock Text="Inga länkar än." Classes="muted" IsVisible="{Binding !Links.Count}" />
+                            <ItemsControl ItemsSource="{Binding Links}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="c:JobLinkDto">
+                                        <Border Classes="card" Padding="12">
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+                                                    <Button Content="Öppna" Click="OnOpenLinkClick" />
+                                                    <Button Content="Ta bort" Classes="danger" Click="OnDeleteLinkClick" />
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Description}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                               IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    <TextBlock Text="{Binding Url}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+    </Panel>
 </UserControl>
