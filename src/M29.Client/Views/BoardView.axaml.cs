@@ -9,14 +9,18 @@ namespace M29.Client.Views;
 
 public partial class BoardView : UserControl
 {
-    private const string DragPrefix = "m29-job:";
+    private const double DragThreshold = 4;
+    private static readonly Cursor DragCursor = new(StandardCursorType.DragMove);
+    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
     private TopLevel? _topLevel;
+    private Border? _pressedCard;
+    private Point _pressPoint;
+    private Point _grabOffset;
+    private bool _dragging;
 
     public BoardView()
     {
         InitializeComponent();
-        AddHandler(DragDrop.DragOverEvent, OnDragOver);
-        AddHandler(DragDrop.DropEvent, OnDrop);
     }
 
     private BoardViewModel? Board => DataContext as BoardViewModel;
@@ -45,42 +49,80 @@ public partial class BoardView : UserControl
         if (Board is { } board) await board.LoadAsync();
     }
 
-    private async void OnCardPointerPressed(object? sender, PointerPressedEventArgs e)
+    private void OnCardPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is not Control { Tag: JobCardViewModel card } || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (sender is not Border { Tag: JobCardViewModel } card || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         if (e.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is not null) return;
 
-        var transfer = new DataTransfer();
-        transfer.Add(DataTransferItem.CreateText(DragPrefix + card.Id));
-        await DragDrop.DoDragDropAsync(e, transfer, DragDropEffects.Move);
+        _pressedCard = card;
+        _pressPoint = e.GetPosition(this);
+        _grabOffset = e.GetPosition(card);
+        e.Pointer.Capture(card);
     }
 
-    private static void OnDragOver(object? sender, DragEventArgs e)
+    private void OnCardPointerMoved(object? sender, PointerEventArgs e)
     {
-        e.DragEffects = DraggedJobId(e) is not null && ColumnAt(e) is not null ? DragDropEffects.Move : DragDropEffects.None;
-    }
+        if (_pressedCard is not { } card || sender != card) return;
 
-    private async void OnDrop(object? sender, DragEventArgs e)
-    {
-        if (Board is not { } board || DraggedJobId(e) is not { } jobId || ColumnAt(e) is not { } column) return;
-
-        var card = board.Columns.SelectMany(c => c.Cards).FirstOrDefault(c => c.Id == jobId);
-        if (card is null) return;
-
-        var targetCard = (e.Source as Visual)?.FindAncestorOfType<Border>(includeSelf: true) is { Tag: JobCardViewModel over } ? over : null;
-        var position = targetCard is null ? column.Cards.Count(c => c.Id != jobId) : targetCard.Job.Position;
-        await board.MoveAsync(card, column.Id, position);
-    }
-
-    private static int? DraggedJobId(DragEventArgs e) =>
-        e.DataTransfer.TryGetText() is { } text && text.StartsWith(DragPrefix, StringComparison.Ordinal)
-        && int.TryParse(text[DragPrefix.Length..], out var id) ? id : null;
-
-    private static BoardColumnViewModel? ColumnAt(DragEventArgs e)
-    {
-        for (var visual = e.Source as Visual; visual is not null; visual = visual.GetVisualParent())
+        var point = e.GetPosition(this);
+        if (!_dragging)
         {
-            if (visual is Control { Tag: BoardColumnViewModel column }) return column;
+            var moved = point - _pressPoint;
+            if (Math.Abs(moved.X) < DragThreshold && Math.Abs(moved.Y) < DragThreshold) return;
+            StartDrag(card);
+        }
+
+        Canvas.SetLeft(DragGhost, point.X - _grabOffset.X);
+        Canvas.SetTop(DragGhost, point.Y - _grabOffset.Y);
+    }
+
+    private async void OnCardPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_pressedCard is not { Tag: JobCardViewModel card } || sender != _pressedCard) return;
+
+        var wasDragging = _dragging;
+        var target = this.InputHitTest(e.GetPosition(this)) as Visual;
+        e.Pointer.Capture(null);
+        EndDrag();
+        if (wasDragging && Board is { } board && TaggedAncestor<BoardColumnViewModel>(target) is { } column)
+        {
+            var targetCard = TaggedAncestor<JobCardViewModel>(target);
+            var position = targetCard is null ? column.Cards.Count(c => c.Id != card.Id) : targetCard.Job.Position;
+            await board.MoveAsync(card, column.Id, position);
+        }
+    }
+
+    private void OnCardPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e) => EndDrag();
+
+    private void StartDrag(Border card)
+    {
+        _dragging = true;
+        card.Classes.Add("dragged");
+        card.Cursor = DragCursor;
+        DragGhost.Content = card.Tag;
+        DragGhost.Width = card.Bounds.Width;
+        DragGhost.IsVisible = true;
+    }
+
+    private void EndDrag()
+    {
+        if (_pressedCard is { } card)
+        {
+            card.Classes.Remove("dragged");
+            card.Cursor = HandCursor;
+        }
+
+        DragGhost.IsVisible = false;
+        DragGhost.Content = null;
+        _pressedCard = null;
+        _dragging = false;
+    }
+
+    private static T? TaggedAncestor<T>(Visual? visual) where T : class
+    {
+        for (; visual is not null; visual = visual.GetVisualParent())
+        {
+            if (visual is Control { Tag: T tagged }) return tagged;
         }
 
         return null;
