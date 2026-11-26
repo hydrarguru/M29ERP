@@ -183,6 +183,76 @@ public class BoardViewModelTests
         Assert.Equal(("34,5/40 h", BudgetLevel.Warning), (cards[0].HoursText, cards[0].Level));
         Assert.Equal((null, BudgetLevel.None), (cards[1].HoursText, cards[1].Level));
     }
+
+    private static JobDto JobFor(int id, int? responsible) =>
+        new(id, $"1001-2611-{id:D2}", 1, "Kund AB", "Jobb", null, null, responsible, null, null, 10, 0, 1);
+
+    [Fact]
+    public void HeaderStep_spreads_columns_over_five_steps()
+    {
+        Assert.Equal([0], Enumerable.Range(0, 1).Select(i => BoardViewModel.HeaderStep(i, 1)));
+        Assert.Equal([0, 4], Enumerable.Range(0, 2).Select(i => BoardViewModel.HeaderStep(i, 2)));
+        Assert.Equal([0, 1, 2, 2, 3, 4], Enumerable.Range(0, 6).Select(i => BoardViewModel.HeaderStep(i, 6)));
+    }
+
+    [Theory]
+    [InlineData("Sara Lindqvist", "SL")]
+    [InlineData("Erik Åström", "EÅ")]
+    [InlineData("Jonas", "J")]
+    [InlineData("anna maria öberg", "AÖ")]
+    public void Initials_take_first_and_last_word(string name, string expected) =>
+        Assert.Equal(expected, BoardViewModel.Initials(name));
+
+    [Fact]
+    public async Task Card_shows_initials_of_inactive_responsible()
+    {
+        var api = Api();
+        api.Users.Add(new UserDto(5, "sara@m29.local", "Sara Lindqvist", Roles.Employee, false));
+        api.Jobs.Add(JobFor(1, 5));
+
+        var card = (await LoadedBoard(api)).Columns[0].Cards.Single();
+
+        Assert.Equal(("SL", "Sara Lindqvist", true, "Ansvarig: Sara Lindqvist"),
+            (card.ResponsibleInitials, card.ResponsibleName, card.HasResponsible, card.ResponsibleLabel));
+    }
+
+    [Fact]
+    public async Task Card_without_or_with_unknown_responsible_shows_dash()
+    {
+        var api = Api();
+        api.Jobs.AddRange([JobFor(1, null), JobFor(2, 999)]);
+
+        var cards = (await LoadedBoard(api)).Columns[0].Cards;
+
+        Assert.All(cards, c => Assert.Equal(("–", null, false, "Ingen ansvarig"),
+            (c.ResponsibleInitials, c.ResponsibleName, c.HasResponsible, c.ResponsibleLabel)));
+    }
+
+    [Fact]
+    public async Task BudgetPercent_caps_at_100_and_is_null_without_budget()
+    {
+        var api = Api();
+        api.Jobs.AddRange([Job(1, 10, 0), Job(2, 10, 1), Job(3, 10, 2)]);
+        api.JobHours.AddRange([new JobHoursDto(1, 27m, 24m, 0m, 24m, BudgetLevel.Over), new JobHoursDto(2, 12m, 60m, 0m, 60m, BudgetLevel.Ok)]);
+
+        var cards = (await LoadedBoard(api)).Columns[0].Cards;
+
+        Assert.Equal([100d, 20d, null], cards.Select(c => c.BudgetPercent));
+        Assert.Equal([(false, true), (false, false), (false, false)], cards.Select(c => (c.IsWarning, c.IsOver)));
+    }
+
+    [Fact]
+    public async Task NarrowColumn_survives_reload_by_id()
+    {
+        var board = await LoadedBoard(Api());
+        Assert.Equal(10, board.NarrowColumn?.Id);
+
+        board.NarrowColumn = board.Columns[1];
+        await board.LoadAsync();
+
+        Assert.Equal(20, board.NarrowColumn?.Id);
+        Assert.Same(board.Columns[1], board.NarrowColumn);
+    }
 }
 
 public sealed class FixedClock(DateTimeOffset now) : TimeProvider
@@ -190,5 +260,4 @@ public sealed class FixedClock(DateTimeOffset now) : TimeProvider
     public override DateTimeOffset GetUtcNow() => now;
 
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
-
 }
