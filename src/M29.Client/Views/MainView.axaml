@@ -33,13 +33,6 @@
             <Setter Property="Margin" Value="8,1" />
             <Setter Property="Padding" Value="0" />
         </Style>
-        <Style Selector="ListBox.rail ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="BorderThickness" Value="3,0,0,0" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.rail ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="BorderBrush" Value="{DynamicResource M29.RailTextSelected}" />
-        </Style>
         <Style Selector="ListBox.bottom ListBoxItem">
             <Setter Property="Padding" Value="0,6" />
             <Setter Property="Margin" Value="2,4" />
