@@ -26,13 +26,6 @@ public class DisplayTextTests
     public void Extra_work_status_is_shown_in_swedish() =>
         Assert.Equal(["Föreslagen", "Godkänd", "Avböjd"], ExtraWorkStatus.All.Select(DisplayText.ExtraWork));
 
-    [Fact]
-    public void Budget_brush_key_per_level()
-    {
-        Assert.Equal(["M29.TextMuted", "M29.TextMuted", "M29.WarningText", "M29.DangerText"],
-            new[] { BudgetLevel.None, BudgetLevel.Ok, BudgetLevel.Warning, BudgetLevel.Over }.Select(DisplayText.BudgetBrushKey));
-    }
-
     [Theory]
     [InlineData(512, "512 B")]
     [InlineData(1536, "1,5 kB")]

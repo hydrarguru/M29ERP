@@ -41,20 +41,8 @@ public static class DisplayText
 
     public static readonly FuncValueConverter<int, string?, bool> StepConverter = new((step, parameter) => step.ToString(CultureInfo.InvariantCulture) == parameter);
 
-    public static readonly FuncValueConverter<string?, IBrush?> BudgetBrushConverter = new(level => Token(BudgetBrushKey(level)));
-
-    public static string BudgetBrushKey(string? level) => level switch
-    {
-        BudgetLevel.Warning => "M29.WarningText",
-        BudgetLevel.Over => "M29.DangerText",
-        _ => "M29.TextMuted",
-    };
-
     public static readonly FuncValueConverter<string?, Geometry?> IconConverter = new(key =>
         key is not null && Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var value) ? value as Geometry : null);
-
-    public static IBrush? Token(string key) =>
-        Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var value) ? value as IBrush : null;
 
     public static readonly FuncValueConverter<long, string> FileSizeConverter = new(FileSize);
 

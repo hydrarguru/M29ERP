@@ -15,13 +15,18 @@
     <DockPanel Margin="24,20">
         <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
             <v:JobHeader BackCommand="{Binding CloseCommand}" />
-            <StackPanel Spacing="6" Margin="0,4,0,0" MaxWidth="640" HorizontalAlignment="Left"
+            <StackPanel Spacing="6" Margin="0,4,0,0"
                         IsVisible="{Binding HoursText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <ProgressBar Classes="budget" Value="{Binding BudgetPercent}" Width="320" HorizontalAlignment="Left"
-                             IsVisible="{Binding BudgetPercent, Converter={x:Static ObjectConverters.IsNotNull}}"
-                             Classes.warning="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Warning}}"
-                             Classes.over="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Over}}"
-                             AutomationProperties.Name="Andel av budgeterad tid" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="320" />
+                    </Grid.ColumnDefinitions>
+                    <ProgressBar Classes="budget" Value="{Binding BudgetPercent}"
+                                 IsVisible="{Binding BudgetPercent, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                 Classes.warning="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Warning}}"
+                                 Classes.over="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Over}}"
+                                 AutomationProperties.Name="Andel av budgeterad tid" />
+                </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" Foreground="{DynamicResource M29.WarningText}"
                               IsVisible="{Binding Level, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:BudgetLevel.Warning}}" />
