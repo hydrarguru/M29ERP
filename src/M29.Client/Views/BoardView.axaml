@@ -112,37 +112,15 @@
 
         <Style Selector="Border.s0"><Setter Property="Background" Value="{DynamicResource M29.Header0}" /></Style>
         <Style Selector="Border.s0 > TextBlock"><Setter Property="Foreground" Value="{DynamicResource M29.HeaderText0}" /></Style>
-        <Style Selector="ComboBox.s0">
-            <Setter Property="Background" Value="{DynamicResource M29.Header0}" />
-            <Setter Property="Foreground" Value="{DynamicResource M29.HeaderText0}" />
-        </Style>
         <Style Selector="Border.s1"><Setter Property="Background" Value="{DynamicResource M29.Header1}" /></Style>
         <Style Selector="Border.s1 > TextBlock"><Setter Property="Foreground" Value="{DynamicResource M29.HeaderText1}" /></Style>
-        <Style Selector="ComboBox.s1">
-            <Setter Property="Background" Value="{DynamicResource M29.Header1}" />
-            <Setter Property="Foreground" Value="{DynamicResource M29.HeaderText1}" />
-        </Style>
         <Style Selector="Border.s2"><Setter Property="Background" Value="{DynamicResource M29.Header2}" /></Style>
         <Style Selector="Border.s2 > TextBlock"><Setter Property="Foreground" Value="{DynamicResource M29.HeaderText2}" /></Style>
-        <Style Selector="ComboBox.s2">
-            <Setter Property="Background" Value="{DynamicResource M29.Header2}" />
-            <Setter Property="Foreground" Value="{DynamicResource M29.HeaderText2}" />
-        </Style>
         <Style Selector="Border.s3"><Setter Property="Background" Value="{DynamicResource M29.Header3}" /></Style>
         <Style Selector="Border.s3 > TextBlock"><Setter Property="Foreground" Value="{DynamicResource M29.HeaderText3}" /></Style>
-        <Style Selector="ComboBox.s3">
-            <Setter Property="Background" Value="{DynamicResource M29.Header3}" />
-            <Setter Property="Foreground" Value="{DynamicResource M29.HeaderText3}" />
-        </Style>
         <Style Selector="Border.s4"><Setter Property="Background" Value="{DynamicResource M29.Header4}" /></Style>
         <Style Selector="Border.s4 > TextBlock"><Setter Property="Foreground" Value="{DynamicResource M29.HeaderText4}" /></Style>
-        <Style Selector="ComboBox.s4">
-            <Setter Property="Background" Value="{DynamicResource M29.Header4}" />
-            <Setter Property="Foreground" Value="{DynamicResource M29.HeaderText4}" />
-        </Style>
         <Style Selector="ComboBox#ColumnPicker">
-            <Setter Property="CornerRadius" Value="6,6,0,0" />
-            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="MinHeight" Value="40" />
         </Style>
@@ -235,23 +213,25 @@
 
                 <Panel x:Name="Narrow">
                     <DockPanel>
-                        <ComboBox x:Name="ColumnPicker" DockPanel.Dock="Top" HorizontalAlignment="Stretch"
-                                  ItemsSource="{Binding Columns}" SelectedItem="{Binding NarrowColumn}"
-                                  AutomationProperties.Name="Visa kolumn"
-                                  Classes.s0="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=0, FallbackValue=False}"
-                                  Classes.s1="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=1, FallbackValue=False}"
-                                  Classes.s2="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=2, FallbackValue=False}"
-                                  Classes.s3="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=3, FallbackValue=False}"
-                                  Classes.s4="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=4, FallbackValue=False}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:BoardColumnViewModel">
-                                    <TextBlock>
-                                        <Run Text="{Binding Name}" />
-                                        <Run Text="{Binding Cards.Count, StringFormat='· {0}'}" />
-                                    </TextBlock>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                        <Border DockPanel.Dock="Top" Classes="colhead" Padding="6"
+                                Classes.s0="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=0, FallbackValue=False}"
+                                Classes.s1="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=1, FallbackValue=False}"
+                                Classes.s2="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=2, FallbackValue=False}"
+                                Classes.s3="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=3, FallbackValue=False}"
+                                Classes.s4="{Binding NarrowColumn.HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=4, FallbackValue=False}">
+                            <ComboBox x:Name="ColumnPicker" HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding Columns}" SelectedItem="{Binding NarrowColumn}"
+                                      AutomationProperties.Name="Visa kolumn">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BoardColumnViewModel">
+                                        <TextBlock>
+                                            <Run Text="{Binding Name}" />
+                                            <Run Text="{Binding Cards.Count, StringFormat='· {0}'}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Border>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl Classes="cards" ItemsSource="{Binding NarrowColumn.Cards, FallbackValue={x:Null}}"
                                           ItemTemplate="{StaticResource JobCard}">

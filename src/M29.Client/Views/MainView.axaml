@@ -84,7 +84,7 @@
                                 </StackPanel>
                             </Button>
                         </StackPanel>
-                        <ListBox Classes="nav rail" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
+                        <ListBox Classes="nav rail" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}" Tapped="OnNavActivated" KeyDown="OnNavKeyDown"
                                  AutomationProperties.Name="Huvudmeny">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:NavItem">
@@ -127,7 +127,7 @@
 
             <Panel DockPanel.Dock="Bottom" IsVisible="{Binding CurrentUser, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <Border x:Name="BottomBar" Background="{DynamicResource M29.Rail}">
-                    <ListBox Classes="nav bottom" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
+                    <ListBox Classes="nav bottom" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}" Tapped="OnNavActivated" KeyDown="OnNavKeyDown"
                              AutomationProperties.Name="Huvudmeny">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>

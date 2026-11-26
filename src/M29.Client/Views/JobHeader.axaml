@@ -42,18 +42,16 @@
         <TextBlock Text="{Binding Job.Title}" Classes="h1" TextWrapping="Wrap" />
         <TextBlock Text="{Binding Job.CustomerName}" Classes="muted" />
         <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource M29.Border}" Margin="0,12,0,0">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                <StackPanel Orientation="Horizontal" AutomationProperties.Name="Uppdragets flikar">
-                    <Button Classes="tab" Content="Översikt" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:JobTab.Overview}"
-                            Classes.current="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:JobTab.Overview}}" />
-                    <Button Classes="tab" Content="Offerter" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:JobTab.Offers}"
-                            Classes.current="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:JobTab.Offers}}" />
-                    <Button Classes="tab" Content="Filer och länkar" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:JobTab.Files}"
-                            Classes.current="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:JobTab.Files}}" />
-                    <Button Classes="tab" Content="Uppföljning" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:JobTab.FollowUp}"
-                            Classes.current="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:JobTab.FollowUp}}" />
-                </StackPanel>
-            </ScrollViewer>
+            <WrapPanel AutomationProperties.Name="Uppdragets flikar">
+                <Button Classes="tab" Content="Översikt" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:JobTab.Overview}"
+                        Classes.current="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:JobTab.Overview}}" />
+                <Button Classes="tab" Content="Offerter" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:JobTab.Offers}"
+                        Classes.current="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:JobTab.Offers}}" />
+                <Button Classes="tab" Content="Filer och länkar" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:JobTab.Files}"
+                        Classes.current="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:JobTab.Files}}" />
+                <Button Classes="tab" Content="Uppföljning" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:JobTab.FollowUp}"
+                        Classes.current="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:JobTab.FollowUp}}" />
+            </WrapPanel>
         </Border>
     </StackPanel>
 </UserControl>

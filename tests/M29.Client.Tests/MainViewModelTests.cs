@@ -187,4 +187,26 @@ public class MainViewModelTests
         Assert.Null(main.SelectedNav);
         Assert.Empty(main.NavItems);
     }
+
+    [Fact]
+    public async Task Activating_selected_nav_on_job_page_returns_to_board()
+    {
+        var (main, api) = await LoggedIn();
+        await OpenBoardJob(main, api);
+
+        main.NavigateCommand.Execute(main.SelectedNav);
+
+        Assert.IsType<BoardViewModel>(main.CurrentPage);
+    }
+
+    [Fact]
+    public async Task Activating_nav_on_its_own_page_keeps_the_page()
+    {
+        var (main, _) = await LoggedIn();
+        var board = main.CurrentPage;
+
+        main.NavigateCommand.Execute(main.SelectedNav);
+
+        Assert.Same(board, main.CurrentPage);
+    }
 }

@@ -51,7 +51,12 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSelectedNavChanged(NavItem? value)
     {
         if (_selectingNav || value is null) return;
-        switch (value.Section)
+        Open(value.Section);
+    }
+
+    private void Open(NavSection section)
+    {
+        switch (section)
         {
             case NavSection.Board: ShowBoard(); break;
             case NavSection.Customers: ShowCustomers(); break;
@@ -59,6 +64,22 @@ public partial class MainViewModel : ViewModelBase
             case NavSection.Admin when IsAdmin: ShowAdmin(); break;
         }
     }
+
+    [RelayCommand]
+    private void Navigate(NavItem? item)
+    {
+        if (item is null || IsSectionRoot(item.Section)) return;
+        Open(item.Section);
+    }
+
+    private bool IsSectionRoot(NavSection section) => (section, CurrentPage) switch
+    {
+        (NavSection.Board, BoardViewModel) => true,
+        (NavSection.Customers, CustomerListViewModel) => true,
+        (NavSection.Time, TimeReportViewModel) => true,
+        (NavSection.Admin, AdminViewModel) => true,
+        _ => false,
+    };
 
     private void Select(NavSection? section)
     {
