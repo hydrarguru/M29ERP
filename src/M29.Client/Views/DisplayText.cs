@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
@@ -37,6 +38,8 @@ public static class DisplayText
         ExtraWorkStatus.Declined => "Avböjd",
         _ => status ?? "",
     };
+
+    public static readonly FuncValueConverter<int, string?, bool> StepConverter = new((step, parameter) => step.ToString(CultureInfo.InvariantCulture) == parameter);
 
     public static readonly FuncValueConverter<string?, IBrush?> BudgetBrushConverter = new(level => Token(BudgetBrushKey(level)));
 

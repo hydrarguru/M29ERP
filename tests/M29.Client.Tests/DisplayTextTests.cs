@@ -39,4 +39,11 @@ public class DisplayTextTests
     [InlineData(5 * 1024 * 1024, "5 MB")]
     [InlineData(1_300_000, "1,2 MB")]
     public void File_size_uses_swedish_decimals(long bytes, string expected) => Assert.Equal(expected, DisplayText.FileSize(bytes));
+
+    [Theory]
+    [InlineData(2, "2", true)]
+    [InlineData(2, "3", false)]
+    [InlineData(0, null, false)]
+    public void Step_converter_matches_parameter(int step, string? parameter, bool expected) =>
+        Assert.Equal(expected, DisplayText.StepConverter.Convert(step, typeof(bool), parameter, System.Globalization.CultureInfo.InvariantCulture));
 }
