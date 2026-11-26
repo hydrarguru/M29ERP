@@ -5,105 +5,168 @@
              xmlns:v="using:M29.Client.Views"
              x:Class="M29.Client.Views.AdminView"
              x:DataType="vm:AdminViewModel">
-    <TabControl Margin="16">
-        <TabItem Header="Användare" DataContext="{Binding Users}">
-            <Grid ColumnDefinitions="*,360" x:DataType="vm:UserAdminViewModel">
-                <DockPanel Grid.Column="0" Margin="0,0,16,0">
-                    <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Foreground="#B42318" Margin="0,0,0,8"
-                               IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <ListBox ItemsSource="{Binding Users}" SelectedItem="{Binding Selected}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="c:UserDto">
-                                <DockPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
-                                        <Button Content="Växla admin"
-                                                Command="{Binding $parent[TabItem].((vm:UserAdminViewModel)DataContext).ToggleAdminCommand}"
-                                                CommandParameter="{Binding}" />
-                                        <Button Content="Aktivera/inaktivera"
-                                                Command="{Binding $parent[TabItem].((vm:UserAdminViewModel)DataContext).ToggleActiveCommand}"
-                                                CommandParameter="{Binding}" />
-                                    </StackPanel>
-                                    <TextBlock VerticalAlignment="Center">
-                                        <Run Text="{Binding Name}" FontWeight="SemiBold" />
-                                        <Run Text="{Binding Email}" Foreground="#667085" />
-                                        <Run Text="{Binding Role, Converter={x:Static v:DisplayText.RoleConverter}}" />
-                                        <Run Text="{Binding Active, Converter={x:Static v:DisplayText.ActiveConverter}}" Foreground="#667085" />
-                                    </TextBlock>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-                <StackPanel Grid.Column="1" Spacing="8">
-                    <TextBlock Text="Ny användare" FontWeight="SemiBold" />
-                    <TextBox Text="{Binding NewEmail}" PlaceholderText="E-post" MaxLength="254" AutomationProperties.Name="E-post för ny användare" />
-                    <TextBox Text="{Binding NewName}" PlaceholderText="Namn" MaxLength="200" AutomationProperties.Name="Namn för ny användare" />
-                    <TextBox Text="{Binding NewPassword}" PasswordChar="•" PlaceholderText="Lösenord (minst 8 tecken)"
-                             AutomationProperties.Name="Lösenord för ny användare" />
-                    <CheckBox Content="Admin" IsChecked="{Binding NewIsAdmin}" />
-                    <Button Content="Skapa användare" Command="{Binding CreateCommand}" />
-                    <TextBlock Text="Nytt lösenord för vald användare" FontWeight="SemiBold" Margin="0,16,0,0" />
-                    <TextBox Text="{Binding ResetPassword}" PasswordChar="•" AutomationProperties.Name="Nytt lösenord" />
-                    <Button Content="Sätt lösenord" Command="{Binding ResetPasswordCommand}" />
-                </StackPanel>
-            </Grid>
-        </TabItem>
-        <TabItem Header="Kategorier" DataContext="{Binding Categories}">
-            <StackPanel Width="480" HorizontalAlignment="Left" Spacing="8" x:DataType="vm:CategoryAdminViewModel">
-                <TextBlock Text="{Binding Message}" Foreground="#B42318"
-                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Selected}" MaxHeight="400">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="c:CategoryDto">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Ta bort"
-                                        Command="{Binding $parent[TabItem].((vm:CategoryAdminViewModel)DataContext).DeleteCommand}"
-                                        CommandParameter="{Binding}" />
-                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                            </DockPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding EditName}" Width="240" MaxLength="100" AutomationProperties.Name="Nytt namn på vald kategori" />
-                    <Button Content="Byt namn" Command="{Binding RenameCommand}" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding NewName}" Width="240" PlaceholderText="Ny kategori" MaxLength="100" AutomationProperties.Name="Ny kategori" />
-                    <Button Content="Lägg till" Command="{Binding AddCommand}" />
-                </StackPanel>
-            </StackPanel>
-        </TabItem>
-        <TabItem Header="Tavlans kolumner" DataContext="{Binding Columns}">
-            <StackPanel Width="560" HorizontalAlignment="Left" Spacing="8" x:DataType="vm:ColumnAdminViewModel">
-                <TextBlock Text="{Binding Message}" Foreground="#B42318"
-                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <ListBox ItemsSource="{Binding Columns}" SelectedItem="{Binding Selected}" MaxHeight="400">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="c:ColumnDto">
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
-                                    <Button Content="Upp" Command="{Binding $parent[TabItem].((vm:ColumnAdminViewModel)DataContext).MoveUpCommand}"
-                                            CommandParameter="{Binding}" />
-                                    <Button Content="Ned" Command="{Binding $parent[TabItem].((vm:ColumnAdminViewModel)DataContext).MoveDownCommand}"
-                                            CommandParameter="{Binding}" />
-                                    <Button Content="Ta bort" Command="{Binding $parent[TabItem].((vm:ColumnAdminViewModel)DataContext).DeleteCommand}"
-                                            CommandParameter="{Binding}" />
+    <UserControl.Styles>
+        <Style Selector="Border#UserForm">
+            <Setter Property="DockPanel.Dock" Value="Right" />
+            <Setter Property="Width" Value="360" />
+            <Setter Property="Margin" Value="16,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style Selector="WrapPanel.useractions">
+            <Setter Property="DockPanel.Dock" Value="Right" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <ContainerQuery Name="admin" Query="max-width:719">
+            <Style Selector="Border#UserForm">
+                <Setter Property="DockPanel.Dock" Value="Bottom" />
+                <Setter Property="Width" Value="NaN" />
+                <Setter Property="Margin" Value="0,16,0,0" />
+            </Style>
+            <Style Selector="WrapPanel.useractions">
+                <Setter Property="DockPanel.Dock" Value="Bottom" />
+                <Setter Property="Margin" Value="0,8,0,0" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <Panel Container.Name="admin" Container.Sizing="Width">
+        <DockPanel Margin="24,20">
+            <TextBlock DockPanel.Dock="Top" Text="Admin" Classes="h1" Margin="0,0,0,8" />
+            <TabControl>
+                <TabItem Header="Användare" DataContext="{Binding Users}">
+                    <ScrollViewer Margin="0,12,0,0">
+                        <DockPanel x:DataType="vm:UserAdminViewModel">
+                            <Border x:Name="UserForm" Classes="card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Ny användare" Classes="h2" Margin="0,0,0,4" />
+                                    <TextBlock Text="E-post" Classes="label" />
+                                    <TextBox Text="{Binding NewEmail}" MaxLength="254" AutomationProperties.Name="E-post för ny användare" />
+                                    <TextBlock Text="Namn" Classes="label" Margin="0,6,0,0" />
+                                    <TextBox Text="{Binding NewName}" MaxLength="200" AutomationProperties.Name="Namn för ny användare" />
+                                    <TextBlock Text="Lösenord (minst 8 tecken)" Classes="label" Margin="0,6,0,0" />
+                                    <TextBox Text="{Binding NewPassword}" PasswordChar="•" AutomationProperties.Name="Lösenord för ny användare" />
+                                    <CheckBox Content="Admin" IsChecked="{Binding NewIsAdmin}" />
+                                    <Button Content="Skapa användare" Classes="primary" Command="{Binding CreateCommand}" />
+                                    <TextBlock Text="Nytt lösenord för vald användare" Classes="h2" Margin="0,20,0,4" />
+                                    <TextBox Text="{Binding ResetPassword}" PasswordChar="•" AutomationProperties.Name="Nytt lösenord" />
+                                    <Button Content="Sätt lösenord" Command="{Binding ResetPasswordCommand}" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                            </DockPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding EditName}" Width="240" MaxLength="100" AutomationProperties.Name="Nytt namn på vald kolumn" />
-                    <Button Content="Byt namn" Command="{Binding RenameCommand}" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding NewName}" Width="240" PlaceholderText="Ny kolumn" MaxLength="100" AutomationProperties.Name="Ny kolumn" />
-                    <Button Content="Lägg till" Command="{Binding AddCommand}" />
-                </StackPanel>
-            </StackPanel>
-        </TabItem>
-    </TabControl>
+                            </Border>
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{Binding Message}" Classes="danger" TextWrapping="Wrap"
+                                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <Border Classes="card" Padding="8">
+                                    <ListBox ItemsSource="{Binding Users}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Användare">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="c:UserDto">
+                                                <DockPanel>
+                                                    <WrapPanel Classes="useractions" ItemSpacing="4" LineSpacing="4">
+                                                        <Button Content="Växla admin" Command="{Binding $parent[TabItem].((vm:UserAdminViewModel)DataContext).ToggleAdminCommand}" CommandParameter="{Binding}" />
+                                                        <Button Content="Aktivera/inaktivera" Command="{Binding $parent[TabItem].((vm:UserAdminViewModel)DataContext).ToggleActiveCommand}" CommandParameter="{Binding}" />
+                                                    </WrapPanel>
+                                                    <StackPanel Spacing="2">
+                                                        <WrapPanel ItemSpacing="8" LineSpacing="4">
+                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                            <Border Classes="chip" Classes.success="{Binding Role, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:Roles.Admin}}">
+                                                                <TextBlock Text="{Binding Role, Converter={x:Static v:DisplayText.RoleConverter}}" />
+                                                            </Border>
+                                                            <Border Classes="chip" Classes.warning="{Binding !Active}">
+                                                                <TextBlock Text="{Binding Active, Converter={x:Static v:DisplayText.ActiveConverter}}" />
+                                                            </Border>
+                                                        </WrapPanel>
+                                                        <TextBlock Text="{Binding Email}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Kategorier" DataContext="{Binding Categories}">
+                    <ScrollViewer Margin="0,12,0,0">
+                        <Grid x:DataType="vm:CategoryAdminViewModel">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="480" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="{Binding Message}" Classes="danger" TextWrapping="Wrap"
+                                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <Border Classes="card" Padding="8">
+                                    <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Selected}" MaxHeight="400" AutomationProperties.Name="Kategorier">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="c:CategoryDto">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="Ta bort" Classes="danger"
+                                                            Command="{Binding $parent[TabItem].((vm:CategoryAdminViewModel)DataContext).DeleteCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                                <TextBlock Text="Nytt namn på vald kategori" Classes="label" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Byt namn" Command="{Binding RenameCommand}" Margin="8,0,0,0" />
+                                    <TextBox Text="{Binding EditName}" MaxLength="100" AutomationProperties.Name="Nytt namn på vald kategori" />
+                                </DockPanel>
+                                <TextBlock Text="Ny kategori" Classes="label" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Lägg till" Classes="primary" Command="{Binding AddCommand}" Margin="8,0,0,0" />
+                                    <TextBox Text="{Binding NewName}" PlaceholderText="Ny kategori" MaxLength="100" AutomationProperties.Name="Ny kategori" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Tavlans kolumner" DataContext="{Binding Columns}">
+                    <ScrollViewer Margin="0,12,0,0">
+                        <Grid x:DataType="vm:ColumnAdminViewModel">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="560" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="{Binding Message}" Classes="danger" TextWrapping="Wrap"
+                                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <Border Classes="card" Padding="8">
+                                    <ListBox ItemsSource="{Binding Columns}" SelectedItem="{Binding Selected}" MaxHeight="400" AutomationProperties.Name="Kolumner">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="c:ColumnDto">
+                                                <DockPanel>
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                                                        <Button Content="Upp" Command="{Binding $parent[TabItem].((vm:ColumnAdminViewModel)DataContext).MoveUpCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                        <Button Content="Ned" Command="{Binding $parent[TabItem].((vm:ColumnAdminViewModel)DataContext).MoveDownCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                        <Button Content="Ta bort" Classes="danger"
+                                                                Command="{Binding $parent[TabItem].((vm:ColumnAdminViewModel)DataContext).DeleteCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                                <TextBlock Text="Nytt namn på vald kolumn" Classes="label" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Byt namn" Command="{Binding RenameCommand}" Margin="8,0,0,0" />
+                                    <TextBox Text="{Binding EditName}" MaxLength="100" AutomationProperties.Name="Nytt namn på vald kolumn" />
+                                </DockPanel>
+                                <TextBlock Text="Ny kolumn" Classes="label" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Lägg till" Classes="primary" Command="{Binding AddCommand}" Margin="8,0,0,0" />
+                                    <TextBox Text="{Binding NewName}" PlaceholderText="Ny kolumn" MaxLength="100" AutomationProperties.Name="Ny kolumn" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+    </Panel>
 </UserControl>

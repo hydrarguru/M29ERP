@@ -2,17 +2,27 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:M29.Client.ViewModels"
              x:Class="M29.Client.Views.LoginView"
-             x:DataType="vm:LoginViewModel">
-    <StackPanel Width="320" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <TextBlock Text="M29 Projektverktyg" FontSize="24" FontWeight="SemiBold" />
-        <TextBlock Text="E-post" />
-        <TextBox Text="{Binding Email}" AutomationProperties.Name="E-post" />
-        <TextBlock Text="Lösenord" />
-        <TextBox Text="{Binding Password}" PasswordChar="•" AutomationProperties.Name="Lösenord" />
-        <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap"
-                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <Button Content="Logga in" Command="{Binding LoginCommand}" IsDefault="True" HorizontalAlignment="Stretch" />
-        <Button Content="Snabbinloggning (utveckling)" Command="{Binding DevLoginCommand}" IsVisible="{Binding HasDevLogin}"
-                HorizontalAlignment="Stretch" />
-    </StackPanel>
+             x:DataType="vm:LoginViewModel"
+             Background="{DynamicResource M29.Ground}">
+    <ScrollViewer>
+        <Border Classes="card" Padding="24" MaxWidth="360" Margin="16" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+            <StackPanel Spacing="6">
+                <TextBlock Text="M29" FontSize="24" FontWeight="SemiBold" AutomationProperties.Name="M29 Projektverktyg" />
+                <TextBlock Text="Projektverktyg" Classes="muted" Margin="0,0,0,16" />
+                <TextBlock Text="E-post" Classes="label" />
+                <TextBox Text="{Binding Email}" AutomationProperties.Name="E-post" />
+                <TextBlock Text="Lösenord" Classes="label" Margin="0,6,0,0" />
+                <TextBox Text="{Binding Password}" PasswordChar="•" AutomationProperties.Name="Lösenord" />
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0"
+                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <PathIcon Data="{StaticResource Icon.Over}" Width="16" Height="16" Foreground="{DynamicResource M29.DangerText}" VerticalAlignment="Top" />
+                    <TextBlock Text="{Binding Error}" Classes="danger" TextWrapping="Wrap" MaxWidth="280" />
+                </StackPanel>
+                <Button Content="Logga in" Classes="primary" Command="{Binding LoginCommand}" IsDefault="True"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,12,0,0" />
+                <Button Content="Snabbinloggning (utveckling)" Classes="ghost" Command="{Binding DevLoginCommand}" IsVisible="{Binding HasDevLogin}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
 </UserControl>

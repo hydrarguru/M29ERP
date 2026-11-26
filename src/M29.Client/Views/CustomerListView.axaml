@@ -4,47 +4,93 @@
              xmlns:c="using:M29.Contracts"
              x:Class="M29.Client.Views.CustomerListView"
              x:DataType="vm:CustomerListViewModel">
-    <Grid ColumnDefinitions="360,*" Margin="16">
-        <DockPanel Grid.Column="0" Margin="0,0,16,0">
-            <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
-                <TextBlock Text="Kunder" FontSize="20" FontWeight="SemiBold" />
-                <TextBox Text="{Binding Search}" PlaceholderText="Sök namn eller kundnummer" AutomationProperties.Name="Sök kund" />
-                <Button Content="Ny kund" Command="{Binding NewCustomerCommand}" />
-                <TextBlock Text="{Binding Error}" Foreground="#B42318"
+    <UserControl.Styles>
+        <Style Selector="Border#ListCard">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Width" Value="320" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <ContainerQuery Name="customers" Query="max-width:719">
+            <Style Selector="Border#ListCard">
+                <Setter Property="DockPanel.Dock" Value="Top" />
+                <Setter Property="Width" Value="NaN" />
+                <Setter Property="MaxHeight" Value="280" />
+                <Setter Property="Margin" Value="0,0,0,16" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <Panel Container.Name="customers" Container.Sizing="Width">
+        <DockPanel Margin="24,20">
+            <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,16">
+                <TextBlock Text="Kunder" Classes="h1" />
+                <TextBlock Text="{Binding Error}" Classes="danger" TextWrapping="Wrap"
                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
-            <ListBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="c:CustomerDto">
-                        <TextBlock>
-                            <Run Text="{Binding Number}" Foreground="#667085" />
-                            <Run Text="{Binding Name}" />
-                        </TextBlock>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+            <Border x:Name="ListCard" Classes="card" Padding="8">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="4,4,4,8">
+                        <TextBox Text="{Binding Search}" PlaceholderText="Sök namn eller kundnummer" AutomationProperties.Name="Sök kund">
+                            <TextBox.InnerLeftContent>
+                                <PathIcon Data="{StaticResource Icon.Search}" Width="14" Height="14" Margin="10,0,0,0"
+                                          Foreground="{DynamicResource M29.TextMuted}" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+                        <Button Command="{Binding NewCustomerCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Icon.Add}" Width="14" Height="14" />
+                                <TextBlock Text="Ny kund" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <ListBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" AutomationProperties.Name="Kunder">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="c:CustomerDto">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding Number}" Classes="num muted" />
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+            <ScrollViewer IsVisible="{Binding SelectedCustomer, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="{Binding SelectedCustomer.Name}" Classes="h1" TextWrapping="Wrap" />
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <Button Classes="primary" Command="{Binding NewJobCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Icon.Add}" Width="14" Height="14" />
+                                <TextBlock Text="Nytt uppdrag" />
+                            </StackPanel>
+                        </Button>
+                        <Button Content="Redigera kund" Command="{Binding EditCustomerCommand}" />
+                    </WrapPanel>
+                    <Border Classes="card" Padding="8">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Uppdrag" Classes="h2" Margin="8,4" />
+                            <TextBlock Text="Inga uppdrag än." Classes="muted" Margin="8,0,8,8" IsVisible="{Binding !Jobs.Count}" />
+                            <ItemsControl ItemsSource="{Binding Jobs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="c:JobDto">
+                                        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource M29.Border}" Padding="8,6">
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <TextBlock Text="{Binding Number}" Classes="num muted" VerticalAlignment="Center" />
+                                                <Button Classes="link" ToolTip.Tip="Öppna uppdraget"
+                                                        Command="{Binding $parent[UserControl].((vm:CustomerListViewModel)DataContext).OpenJobCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
         </DockPanel>
-        <DockPanel Grid.Column="1" IsVisible="{Binding SelectedCustomer, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-                <TextBlock Text="{Binding SelectedCustomer.Name}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <Button Content="Redigera kund" Command="{Binding EditCustomerCommand}" />
-                <Button Content="Nytt uppdrag" Command="{Binding NewJobCommand}" />
-            </StackPanel>
-            <ListBox ItemsSource="{Binding Jobs}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="c:JobDto">
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Öppna"
-                                    Command="{Binding $parent[UserControl].((vm:CustomerListViewModel)DataContext).OpenJobCommand}"
-                                    CommandParameter="{Binding}" />
-                            <TextBlock VerticalAlignment="Center">
-                                <Run Text="{Binding Number}" Foreground="#667085" />
-                                <Run Text="{Binding Title}" />
-                            </TextBlock>
-                        </DockPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </DockPanel>
-    </Grid>
+    </Panel>
 </UserControl>
