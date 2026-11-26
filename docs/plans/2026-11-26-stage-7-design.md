@@ -223,7 +223,7 @@ git commit -m "feat: add a nav rail on wide screens and a bottom bar on narrow s
 - Consumes: `NavSection` from Task 4.
 - Produces:
   - `public enum JobTab { Overview, Offers, Files, FollowUp }`.
-  - A shared `IJobPage` interface (`JobDto Job { get; }`, `JobTab Tab { get; }`, `IRelayCommand<JobTab> ShowTabCommand { get; }`) implemented by `JobEditViewModel` (existing jobs only), `OffersViewModel`, `FilesViewModel` and `FollowUpViewModel`.
+  - A shared `IJobPage` interface (`JobDto? Job { get; }`, `JobTab Tab { get; }`, `IRelayCommand<JobTab> ShowTabCommand { get; }`) implemented by `JobEditViewModel`, `OffersViewModel`, `FilesViewModel` and `FollowUpViewModel`. `JobEditViewModel.ShowTabCommand` cannot execute for a new job, and `JobEditView` shows `JobHeader` only for an existing job.
   - `MainViewModel` keeps one `_jobOrigin` page, so every job tab's back action returns to where the job was opened (board or customer list). Switching tabs replaces the page and does not stack.
   - `JobHeader` binds to `IJobPage`. It shows the number (`caption num`), title (`h1`), customer (`muted`), and a tab strip of four buttons ("Översikt", "Offerter", "Filer och länkar", "Uppföljning") with the current one marked (2 px `Primary` underline, `AutomationProperties.ItemStatus="Vald"`). It also has a "Tillbaka" ghost button with `Icon.Back`.
 
@@ -231,7 +231,7 @@ git commit -m "feat: add a nav rail on wide screens and a bottom bar on narrow s
   - `Board_job_offers_files_back_returns_to_board`: open job from board → `ShowTabCommand(Offers)` → `ShowTabCommand(Files)` → `CloseCommand` → `CurrentPage is BoardViewModel`.
   - `Customer_job_followup_back_returns_to_customer_list`.
   - `Overview_tab_from_offers_shows_job_form_for_same_job`: the resulting page is a `JobEditViewModel` with the same job id.
-  - `New_job_form_has_no_tabs`: `JobEditViewModel` for a new job is not an `IJobPage`. If it implements the interface, it must expose `HasTabs == false`; choose one and assert it.
+  - `New_job_form_cannot_switch_tabs`: a `JobEditViewModel` for a new job → `ShowTabCommand.CanExecute(JobTab.Offers)` is false.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.** Route all job-tab navigation through one `MainViewModel.ShowJobTab(JobDto job, JobTab tab)` that builds the page with `back: () => CurrentPage = _jobOrigin`. Remove the three tab buttons from the bottom of `JobEditView`.
 - [ ] **Step 4: Run tests.** Expected: PASS.
@@ -456,7 +456,7 @@ git commit -am "style: remove the last hard-coded colours and widths"
 ### Task 12: Docs and whole-app verification
 
 **Files:**
-- Modify: `docs/design.md` (new section "Etapp 7: utseende" in Swedish), `docs/PRODUCT.md` (commit as is), `TODO.md`
+- Modify: `docs/design.md` (new section "Etapp 7: utseende" in Swedish), `TODO.md`
 
 - [ ] **Step 1: Write `docs/design.md` § "Etapp 7: utseende"**
   - The chosen direction: A's layout (rail, stripe for 80 %, red edge for 100 %, budget bar) in D's slate palette, E's column headers as a slate ramp by position, and an initials circle.
