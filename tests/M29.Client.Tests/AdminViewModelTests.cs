@@ -128,6 +128,23 @@ public class AdminViewModelTests
     }
 
     [Fact]
+    public async Task Activities_are_listed_added_and_deleted_with_in_use_message()
+    {
+        var api = Api();
+        api.Activities.Add(new ActivityDto(1, "Montering"));
+        var vm = new ActivityAdminViewModel(api);
+        await vm.LoadAsync();
+        vm.NewName = " Resa ";
+
+        await vm.AddCommand.ExecuteAsync(null);
+        api.NextError = new ApiException(HttpStatusCode.Conflict);
+        await vm.DeleteCommand.ExecuteAsync(vm.Activities[0]);
+
+        Assert.Equal(("save-activity", (int?)null, new SaveNameRequest("Resa")), api.Calls[0]);
+        Assert.Equal("Aktiviteten används och kan inte tas bort.", vm.Message);
+    }
+
+    [Fact]
     public async Task Deactivate_user_sends_active_false()
     {
         var api = Api();

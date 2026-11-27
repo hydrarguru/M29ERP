@@ -19,6 +19,7 @@ public class ViewLocator : IDataTemplate
         FilesViewModel => new FilesView(),
         FollowUpViewModel => new FollowUpView(),
         TimeReportViewModel => new TimeReportView(),
+        WeekGridViewModel => new WeekGridView(),
         AdminViewModel => new AdminView(),
         null => null,
         _ => new TextBlock { Text = $"Ingen vy för {param.GetType().Name}" },

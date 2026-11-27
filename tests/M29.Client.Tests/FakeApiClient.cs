@@ -9,6 +9,7 @@ public sealed class FakeApiClient : IApiClient
     public List<UserDto> Users { get; } = [];
     public List<CustomerDto> Customers { get; } = [];
     public List<CategoryDto> Categories { get; } = [];
+    public List<ActivityDto> Activities { get; } = [];
     public List<ColumnDto> Columns { get; } = [];
     public List<JobDto> Jobs { get; } = [];
     public List<OfferDto> Offers { get; } = [];
@@ -75,6 +76,13 @@ public sealed class FakeApiClient : IApiClient
         Record(("save-category", id, request), new CategoryDto(id ?? Categories.Count + 1, request.Name));
 
     public Task DeleteCategoryAsync(int id) => Record(("delete-category", id), 0);
+
+    public Task<IReadOnlyList<ActivityDto>> GetActivitiesAsync() => Get<IReadOnlyList<ActivityDto>>(Activities.ToList());
+
+    public Task<ActivityDto> SaveActivityAsync(int? id, SaveNameRequest request) =>
+        Record(("save-activity", id, request), new ActivityDto(id ?? Activities.Count + 1, request.Name));
+
+    public Task DeleteActivityAsync(int id) => Record(("delete-activity", id), 0);
 
     public Task<SettingsDto> GetSettingsAsync() => Get(Settings);
 

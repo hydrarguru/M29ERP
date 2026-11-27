@@ -22,6 +22,7 @@ public class TimeReportViewModelTests
         var api = new FakeApiClient();
         api.Users.AddRange([Admin, Employee, Former]);
         api.Jobs.Add(Job);
+        api.Activities.AddRange([new ActivityDto(1, "Montering"), new ActivityDto(2, "Rivning")]);
         return api;
     }
 
@@ -44,6 +45,19 @@ public class TimeReportViewModelTests
         Assert.Equal([1, 2], vm.Entries.Select(e => e.Id));
         Assert.Equal(7.5m, vm.DayTotal);
         Assert.Equal([Job], vm.JobOptions);
+    }
+
+    [Fact]
+    public async Task Activity_options_come_from_the_list_and_keep_legacy_text_when_editing()
+    {
+        var api = Api();
+        api.TimeEntries.Add(Entry(1, Employee, Today, 3m) with { Activity = "Gammal text" });
+        var vm = await Load(api, Employee);
+
+        vm.EditCommand.Execute(vm.Entries[0]);
+
+        Assert.Equal(["Montering", "Rivning", "Gammal text"], vm.ActivityOptions);
+        Assert.Equal("Gammal text", vm.Activity);
     }
 
     [Fact]

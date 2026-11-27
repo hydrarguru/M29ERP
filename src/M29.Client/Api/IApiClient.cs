@@ -28,6 +28,12 @@ public interface IApiClient
 
     Task DeleteCategoryAsync(int id);
 
+    Task<IReadOnlyList<ActivityDto>> GetActivitiesAsync();
+
+    Task<ActivityDto> SaveActivityAsync(int? id, SaveNameRequest request);
+
+    Task DeleteActivityAsync(int id);
+
     Task<IReadOnlyList<ColumnDto>> GetColumnsAsync();
 
     Task<ColumnDto> SaveColumnAsync(int? id, SaveNameRequest request);

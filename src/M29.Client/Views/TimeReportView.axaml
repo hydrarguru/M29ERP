@@ -8,10 +8,16 @@
     <ScrollViewer>
         <Grid Margin="24,20">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="760" />
+                <ColumnDefinition Width="*" MaxWidth="960" />
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="16">
             <TextBlock Text="Tidrapport" Classes="h1" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Dag" Command="{Binding ShowDayCommand}" Classes.primary="{Binding !ShowWeek}" />
+                <Button Content="Vecka" Command="{Binding ShowWeekViewCommand}" Classes.primary="{Binding ShowWeek}" />
+            </StackPanel>
+            <ContentControl Content="{Binding Week}" IsVisible="{Binding ShowWeek}" />
+            <StackPanel Spacing="16" IsVisible="{Binding !ShowWeek}">
             <WrapPanel ItemSpacing="16" LineSpacing="12">
                 <StackPanel Spacing="6" IsVisible="{Binding CanPickPerson}">
                     <TextBlock Text="Person" Classes="label" />
@@ -99,7 +105,7 @@
                         </StackPanel>
                         <StackPanel Spacing="6" MinWidth="260">
                             <TextBlock Text="Aktivitet *" Classes="label" />
-                            <TextBox Text="{Binding Activity}" MaxLength="100" AutomationProperties.Name="Aktivitet" />
+                            <ComboBox ItemsSource="{Binding ActivityOptions}" SelectedItem="{Binding Activity}" HorizontalAlignment="Stretch" AutomationProperties.Name="Aktivitet" />
                         </StackPanel>
                     </WrapPanel>
                     <TextBlock Text="Kommentar" Classes="label" Margin="0,6,0,0" />
@@ -112,6 +118,7 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+            </StackPanel>
             </StackPanel>
         </Grid>
     </ScrollViewer>

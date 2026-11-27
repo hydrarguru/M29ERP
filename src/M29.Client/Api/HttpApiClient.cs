@@ -48,6 +48,14 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
 
     public Task DeleteCategoryAsync(int id) => SendAsync(HttpMethod.Delete, $"api/categories/{id}", null);
 
+    public Task<IReadOnlyList<ActivityDto>> GetActivitiesAsync() => GetAsync("api/activities", Json.IReadOnlyListActivityDto);
+
+    public Task<ActivityDto> SaveActivityAsync(int? id, SaveNameRequest request) =>
+        SendAsync(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/activities" : $"api/activities/{id}",
+            JsonContent.Create(request, Json.SaveNameRequest), Json.ActivityDto);
+
+    public Task DeleteActivityAsync(int id) => SendAsync(HttpMethod.Delete, $"api/activities/{id}", null);
+
     public Task<IReadOnlyList<ColumnDto>> GetColumnsAsync() => GetAsync("api/columns", Json.IReadOnlyListColumnDto);
 
     public Task<ColumnDto> SaveColumnAsync(int? id, SaveNameRequest request) =>

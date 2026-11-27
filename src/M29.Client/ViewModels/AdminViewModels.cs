@@ -11,10 +11,11 @@ public sealed class AdminViewModel(IApiClient api) : ViewModelBase
 {
     public UserAdminViewModel Users { get; } = new(api);
     public CategoryAdminViewModel Categories { get; } = new(api);
+    public ActivityAdminViewModel Activities { get; } = new(api);
     public ColumnAdminViewModel Columns { get; } = new(api);
     public SettingsAdminViewModel Settings { get; } = new(api);
 
-    public Task LoadAsync() => Task.WhenAll(Users.LoadAsync(), Categories.LoadAsync(), Columns.LoadAsync(), Settings.LoadAsync());
+    public Task LoadAsync() => Task.WhenAll(Users.LoadAsync(), Categories.LoadAsync(), Activities.LoadAsync(), Columns.LoadAsync(), Settings.LoadAsync());
 }
 
 public partial class SettingsAdminViewModel(IApiClient api) : ViewModelBase
@@ -176,6 +177,55 @@ public partial class CategoryAdminViewModel(IApiClient api) : ViewModelBase
     private Task DeleteAsync(CategoryDto category) =>
         ChangeAsync(() => _api.DeleteCategoryAsync(category.Id),
             status => status == HttpStatusCode.Conflict ? "Kategorin används och kan inte tas bort." : null);
+
+    private async Task ChangeAsync(Func<Task> change, Func<HttpStatusCode, string?>? describe = null)
+    {
+        var error = await ErrorMessages.RunAsync(change, describe);
+        await LoadAsync();
+        Message = error;
+    }
+}
+
+public partial class ActivityAdminViewModel(IApiClient api) : ViewModelBase
+{
+    private const string DuplicateName = "Det finns redan en aktivitet med det namnet.";
+    private readonly IApiClient _api = api;
+
+    public ObservableCollection<ActivityDto> Activities { get; } = [];
+
+    [ObservableProperty] public partial string NewName { get; set; } = "";
+    [ObservableProperty] public partial ActivityDto? Selected { get; set; }
+    [ObservableProperty] public partial string EditName { get; set; } = "";
+    [ObservableProperty] public partial string? Message { get; set; }
+
+    partial void OnSelectedChanged(ActivityDto? value) => EditName = value?.Name ?? "";
+
+    public async Task LoadAsync() => Message = await ErrorMessages.RunAsync(async () =>
+    {
+        Activities.Clear();
+        foreach (var activity in await _api.GetActivitiesAsync()) Activities.Add(activity);
+    });
+
+    [RelayCommand]
+    private async Task AddAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewName)) return;
+        await ChangeAsync(() => _api.SaveActivityAsync(null, new SaveNameRequest(NewName.Trim())),
+            status => status == HttpStatusCode.Conflict ? DuplicateName : null);
+        if (Message is null) NewName = "";
+    }
+
+    [RelayCommand]
+    private Task RenameAsync() =>
+        Selected is null || string.IsNullOrWhiteSpace(EditName)
+            ? Task.CompletedTask
+            : ChangeAsync(() => _api.SaveActivityAsync(Selected.Id, new SaveNameRequest(EditName.Trim())),
+                status => status == HttpStatusCode.Conflict ? DuplicateName : null);
+
+    [RelayCommand]
+    private Task DeleteAsync(ActivityDto activity) =>
+        ChangeAsync(() => _api.DeleteActivityAsync(activity.Id),
+            status => status == HttpStatusCode.Conflict ? "Aktiviteten används och kan inte tas bort." : null);
 
     private async Task ChangeAsync(Func<Task> change, Func<HttpStatusCode, string?>? describe = null)
     {

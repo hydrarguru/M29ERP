@@ -14,6 +14,8 @@ namespace M29.Client.Api;
 [JsonSerializable(typeof(SaveCustomerRequest))]
 [JsonSerializable(typeof(IReadOnlyList<CategoryDto>))]
 [JsonSerializable(typeof(SaveNameRequest))]
+[JsonSerializable(typeof(ActivityDto))]
+[JsonSerializable(typeof(IReadOnlyList<ActivityDto>))]
 [JsonSerializable(typeof(IReadOnlyList<ColumnDto>))]
 [JsonSerializable(typeof(ReorderRequest))]
 [JsonSerializable(typeof(IReadOnlyList<JobDto>))]

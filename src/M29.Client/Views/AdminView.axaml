@@ -123,6 +123,43 @@
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
+                <TabItem Header="Aktiviteter" DataContext="{Binding Activities}">
+                    <ScrollViewer Margin="0,12,0,0">
+                        <Grid x:DataType="vm:ActivityAdminViewModel">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="480" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="{Binding Message}" Classes="danger" TextWrapping="Wrap"
+                                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <Border Classes="card" Padding="8">
+                                    <ListBox ItemsSource="{Binding Activities}" SelectedItem="{Binding Selected}" MaxHeight="400" AutomationProperties.Name="Aktiviteter">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="c:ActivityDto">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="Ta bort" Classes="danger"
+                                                            Command="{Binding $parent[TabItem].((vm:ActivityAdminViewModel)DataContext).DeleteCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                                <TextBlock Text="Nytt namn på vald aktivitet" Classes="label" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Byt namn" Command="{Binding RenameCommand}" Margin="8,0,0,0" />
+                                    <TextBox Text="{Binding EditName}" MaxLength="100" AutomationProperties.Name="Nytt namn på vald aktivitet" />
+                                </DockPanel>
+                                <TextBlock Text="Ny aktivitet" Classes="label" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Lägg till" Classes="primary" Command="{Binding AddCommand}" Margin="8,0,0,0" />
+                                    <TextBox Text="{Binding NewName}" PlaceholderText="Ny aktivitet" MaxLength="100" AutomationProperties.Name="Ny aktivitet" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </TabItem>
                 <TabItem Header="Tavlans kolumner" DataContext="{Binding Columns}">
                     <ScrollViewer Margin="0,12,0,0">
                         <Grid x:DataType="vm:ColumnAdminViewModel">
