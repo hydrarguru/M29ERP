@@ -35,7 +35,7 @@ public static class StatusReportEndpoints
 
                 var pdf = StatusReportPdf.Render(job, customer, entries, today);
                 var reportsPath = await folders.EnsureAsync(customer.Number, customer.Name, job.Number, job.Title, FileFolder.Reports);
-                var name = await SaveAsync(store, reportsPath, $"Lägesrapport {job.Number} {today:yyyy-MM-dd}.pdf", pdf);
+                var name = await store.SaveUniqueAsync(reportsPath, $"Lägesrapport {job.Number} {today:yyyy-MM-dd}.pdf", pdf);
                 return Results.File(pdf, "application/pdf", name);
             }
             catch (FileStoreException)
@@ -64,17 +64,5 @@ public static class StatusReportEndpoints
         }
 
         return images;
-    }
-
-    private static async Task<string> SaveAsync(IFileStore store, string path, string name, byte[] pdf)
-    {
-        var taken = (await store.ListAsync(path)).Select(i => i.Name).ToList();
-        while (true)
-        {
-            var unique = FileRules.Unique(name, taken);
-            using var content = new MemoryStream(pdf);
-            if (await store.TryCreateAsync($"{path}/{unique}", content)) return unique;
-            taken.Add(unique);
-        }
     }
 }

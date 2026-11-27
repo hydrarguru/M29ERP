@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using M29.Api.Files;
 using M29.Contracts;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace M29.Api.Tests;
 
@@ -495,5 +498,56 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
         var response = await admin.PutAsJsonAsync($"/api/offers/{offer.Id}", new UpdateOfferRequest("x", [Wood], offer.Version, validDays, paymentDays), Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private static async Task<List<FileDto>> OfferFilesAsync(HttpClient client, int jobId) =>
+        (await client.GetFromJsonAsync<List<FileDto>>($"/api/jobs/{jobId}/files/offers", Ct))!;
+
+    [Fact]
+    public async Task Sending_an_offer_stores_the_pdf_in_the_job_offers_folder()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+
+        await SetStatusAsync(admin, offer, OfferStatus.Sent);
+
+        var file = Assert.Single(await OfferFilesAsync(admin, job.Id));
+        Assert.Equal($"Offert {job.Number} v1.pdf", file.Name);
+        Assert.True(file.Size > 0);
+    }
+
+    [Fact]
+    public async Task Sending_the_same_offer_again_keeps_the_first_pdf_and_adds_a_numbered_copy()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+        var sent = await SetStatusAsync(admin, offer, OfferStatus.Sent);
+        var draft = await SetStatusAsync(admin, sent, OfferStatus.Draft);
+
+        await SetStatusAsync(admin, draft, OfferStatus.Sent);
+
+        Assert.Equal([$"Offert {job.Number} v1 (2).pdf", $"Offert {job.Number} v1.pdf"], (await OfferFilesAsync(admin, job.Id)).Select(f => f.Name).Order());
+    }
+
+    [Fact]
+    public async Task Approving_or_rejecting_does_not_store_a_pdf()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+
+        await SetStatusAsync(admin, offer, OfferStatus.Approved);
+
+        Assert.Empty(await OfferFilesAsync(admin, job.Id));
+    }
+
+    [Fact]
+    public async Task Sending_still_succeeds_when_the_file_server_is_down()
+    {
+        var admin = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
+            services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FailingFileStore())));
+        var job = await CreateJobAsync(admin);
+        var offer = await CreateOfferAsync(admin, job.Id);
+        var rows = await (await UpdateAsync(admin, offer, Wood)).Content.ReadFromJsonAsync<OfferDto>(Ct);
+
+        var sent = await SetStatusAsync(admin, rows!, OfferStatus.Sent);
+
+        Assert.Equal(OfferStatus.Sent, sent.Status);
     }
 }

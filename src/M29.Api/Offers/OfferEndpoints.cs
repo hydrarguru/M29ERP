@@ -3,6 +3,7 @@ using Dapper;
 using M29.Api.Auth;
 using M29.Api.Customers;
 using M29.Api.Db;
+using M29.Api.Files;
 using M29.Api.Jobs;
 using M29.Contracts;
 using MySqlConnector;
@@ -124,14 +125,10 @@ public static class OfferEndpoints
         offers.MapGet("/{id:int}/pdf", async (Database db, TimeProvider time, IConfiguration configuration, int id) =>
         {
             await using var connection = await db.OpenAsync();
-            if (await FindAsync(connection, id, showCost: false) is not { } offer) return Results.NotFound();
-            var job = (await JobEndpoints.FindAsync(connection, offer.JobId))!;
-            var customer = (await CustomerEndpoints.FindAsync(connection, job.CustomerId))!;
-            var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(offer.SentAt is { } sentAt ? new DateTimeOffset(sentAt) : time.GetUtcNow(), JobNumber.Stockholm).DateTime);
-            return Results.File(OfferPdf.Render(offer, job, customer, date, CompanyInfo.From(configuration)), "application/pdf", $"Offert {job.Number} v{offer.VersionNo}.pdf");
+            return await RenderPdfAsync(connection, id, time, configuration) is { } pdf ? Results.File(pdf.Content, "application/pdf", pdf.FileName) : Results.NotFound();
         });
 
-        offers.MapPost("/{id:int}/status", async (Database db, TimeProvider time, int id, SetOfferStatusRequest request) =>
+        offers.MapPost("/{id:int}/status", async (Database db, TimeProvider time, IConfiguration configuration, JobFolders folders, IFileStore store, ILoggerFactory loggers, int id, SetOfferStatusRequest request) =>
         {
             if (!OfferStatus.All.Contains(request.Status)) return Results.Problem("Unknown status.", statusCode: 400);
 
@@ -164,6 +161,7 @@ public static class OfferEndpoints
                 return Results.Problem("Another offer for this job is already approved.", statusCode: 409);
             }
 
+            if (request.Status == OfferStatus.Sent) await StorePdfAsync(connection, id, time, configuration, folders, store, loggers.CreateLogger("M29.Api.Offers"));
             return Results.Ok(await FindAsync(connection, id, showCost: true));
         }).RequireAuthorization(AuthSetup.AdminPolicy);
 
@@ -174,6 +172,29 @@ public static class OfferEndpoints
             if (deleted > 0) return Results.NoContent();
             return await ExistsAsync(connection, id) ? DraftConflict() : Results.NotFound();
         }).RequireAuthorization(AuthSetup.AdminPolicy);
+    }
+
+    private static async Task<RenderedPdf?> RenderPdfAsync(MySqlConnection connection, int id, TimeProvider time, IConfiguration configuration)
+    {
+        if (await FindAsync(connection, id, showCost: false) is not { } offer) return null;
+        var job = (await JobEndpoints.FindAsync(connection, offer.JobId))!;
+        var customer = (await CustomerEndpoints.FindAsync(connection, job.CustomerId))!;
+        var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(offer.SentAt is { } sentAt ? new DateTimeOffset(sentAt) : time.GetUtcNow(), JobNumber.Stockholm).DateTime);
+        return new RenderedPdf(OfferPdf.Render(offer, job, customer, date, CompanyInfo.From(configuration)), $"Offert {job.Number} v{offer.VersionNo}.pdf", job, customer);
+    }
+
+    private static async Task StorePdfAsync(MySqlConnection connection, int id, TimeProvider time, IConfiguration configuration, JobFolders folders, IFileStore store, ILogger logger)
+    {
+        try
+        {
+            if (await RenderPdfAsync(connection, id, time, configuration) is not { } pdf) return;
+            var path = await folders.EnsureAsync(pdf.Customer.Number, pdf.Customer.Name, pdf.Job.Number, pdf.Job.Title, FileFolder.Offers);
+            await store.SaveUniqueAsync(path, pdf.FileName, pdf.Content);
+        }
+        catch (FileStoreException e)
+        {
+            logger.LogWarning(e, "Could not save the PDF of offer {OfferId} in the offers folder.", id);
+        }
     }
 
     public static OfferDto ToDto(OfferRecord offer, IEnumerable<OfferRowRecord> rows, bool showCost)
@@ -238,6 +259,8 @@ public static class OfferEndpoints
         connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM offers WHERE id = @id)", new { id }, transaction);
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private sealed record RenderedPdf(byte[] Content, string FileName, JobDto Job, CustomerDto Customer);
 
     public sealed record OfferRecord(int Id, int JobId, int VersionNo, string Status, string? Note, DateTime CreatedAt, DateTime? SentAt, int Version, int ValidDays, int PaymentDays);
 
