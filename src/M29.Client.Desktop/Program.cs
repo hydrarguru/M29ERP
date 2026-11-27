@@ -22,6 +22,7 @@ internal sealed class Program
         }
 #endif
 
+        App.ThemeStore = new FileThemeStore();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

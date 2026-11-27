@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using M29.Client.Api;
+using M29.Client.Theme;
 using M29.Contracts;
 
 namespace M29.Client.ViewModels;
@@ -14,11 +15,29 @@ public partial class MainViewModel : ViewModelBase
     private readonly IApiClient _api;
     private CancellationTokenSource? _storagePolling;
 
-    public MainViewModel(IApiClient api)
+    private readonly ThemeService _theme;
+
+    public MainViewModel(IApiClient api, ThemeService? theme = null)
     {
         _api = api;
+        _theme = theme ?? new ThemeService(new MemoryThemeStore(), _ => { });
+        _selectedThemeOption = ThemeService.Options.Single(o => o.Choice == _theme.Choice);
         _api.Unauthorized += OnUnauthorized;
         CurrentPage = new LoginViewModel(api, OnLoggedIn);
+    }
+
+    public IReadOnlyList<ThemeOption> ThemeOptions => ThemeService.Options;
+
+    private ThemeOption _selectedThemeOption;
+
+    public ThemeOption SelectedThemeOption
+    {
+        get => _selectedThemeOption;
+        set
+        {
+            if (!SetProperty(ref _selectedThemeOption, value)) return;
+            _theme.Set(value.Choice);
+        }
     }
 
     [ObservableProperty]

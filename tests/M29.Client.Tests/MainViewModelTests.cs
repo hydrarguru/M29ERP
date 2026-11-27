@@ -350,4 +350,36 @@ public class MainViewModelTests
 
         Assert.True(main.StorageOnline);
     }
+
+    [Fact]
+    public async Task Choosing_a_theme_option_changes_the_theme()
+    {
+        var applied = new List<Avalonia.Styling.ThemeVariant>();
+        var theme = new M29.Client.Theme.ThemeService(new NullThemeStore(), applied.Add);
+        var api = new FakeApiClient();
+        var main = new MainViewModel(api, theme);
+
+        main.SelectedThemeOption = main.ThemeOptions.Single(o => o.Choice == M29.Client.Theme.ThemeChoice.Dark);
+
+        Assert.Equal([Avalonia.Styling.ThemeVariant.Dark], applied);
+    }
+
+    [Fact]
+    public void The_selected_option_starts_from_the_loaded_choice()
+    {
+        var store = new NullThemeStore("Light");
+        var theme = new M29.Client.Theme.ThemeService(store, _ => { });
+        theme.Load();
+
+        var main = new MainViewModel(new FakeApiClient(), theme);
+
+        Assert.Equal(M29.Client.Theme.ThemeChoice.Light, main.SelectedThemeOption.Choice);
+    }
+
+    private sealed class NullThemeStore(string? saved = null) : M29.Client.Theme.IThemeStore
+    {
+        public string? Load() => saved;
+
+        public void Save(string value) => saved = value;
+    }
 }
