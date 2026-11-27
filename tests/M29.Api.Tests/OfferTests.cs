@@ -422,6 +422,20 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Only_approved_extra_work_goes_on_the_pdf()
+    {
+        var (admin, job, _) = await OfferWithRowsAsync();
+        var approved = await ExtraWorkTests.SetStatusAsync(admin, await ExtraWorkTests.AddAsync(admin, job.Id), ExtraWorkStatus.Approved);
+        await ExtraWorkTests.SetStatusAsync(admin, await ExtraWorkTests.AddAsync(admin, job.Id), ExtraWorkStatus.Declined);
+        await ExtraWorkTests.AddAsync(admin, job.Id);
+        await using var connection = new MySqlConnector.MySqlConnection(Fixture.ConnectionString);
+
+        var onPdf = await M29.Api.FollowUp.ExtraWorkEndpoints.ApprovedAsync(connection, job.Id);
+
+        Assert.Equal([approved.Id], onPdf.Select(e => e.Id));
+    }
+
+    [Fact]
     public async Task Employee_can_download_pdf()
     {
         var (_, job, offer) = await OfferWithRowsAsync();

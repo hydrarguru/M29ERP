@@ -614,6 +614,19 @@ public class OfferViewModelTests
     }
 
     [Fact]
+    public async Task Link_survives_saving_when_the_quote_list_could_not_be_loaded()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood with { SupplierQuoteId = 5 }));
+        var vm = await Load(api);
+
+        await vm.Editor!.SaveCommand.ExecuteAsync(null);
+
+        var (_, request) = ((int, UpdateOfferRequest))api.Calls.Last();
+        Assert.Equal(5, request.Rows![0].SupplierQuoteId);
+    }
+
+    [Fact]
     public async Task Employee_never_loads_or_sees_supplier_quotes()
     {
         var api = new FakeApiClient();

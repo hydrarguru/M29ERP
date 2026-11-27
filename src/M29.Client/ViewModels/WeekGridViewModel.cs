@@ -24,6 +24,12 @@ public partial class WeekGridViewModel : ViewModelBase
         Jobs = jobs;
         Activities = activities;
         WeekStart = MondayOf(Today);
+        SaveCommand.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(SaveCommand.IsRunning)) return;
+            PreviousWeekCommand.NotifyCanExecuteChanged();
+            NextWeekCommand.NotifyCanExecuteChanged();
+        };
     }
 
     public IReadOnlyList<JobDto> Jobs { get; }
@@ -36,7 +42,7 @@ public partial class WeekGridViewModel : ViewModelBase
 
     public IReadOnlyList<string> DayLabels => Enumerable.Range(0, 7).Select(i => WeekStart.AddDays(i).ToString("ddd d", Swedish)).ToList();
 
-    public string WeekLabel => $"Vecka {ISOWeek.GetWeekOfYear(WeekStart.ToDateTime(TimeOnly.MinValue))}, {WeekStart.AddDays(6):yyyy}";
+    public string WeekLabel => $"Vecka {ISOWeek.GetWeekOfYear(WeekStart.ToDateTime(TimeOnly.MinValue))}, {ISOWeek.GetYear(WeekStart.ToDateTime(TimeOnly.MinValue))}";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DayLabels), nameof(WeekLabel))]
@@ -68,15 +74,16 @@ public partial class WeekGridViewModel : ViewModelBase
         if (load != _loads) return;
         Replace(Rows, entries
             .GroupBy(e => (e.JobId, e.Activity))
-            .Select(group => BuildRow(Jobs.FirstOrDefault(j => j.Id == group.Key.JobId), group.Key.Activity, group))
-            .OfType<WeekRowViewModel>());
+            .Select(group => BuildRow(Jobs.FirstOrDefault(j => j.Id == group.Key.JobId) ?? UnknownJob(group.Key.JobId), group.Key.Activity, group)));
         Error = error;
         RefreshTotals();
     }
 
-    private WeekRowViewModel? BuildRow(JobDto? job, string activity, IEnumerable<TimeEntryDto> entries)
+    private static JobDto UnknownJob(int id) => new(id, "", 0, "", "Okänt uppdrag", null, null, null, null, null, 0, 0, 1);
+
+    private WeekRowViewModel BuildRow(JobDto job, string activity, IEnumerable<TimeEntryDto> entries)
     {
-        var row = new WeekRowViewModel(job ?? new JobDto(0, "", 0, "", "Okänt uppdrag", null, null, null, null, null, 0, 0, 1), activity,
+        var row = new WeekRowViewModel(job, activity,
             Enumerable.Range(0, 7).Select(i => WeekStart.AddDays(i)).Select(date =>
             {
                 var onDay = entries.Where(e => e.Date == date).ToList();
@@ -89,13 +96,15 @@ public partial class WeekGridViewModel : ViewModelBase
 
     private void RefreshTotals() => DayTotals = Enumerable.Range(0, 7).Select(i => Rows.Sum(r => r.Cells[i].Hours ?? 0m)).ToList();
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChangeWeek))]
     private void PreviousWeek() => ChangeWeek(-7);
+
+    private bool CanChangeWeek() => !SaveCommand.IsRunning;
 
     [RelayCommand(CanExecute = nameof(CanGoForward))]
     private void NextWeek() => ChangeWeek(7);
 
-    private bool CanGoForward() => WeekStart.AddDays(7) <= Today;
+    private bool CanGoForward() => !SaveCommand.IsRunning && WeekStart.AddDays(7) <= Today;
 
     private void ChangeWeek(int days)
     {
@@ -106,9 +115,7 @@ public partial class WeekGridViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanAddRow))]
     private void AddRow()
     {
-        var row = BuildRow(NewJob, NewActivity!.Name, []);
-        if (row is null) return;
-        Rows.Add(row);
+        Rows.Add(BuildRow(NewJob!, NewActivity!.Name, []));
         NewJob = null;
         NewActivity = null;
     }
@@ -120,13 +127,11 @@ public partial class WeekGridViewModel : ViewModelBase
     {
         if (Person is not { } person) return;
         var failed = false;
-        foreach (var row in Rows)
+        var changes = Rows.SelectMany(row => row.Cells.Where(c => c.IsChanged).Select(cell => (row, cell))).OrderBy(c => c.cell.Delta).ToList();
+        foreach (var (row, cell) in changes)
         {
-            foreach (var cell in row.Cells.Where(c => c.IsChanged))
-            {
-                var error = await ErrorMessages.RunAsync(() => SaveCellAsync(person, row, cell), status => status == HttpStatusCode.BadRequest ? SaveFailedMessage : null);
-                failed |= error is not null;
-            }
+            var error = await ErrorMessages.RunAsync(() => SaveCellAsync(person, row, cell), status => status == HttpStatusCode.BadRequest ? SaveFailedMessage : null);
+            failed |= error is not null;
         }
 
         await LoadAsync();
@@ -165,6 +170,8 @@ public partial class WeekCellViewModel(DateOnly date, decimal? hours, TimeEntryD
     public TimeEntryDto? Entry { get; } = entry;
 
     public bool IsReadOnly { get; } = readOnly;
+
+    public decimal Delta => (Hours ?? 0m) - (_original ?? 0m);
 
     public bool IsChanged => !IsReadOnly && (Hours ?? 0m) != (_original ?? 0m);
 

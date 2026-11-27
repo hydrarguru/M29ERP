@@ -23,6 +23,20 @@ public class ActivityTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Renaming_an_activity_renames_it_on_existing_time_entries()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await TimeEntryTests.CreateJobAsync(admin);
+        await TimeEntryTests.ReportAsync(admin, TimeEntryTests.Entry(job.Id));
+        var montering = (await admin.GetFromJsonAsync<List<ActivityDto>>("/api/activities", Ct))!.Single(a => a.Name == "Montering");
+
+        await admin.PutAsJsonAsync($"/api/activities/{montering.Id}", new SaveNameRequest("Montage"), Ct);
+
+        var entries = await admin.GetFromJsonAsync<List<TimeEntryDto>>("/api/time-entries", Ct);
+        Assert.Equal("Montage", Assert.Single(entries!).Activity);
+    }
+
+    [Fact]
     public async Task Duplicate_name_returns_409()
     {
         var admin = await Fixture.LoginAsAdminAsync();

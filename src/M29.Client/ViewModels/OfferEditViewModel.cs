@@ -48,6 +48,7 @@ public partial class OfferEditViewModel : ViewModelBase
             materialRow.Price = row.PurchasePrice ?? row.UnitPrice;
             materialRow.MarkupPercent = row.MarkupPercent ?? 0;
             materialRow.SupplierQuote = SupplierQuoteOptions.FirstOrDefault(q => q.Id == row.SupplierQuoteId);
+            materialRow.UnresolvedSupplierQuoteId = materialRow.SupplierQuote is null ? row.SupplierQuoteId : null;
             Add(materialRow);
         }
 
@@ -211,6 +212,8 @@ public partial class OfferRowViewModel(string kind) : ObservableObject
 
     public bool HasSupplierQuoteChoice { get; init; }
 
+    public int? UnresolvedSupplierQuoteId { get; set; }
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(UseSupplierQuotePriceCommand), nameof(ClearSupplierQuoteCommand))]
     public partial SupplierQuoteDto? SupplierQuote { get; set; }
@@ -221,7 +224,11 @@ public partial class OfferRowViewModel(string kind) : ObservableObject
     private bool CanUseSupplierQuotePrice() => SupplierQuote is not null && Quantity is > 0;
 
     [RelayCommand(CanExecute = nameof(HasSupplierQuote))]
-    private void ClearSupplierQuote() => SupplierQuote = null;
+    private void ClearSupplierQuote()
+    {
+        SupplierQuote = null;
+        UnresolvedSupplierQuoteId = null;
+    }
 
     private bool HasSupplierQuote() => SupplierQuote is not null;
 
@@ -246,5 +253,5 @@ public partial class OfferRowViewModel(string kind) : ObservableObject
     private static decimal? RoundOrNull(decimal? value) => value is { } v ? OfferMath.Round(v) : null;
 
     public SaveOfferRowRequest ToRequest() =>
-        new(Kind, Description.Trim(), Quantity ?? 0, Price ?? 0, IsMaterial ? MarkupPercent ?? 0 : 0, IsMaterial ? SupplierQuote?.Id : null);
+        new(Kind, Description.Trim(), Quantity ?? 0, Price ?? 0, IsMaterial ? MarkupPercent ?? 0 : 0, IsMaterial ? SupplierQuote?.Id ?? UnresolvedSupplierQuoteId : null);
 }

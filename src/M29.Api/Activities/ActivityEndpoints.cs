@@ -47,8 +47,13 @@ public static class ActivityEndpoints
             await using var connection = await db.OpenAsync();
             try
             {
-                var rows = await connection.ExecuteAsync("UPDATE activities SET name = @name WHERE id = @id", new { id, name = request.Name.Trim() });
-                return rows > 0 ? Results.Ok(new ActivityDto(id, request.Name.Trim())) : Results.NotFound();
+                await using var transaction = await connection.BeginTransactionAsync();
+                var old = await connection.ExecuteScalarAsync<string?>("SELECT name FROM activities WHERE id = @id FOR UPDATE", new { id }, transaction);
+                if (old is null) return Results.NotFound();
+                await connection.ExecuteAsync("UPDATE activities SET name = @name WHERE id = @id", new { id, name = request.Name.Trim() }, transaction);
+                await connection.ExecuteAsync("UPDATE time_entries SET activity = @name WHERE activity = @old", new { old, name = request.Name.Trim() }, transaction);
+                await transaction.CommitAsync();
+                return Results.Ok(new ActivityDto(id, request.Name.Trim()));
             }
             catch (MySqlException e) when (DuplicateKey.Is(e))
             {

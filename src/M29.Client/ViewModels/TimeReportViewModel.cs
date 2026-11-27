@@ -102,7 +102,11 @@ public partial class TimeReportViewModel : ViewModelBase
     [ObservableProperty] public partial bool ShowWeek { get; set; }
 
     [RelayCommand]
-    private void ShowDay() => ShowWeek = false;
+    private async Task ShowDayAsync()
+    {
+        ShowWeek = false;
+        await ReloadAsync(null);
+    }
 
     [RelayCommand]
     private async Task ShowWeekViewAsync()

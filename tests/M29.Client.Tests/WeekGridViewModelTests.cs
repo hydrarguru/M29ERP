@@ -81,10 +81,10 @@ public class WeekGridViewModelTests
 
         Assert.Equal(
             [
-                (object)(1, new UpdateTimeEntryRequest(new SaveTimeEntryRequest(Employee.Id, Job.Id, Monday, 5m, "Montering", "Kommentar"), 3)),
-                ("delete-time-entry", 2, 3),
+                (object)("delete-time-entry", 2, 3),
                 ("delete-time-entry", 3, 3),
                 new SaveTimeEntryRequest(Employee.Id, Job.Id, Wednesday, 1.5m, "Rivning", null),
+                (1, new UpdateTimeEntryRequest(new SaveTimeEntryRequest(Employee.Id, Job.Id, Monday, 5m, "Montering", "Kommentar"), 3)),
             ],
             api.Calls);
         Assert.Null(vm.Error);
@@ -98,7 +98,7 @@ public class WeekGridViewModelTests
         vm.NewJob = Job;
         vm.NewActivity = Montering;
         vm.AddRowCommand.Execute(null);
-        vm.Rows[0].Cells[0].Hours = 25m;
+        vm.Rows[0].Cells[0].Hours = 1m;
         vm.Rows[0].Cells[1].Hours = 2m;
         api.NextError = new ApiException(HttpStatusCode.BadRequest);
         api.Calls.Clear();
@@ -124,6 +124,15 @@ public class WeekGridViewModelTests
         Assert.Equal(Monday.AddDays(-7), vm.WeekStart);
         Assert.True(vm.NextWeekCommand.CanExecute(null));
         Assert.Equal(6m, vm.Rows.Single().Cells[0].Hours);
+    }
+
+    [Fact]
+    public async Task Week_title_uses_the_iso_year()
+    {
+        var clock = new FixedClock(new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero));
+        var vm = new WeekGridViewModel(new FakeApiClient(), clock, [Job], [Montering]);
+
+        Assert.Equal("Vecka 53, 2026", vm.WeekLabel);
     }
 
     [Fact]
