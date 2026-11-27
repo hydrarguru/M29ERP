@@ -50,10 +50,10 @@ public sealed class FakeApiClient : IApiClient
         Task.FromResult<IReadOnlyList<UserDto>>(Users.Where(u => !activeOnly || u.Active).ToList());
 
     public Task<UserDto> CreateUserAsync(CreateUserRequest request) =>
-        Record(request, new UserDto(Users.Count + 1, request.Email, request.Name, request.Role, true));
+        Record(request, new UserDto(Users.Count + 1, request.Username, request.Name, request.Role, true));
 
     public Task<UserDto> UpdateUserAsync(int id, UpdateUserRequest request) =>
-        Record((id, request), new UserDto(id, Users.Single(u => u.Id == id).Email, request.Name, request.Role, request.Active));
+        Record((id, request), new UserDto(id, Users.Single(u => u.Id == id).Username, request.Name, request.Role, request.Active));
 
     public Task<IReadOnlyList<CustomerDto>> GetCustomersAsync() => Get<IReadOnlyList<CustomerDto>>(Customers.ToList());
 

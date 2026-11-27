@@ -37,7 +37,7 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
     | `DOMAIN` | Domänen Caddy ger certifikat till |
     | `ConnectionStrings__Default` | Anslutning till MariaDB, med lösenordet från steg 1 |
     | `Jwt__Key` | Minst 32 slumpade byte (`openssl rand -base64 48`). API:t startar inte utan den |
-    | `Admin__Email`, `Admin__Password` | Första administratören, används bara när användartabellen är tom |
+    | `Admin__Username`, `Admin__Password` | Första administratören, används bara när användartabellen är tom |
     | `Nextcloud__Url`, `Nextcloud__User`, `Nextcloud__AppPassword` | Se avsnittet Nextcloud |
 
 3. Starta:
@@ -116,7 +116,7 @@ Profilen `local-db` lägger till en MariaDB-container (`db`) i Docker Compose, s
 
 3. Stoppa med `docker compose -f deploy/docker-compose.yml --profile local-db down`. Datan ligger kvar i volymen `db_data`. Lägg till `-v` för att tömma databasen, till exempel innan testdatan körs om.
 
-Adminlösenordet i `Admin__Password` används bara när databasen är tom. Byter du det i filen efteråt gäller fortfarande det gamla, tills databasen töms.
+Adminlösenordet i `Admin__Password` används bara när databasen är tom. Användare loggar in med användarnamn. Migrationen `0010_username.sql` gav befintliga användare delen före @ i deras e-postadress som användarnamn och tog bort e-posten. Om två adresser har samma del före @ stoppas migrationen och API:t startar inte. Ändra då den ena raden för hand och starta om. Byter du det i filen efteråt gäller fortfarande det gamla, tills databasen töms.
 
 ### Testdata
 
@@ -131,13 +131,13 @@ Adminlösenordet i `Admin__Password` används bara när databasen är tom. Byter
 
 Filer och bilder ingår inte.
 
-Verktyget vägrar köra mot något annat än `localhost` och mot en databas som redan har kunder. Det loggar in som admin med samma miljövariabler som snabbinloggningen i desktop-klienten. De anställda (`erik@m29.local`, `sara@m29.local` och `jonas@m29.local`) får samma lösenord som admin.
+Verktyget vägrar köra mot något annat än `localhost` och mot en databas som redan har kunder. Det loggar in som admin med samma miljövariabler som snabbinloggningen i desktop-klienten. De anställda (`erik`, `sara` och `jonas`) får samma lösenord som admin.
 
 1. Starta en tom databas och API:t, till exempel med profilen `local-db` ovan.
-2. Sätt variablerna till admin i `deploy/.env` (`Admin__Email` och `Admin__Password`) och kör verktyget. `M29_API_URL` är `http://localhost/` via Caddy eller `http://localhost:5080/` med `dotnet run`, som också är standardvärdet:
+2. Sätt variablerna till admin i `deploy/.env` (`Admin__Username` och `Admin__Password`) och kör verktyget. `M29_API_URL` är `http://localhost/` via Caddy eller `http://localhost:5080/` med `dotnet run`, som också är standardvärdet:
 
     ```bash
-    export M29_DEV_EMAIL=<Admin__Email> M29_DEV_PASSWORD=<Admin__Password> M29_API_URL=http://localhost/
+    export M29_DEV_USERNAME=<Admin__Username> M29_DEV_PASSWORD=<Admin__Password> M29_API_URL=http://localhost/
     dotnet run --project tools/M29.DevSeed
     ```
 

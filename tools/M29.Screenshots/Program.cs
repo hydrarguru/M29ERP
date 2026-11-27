@@ -14,11 +14,11 @@ using M29.Client.Views;
 var outDir = args.Length > 0 ? args[0] : "screenshots";
 var widths = (args.Length > 1 ? args[1] : "360,420,1024,1440").Split(',').Select(int.Parse).ToArray();
 int[] darkWidths = [420, 1440];
-var email = Environment.GetEnvironmentVariable("M29_DEV_EMAIL");
+var username = Environment.GetEnvironmentVariable("M29_DEV_USERNAME");
 var password = Environment.GetEnvironmentVariable("M29_DEV_PASSWORD");
-if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
+if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
 {
-    Console.Error.WriteLine("Set M29_DEV_EMAIL and M29_DEV_PASSWORD to an admin account on the local API.");
+    Console.Error.WriteLine("Set M29_DEV_USERNAME and M29_DEV_PASSWORD to an admin account on the local API.");
     return 1;
 }
 var apiUrl = Environment.GetEnvironmentVariable("M29_API_URL") is { Length: > 0 } url ? url : "http://localhost/";
@@ -38,7 +38,7 @@ var shot = 0;
 Pump(500);
 Capture("login");
 var login = (LoginViewModel)main.CurrentPage;
-(login.Email, login.Password) = (email, password);
+(login.Username, login.Password) = (username, password);
 login.LoginCommand.Execute(null);
 Pump(3000);
 if (main.CurrentPage is not BoardViewModel board)

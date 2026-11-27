@@ -17,7 +17,7 @@ namespace M29.Api.Tests;
 
 public sealed class ApiFixture : IAsyncLifetime
 {
-    public const string AdminEmail = "admin@m29.test";
+    public const string AdminUsername = "admin";
     public const string AdminPassword = "admin-password-1";
     public static readonly DateTimeOffset DefaultNow = new(2026, 11, 15, 12, 0, 0, TimeSpan.Zero);
 
@@ -37,7 +37,7 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("ConnectionStrings:Default", ConnectionString);
             builder.UseSetting("Files:Root", _filesRoot);
             builder.UseSetting("Jwt:Key", "test-signing-key-that-is-long-enough-for-hs256");
-            builder.UseSetting("Admin:Email", AdminEmail);
+            builder.UseSetting("Admin:Username", AdminUsername);
             builder.UseSetting("Admin:Password", AdminPassword);
             builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time)));
         });
@@ -51,7 +51,7 @@ public sealed class ApiFixture : IAsyncLifetime
         Directory.Delete(_filesRoot, true);
     }
 
-    public const string EmployeeEmail = "employee@m29.test";
+    public const string EmployeeUsername = "employee";
     public const string EmployeePassword = "employee-password-1";
 
     public string FilesRoot => _filesRoot;
@@ -61,26 +61,26 @@ public sealed class ApiFixture : IAsyncLifetime
     public HttpClient CreateClient(Action<IServiceCollection>? configure = null) =>
         configure is null ? _factory.CreateClient() : _factory.WithWebHostBuilder(b => b.ConfigureTestServices(configure)).CreateClient();
 
-    public Task<HttpClient> LoginAsAdminAsync() => LoginAsync(AdminEmail, AdminPassword);
+    public Task<HttpClient> LoginAsAdminAsync() => LoginAsync(AdminUsername, AdminPassword);
 
     public async Task<HttpClient> LoginAsEmployeeAsync()
     {
         var admin = await LoginAsAdminAsync();
         var users = await admin.GetFromJsonAsync<List<UserDto>>("/api/users");
-        if (users!.All(u => u.Email != EmployeeEmail))
+        if (users!.All(u => u.Username != EmployeeUsername))
         {
             var created = await admin.PostAsJsonAsync("/api/users",
-                new CreateUserRequest(EmployeeEmail, "Anna Anställd", EmployeePassword, Roles.Employee));
+                new CreateUserRequest(EmployeeUsername, "Anna Anställd", EmployeePassword, Roles.Employee));
             created.EnsureSuccessStatusCode();
         }
 
-        return await LoginAsync(EmployeeEmail, EmployeePassword);
+        return await LoginAsync(EmployeeUsername, EmployeePassword);
     }
 
-    public async Task<HttpClient> LoginAsync(string email, string password, Action<IServiceCollection>? configure = null)
+    public async Task<HttpClient> LoginAsync(string username, string password, Action<IServiceCollection>? configure = null)
     {
         var client = CreateClient(configure);
-        var response = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, password));
+        var response = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password));
         response.EnsureSuccessStatusCode();
         var login = await response.Content.ReadFromJsonAsync<LoginResponse>();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.Token);

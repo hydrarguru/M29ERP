@@ -45,7 +45,7 @@ public class JobTests(ApiFixture fixture) : ApiTest(fixture)
     [Fact]
     public async Task Create_job_succeeds_when_the_file_store_is_down()
     {
-        var client = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+        var client = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
             services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FailingFileStore())));
         var customer = await CreateCustomerAsync(client);
         var job = await CreateJobAsync(client, Job(customer.Id));

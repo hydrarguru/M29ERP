@@ -135,13 +135,13 @@ public partial class CategoryAdminViewModel(IApiClient api) : ViewModelBase
 
 public partial class UserAdminViewModel(IApiClient api) : ViewModelBase
 {
-    private const string InvalidUser = "Kontrollera uppgifterna. Lösenordet måste ha minst 8 tecken.";
+    private const string InvalidUser = "Kontrollera uppgifterna. Användarnamnet ska ha 3–50 tecken (a–ö, 0–9, . _ -) och lösenordet minst 8 tecken.";
     public const string LastAdmin = "Minst en aktiv admin måste finnas kvar.";
     private readonly IApiClient _api = api;
 
     public ObservableCollection<UserDto> Users { get; } = [];
 
-    [ObservableProperty] public partial string NewEmail { get; set; } = "";
+    [ObservableProperty] public partial string NewUsername { get; set; } = "";
     [ObservableProperty] public partial string NewName { get; set; } = "";
     [ObservableProperty] public partial string NewPassword { get; set; } = "";
     [ObservableProperty] public partial bool NewIsAdmin { get; set; }
@@ -165,15 +165,15 @@ public partial class UserAdminViewModel(IApiClient api) : ViewModelBase
     [RelayCommand]
     private async Task CreateAsync()
     {
-        var request = new CreateUserRequest(NewEmail.Trim(), NewName.Trim(), NewPassword, NewIsAdmin ? Roles.Admin : Roles.Employee);
+        var request = new CreateUserRequest(NewUsername.Trim(), NewName.Trim(), NewPassword, NewIsAdmin ? Roles.Admin : Roles.Employee);
         await ChangeAsync(() => _api.CreateUserAsync(request), status => status switch
         {
-            HttpStatusCode.Conflict => "E-postadressen används redan.",
+            HttpStatusCode.Conflict => "Användarnamnet används redan.",
             HttpStatusCode.BadRequest => InvalidUser,
             _ => null,
         });
         if (Message is not null) return;
-        NewEmail = NewName = NewPassword = "";
+        NewUsername = NewName = NewPassword = "";
         NewIsAdmin = false;
     }
 

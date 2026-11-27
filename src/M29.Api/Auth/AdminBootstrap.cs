@@ -11,13 +11,13 @@ public static class AdminBootstrap
     {
         if (await connection.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM users") > 0) return;
 
-        var email = configuration["Admin:Email"];
+        var username = configuration["Admin:Username"];
         var password = configuration["Admin:Password"];
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
-            throw new InvalidOperationException("No users exist. Set Admin:Email and Admin:Password to create the first admin.");
+            throw new InvalidOperationException("No users exist. Set Admin:Username and Admin:Password to create the first admin.");
         }
 
-        await UserStore.CreateAsync(connection, new CreateUserRequest(email, "Admin", password, Roles.Admin));
+        await UserStore.CreateAsync(connection, new CreateUserRequest(username, "Admin", password, Roles.Admin));
     }
 }

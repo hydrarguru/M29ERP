@@ -19,7 +19,7 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
-    public partial string Email { get; set; } = "";
+    public partial string Username { get; set; } = "";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
@@ -34,11 +34,11 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
         Error = null;
         Error = await ErrorMessages.RunAsync(async () =>
         {
-            var login = await _api.LoginAsync(new LoginRequest(Email.Trim(), Password));
+            var login = await _api.LoginAsync(new LoginRequest(Username.Trim(), Password));
             _onLoggedIn(login.User);
         }, status => status switch
         {
-            HttpStatusCode.Unauthorized => "Fel e-post eller lösenord.",
+            HttpStatusCode.Unauthorized => "Fel användarnamn eller lösenord.",
             HttpStatusCode.TooManyRequests => TooManyAttempts,
             HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout => ErrorMessages.Network,
             _ => null,
@@ -48,9 +48,9 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
     [RelayCommand]
     private Task DevLoginAsync()
     {
-        (Email, Password) = (DevCredentials!.Email, DevCredentials.Password);
+        (Username, Password) = (DevCredentials!.Username, DevCredentials.Password);
         return LoginAsync();
     }
 
-    private bool CanLogin() => !string.IsNullOrWhiteSpace(Email) && !string.IsNullOrEmpty(Password);
+    private bool CanLogin() => !string.IsNullOrWhiteSpace(Username) && !string.IsNullOrEmpty(Password);
 }

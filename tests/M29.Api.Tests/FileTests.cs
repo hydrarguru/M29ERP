@@ -134,9 +134,9 @@ public class FileTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Concurrent_upload_with_same_name_does_not_overwrite()
     {
         var original = Store;
-        var client = await Fixture.LoginAsync(ApiFixture.EmployeeEmail, ApiFixture.EmployeePassword);
+        var client = await Fixture.LoginAsync(ApiFixture.EmployeeUsername, ApiFixture.EmployeePassword);
         var job = await CreateJobAsync(client);
-        var raced = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+        var raced = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
             services.Replace(ServiceDescriptor.Singleton<IFileStore>(new RacingStore(original, "bild.png"))));
 
         var response = await UploadAsync(raced, job.Id, "images", "bild.png", Png);
@@ -184,7 +184,7 @@ public class FileTests(ApiFixture fixture) : ApiTest(fixture)
     [Fact]
     public async Task Store_failure_returns_502()
     {
-        var client = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+        var client = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
             services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FailingFileStore())));
         var job = await CreateJobAsync(client);
         Assert.Equal(HttpStatusCode.BadGateway, (await client.GetAsync($"/api/jobs/{job.Id}/files/images", Ct)).StatusCode);

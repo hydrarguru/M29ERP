@@ -194,7 +194,7 @@ public class StatusReportPdfTests(ApiFixture fixture) : ApiTest(fixture)
         var admin = await Fixture.LoginAsAdminAsync();
         var job = await CreateJobAsync(admin);
         var entry = await StatusEntryTests.AddAsync(admin, job.Id);
-        var down = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+        var down = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
             services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FailingFileStore())));
 
         Assert.Equal(HttpStatusCode.BadGateway, (await ReportAsync(down, job.Id, entry.Id)).StatusCode);

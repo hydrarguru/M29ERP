@@ -11,19 +11,19 @@ public class AdminViewModelTests
     {
         var api = new FakeApiClient
         {
-            Login = r => Task.FromResult(new LoginResponse("t", new UserDto(1, r.Email, "X", r.Email.StartsWith("admin") ? Roles.Admin : Roles.Employee, true))),
+            Login = r => Task.FromResult(new LoginResponse("t", new UserDto(1, r.Username, "X", r.Username.StartsWith("admin") ? Roles.Admin : Roles.Employee, true))),
         };
         api.Columns.AddRange([new ColumnDto(10, "A", 0), new ColumnDto(20, "B", 1), new ColumnDto(30, "C", 2)]);
         api.Categories.Add(new CategoryDto(3, "Montage"));
-        api.Users.Add(new UserDto(5, "anna@m29.se", "Anna", Roles.Employee, true));
+        api.Users.Add(new UserDto(5, "anna", "Anna", Roles.Employee, true));
         return api;
     }
 
-    private static async Task<MainViewModel> LoggedInAs(FakeApiClient api, string email)
+    private static async Task<MainViewModel> LoggedInAs(FakeApiClient api, string username)
     {
         var main = new MainViewModel(api);
         var login = (LoginViewModel)main.CurrentPage;
-        login.Email = email;
+        login.Username = username;
         login.Password = "pw";
         await login.LoginCommand.ExecuteAsync(null);
         return main;
@@ -32,8 +32,8 @@ public class AdminViewModelTests
     [Fact]
     public async Task Admin_menu_hidden_for_employee()
     {
-        var employee = await LoggedInAs(Api(), "anna@m29.se");
-        var admin = await LoggedInAs(Api(), "admin@m29.se");
+        var employee = await LoggedInAs(Api(), "anna");
+        var admin = await LoggedInAs(Api(), "admin");
 
         Assert.False(employee.ShowAdminCommand.CanExecute(null));
         Assert.True(admin.ShowAdminCommand.CanExecute(null));
@@ -133,27 +133,27 @@ public class AdminViewModelTests
         var api = Api();
         var vm = new UserAdminViewModel(api);
         await vm.LoadAsync();
-        vm.NewEmail = "ny@m29.se";
+        vm.NewUsername = "ny";
         vm.NewName = "Ny Person";
         vm.NewPassword = "password-1";
         vm.NewIsAdmin = true;
 
         await vm.CreateCommand.ExecuteAsync(null);
 
-        Assert.Equal(new CreateUserRequest("ny@m29.se", "Ny Person", "password-1", Roles.Admin), Assert.Single(api.Calls.OfType<CreateUserRequest>()));
+        Assert.Equal(new CreateUserRequest("ny", "Ny Person", "password-1", Roles.Admin), Assert.Single(api.Calls.OfType<CreateUserRequest>()));
         Assert.Equal("", vm.NewPassword);
     }
 
     [Fact]
-    public async Task Duplicate_email_shows_message()
+    public async Task Duplicate_username_shows_message()
     {
         var api = Api();
-        var vm = new UserAdminViewModel(api) { NewEmail = "anna@m29.se", NewName = "Anna", NewPassword = "password-1" };
+        var vm = new UserAdminViewModel(api) { NewUsername = "anna", NewName = "Anna", NewPassword = "password-1" };
         api.NextError = new ApiException(HttpStatusCode.Conflict);
 
         await vm.CreateCommand.ExecuteAsync(null);
 
-        Assert.Equal("E-postadressen används redan.", vm.Message);
+        Assert.Equal("Användarnamnet används redan.", vm.Message);
     }
 
     [Fact]

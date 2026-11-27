@@ -9,8 +9,8 @@
             <StackPanel Spacing="6">
                 <TextBlock Text="M29" FontSize="24" FontWeight="SemiBold" AutomationProperties.Name="M29 Projektverktyg" />
                 <TextBlock Text="Projektverktyg" Classes="muted" Margin="0,0,0,16" />
-                <TextBlock Text="E-post" Classes="label" />
-                <TextBox Text="{Binding Email}" AutomationProperties.Name="E-post" />
+                <TextBlock Text="Användarnamn" Classes="label" />
+                <TextBox Text="{Binding Username}" AutomationProperties.Name="Användarnamn" />
                 <TextBlock Text="Lösenord" Classes="label" Margin="0,6,0,0" />
                 <TextBox Text="{Binding Password}" PasswordChar="•" AutomationProperties.Name="Lösenord" />
                 <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0"

@@ -9,7 +9,7 @@ public class UserTests(ApiFixture fixture) : ApiTest(fixture)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static CreateUserRequest NewUser(string role = Roles.Employee) =>
-        new($"{Guid.NewGuid():N}@m29.test", "Ny Användare", "password-123", role);
+        new($"u{Guid.NewGuid():N}"[..30], "Ny Användare", "password-123", role);
 
     [Fact]
     public async Task Employee_cannot_create_user()
@@ -28,7 +28,7 @@ public class UserTests(ApiFixture fixture) : ApiTest(fixture)
 
         var users = await employee.GetFromJsonAsync<List<UserDto>>("/api/users", Ct);
 
-        Assert.Contains(users!, u => u.Email == ApiFixture.AdminEmail);
+        Assert.Contains(users!, u => u.Username == ApiFixture.AdminUsername);
     }
 
     [Fact]
@@ -46,13 +46,13 @@ public class UserTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
-    public async Task Duplicate_email_returns_409()
+    public async Task Duplicate_username_in_any_case_returns_409()
     {
         var admin = await Fixture.LoginAsAdminAsync();
         var user = NewUser();
         await admin.PostAsJsonAsync("/api/users", user, Ct);
 
-        var response = await admin.PostAsJsonAsync("/api/users", user with { Email = user.Email.ToUpperInvariant() }, Ct);
+        var response = await admin.PostAsJsonAsync("/api/users", user with { Username = user.Username.ToUpperInvariant() }, Ct);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -69,6 +69,31 @@ public class UserTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(HttpStatusCode.BadRequest, shortPassword.StatusCode);
     }
 
+    [Theory]
+    [InlineData("ab")]
+    [InlineData("har mellanslag")]
+    [InlineData("anna@m29.se")]
+    [InlineData("")]
+    [InlineData("a234567890123456789012345678901234567890123456789012")]
+    public async Task Invalid_username_returns_400(string username)
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+
+        var response = await admin.PostAsJsonAsync("/api/users", NewUser() with { Username = username }, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Username_with_swedish_letters_and_punctuation_is_accepted()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+
+        var response = await admin.PostAsJsonAsync("/api/users", NewUser() with { Username = "Åsa.Öberg_ä-1" }, Ct);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
     [Fact]
     public async Task Admin_can_reset_password()
     {
@@ -78,7 +103,7 @@ public class UserTests(ApiFixture fixture) : ApiTest(fixture)
 
         await admin.PutAsJsonAsync($"/api/users/{created!.Id}", new UpdateUserRequest(created.Name, created.Role, true, "new-password-1"), Ct);
 
-        var login = await Fixture.CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest(user.Email, "new-password-1"), Ct);
+        var login = await Fixture.CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest(user.Username, "new-password-1"), Ct);
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
 
@@ -87,7 +112,7 @@ public class UserTests(ApiFixture fixture) : ApiTest(fixture)
         var admin = await Fixture.LoginAsAdminAsync();
         var request = NewUser(role);
         var user = await (await admin.PostAsJsonAsync("/api/users", request, Ct)).Content.ReadFromJsonAsync<UserDto>(Ct);
-        return (admin, user!, await Fixture.LoginAsync(request.Email, request.Password));
+        return (admin, user!, await Fixture.LoginAsync(request.Username, request.Password));
     }
 
     [Fact]
@@ -113,9 +138,9 @@ public class UserTests(ApiFixture fixture) : ApiTest(fixture)
     [Fact]
     public async Task Last_active_admin_cannot_be_deactivated_or_demoted()
     {
-        await Fixture.ExecuteAsync($"UPDATE users SET active = FALSE WHERE role = 'Admin' AND email <> '{ApiFixture.AdminEmail}'");
+        await Fixture.ExecuteAsync($"UPDATE users SET active = FALSE WHERE role = 'Admin' AND username <> '{ApiFixture.AdminUsername}'");
         var admin = await Fixture.LoginAsAdminAsync();
-        var self = (await admin.GetFromJsonAsync<List<UserDto>>("/api/users", Ct))!.Single(u => u.Email == ApiFixture.AdminEmail);
+        var self = (await admin.GetFromJsonAsync<List<UserDto>>("/api/users", Ct))!.Single(u => u.Username == ApiFixture.AdminUsername);
 
         var deactivate = await admin.PutAsJsonAsync($"/api/users/{self.Id}", new UpdateUserRequest(self.Name, Roles.Admin, false, null), Ct);
         var demote = await admin.PutAsJsonAsync($"/api/users/{self.Id}", new UpdateUserRequest(self.Name, Roles.Employee, true, null), Ct);

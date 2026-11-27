@@ -40,8 +40,8 @@
                             <Border x:Name="UserForm" Classes="card">
                                 <StackPanel Spacing="6">
                                     <TextBlock Text="Ny användare" Classes="h2" Margin="0,0,0,4" />
-                                    <TextBlock Text="E-post" Classes="label" />
-                                    <TextBox Text="{Binding NewEmail}" MaxLength="254" AutomationProperties.Name="E-post för ny användare" />
+                                    <TextBlock Text="Användarnamn (3–50 tecken: a–ö, 0–9, . _ -)" Classes="label" />
+                                    <TextBox Text="{Binding NewUsername}" MaxLength="50" AutomationProperties.Name="Användarnamn för ny användare" />
                                     <TextBlock Text="Namn" Classes="label" Margin="0,6,0,0" />
                                     <TextBox Text="{Binding NewName}" MaxLength="200" AutomationProperties.Name="Namn för ny användare" />
                                     <TextBlock Text="Lösenord (minst 8 tecken)" Classes="label" Margin="0,6,0,0" />
@@ -75,7 +75,7 @@
                                                                 <TextBlock Text="{Binding Active, Converter={x:Static v:DisplayText.ActiveConverter}}" />
                                                             </Border>
                                                         </WrapPanel>
-                                                        <TextBlock Text="{Binding Email}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Username}" Classes="muted" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                 </DockPanel>
                                             </DataTemplate>

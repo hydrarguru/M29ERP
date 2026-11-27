@@ -171,7 +171,7 @@ public class StatusImageTests(ApiFixture fixture) : ApiTest(fixture)
         var (admin, _, entry) = await SetupAsync();
         await UploadAsync(admin, entry.Id, "a.png", Png);
         var name = $"{entry.Id}-a.png";
-        var down = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+        var down = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
             services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FailingFileStore())));
 
         Assert.Equal(HttpStatusCode.BadGateway, (await UploadAsync(down, entry.Id, "b.png", Png)).StatusCode);
@@ -188,7 +188,7 @@ public class StatusImageTests(ApiFixture fixture) : ApiTest(fixture)
         var (admin, _, entry) = await SetupAsync();
         await UploadAsync(admin, entry.Id, "a.png", Png);
         var real = Fixture.Services.GetRequiredService<IFileStore>();
-        var racing = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+        var racing = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
             services.Replace(ServiceDescriptor.Singleton<IFileStore>(new VersionBumpingStore(real, Fixture, entry.Id))));
 
         var response = await racing.DeleteAsync($"/api/status-entries/{entry.Id}?version={entry.Version}", Ct);
@@ -234,7 +234,7 @@ public class StatusImageTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Failed_file_write_leaves_no_image_row()
     {
         var (admin, _, entry) = await SetupAsync();
-        var failing = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+        var failing = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
             services.Replace(ServiceDescriptor.Singleton<IFileStore>(new CreateFailingStore(new LocalFileStore(Fixture.FilesRoot)))));
 
         var response = await UploadAsync(failing, entry.Id, "a.png", Png);

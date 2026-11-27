@@ -7,7 +7,7 @@ namespace M29.Client.Tests;
 
 public class LoginTests
 {
-    private static readonly UserDto Admin = new(1, "admin@m29.se", "Admin", Roles.Admin, true);
+    private static readonly UserDto Admin = new(1, "admin", "Admin", Roles.Admin, true);
 
     [Fact]
     public void Dev_login_hidden_without_credentials()
@@ -20,7 +20,7 @@ public class LoginTests
     [Fact]
     public async Task Dev_login_signs_in_with_configured_credentials()
     {
-        LoginViewModel.DevCredentials = new LoginRequest("admin@m29.test", "dev-password");
+        LoginViewModel.DevCredentials = new LoginRequest("admin", "dev-password");
         LoginRequest? sent = null;
         UserDto? loggedIn = null;
         var api = new FakeApiClient { Login = r => { sent = r; return Task.FromResult(new LoginResponse("token", Admin)); } };
@@ -31,7 +31,7 @@ public class LoginTests
         LoginViewModel.DevCredentials = null;
 
         Assert.True(shown);
-        Assert.Equal((new LoginRequest("admin@m29.test", "dev-password"), Admin), (sent, loggedIn));
+        Assert.Equal((new LoginRequest("admin", "dev-password"), Admin), (sent, loggedIn));
     }
 
     [Theory]
@@ -42,7 +42,7 @@ public class LoginTests
     public async Task Server_errors_show_message_instead_of_throwing(HttpStatusCode status, string expected)
     {
         var api = new FakeApiClient { Login = _ => throw new ApiException(status) };
-        var vm = new LoginViewModel(api, _ => { }) { Email = "a@b.se", Password = "x" };
+        var vm = new LoginViewModel(api, _ => { }) { Username = "anna", Password = "x" };
 
         await vm.LoginCommand.ExecuteAsync(null);
 
@@ -52,18 +52,18 @@ public class LoginTests
     [Fact]
     public async Task Wrong_password_shows_swedish_error()
     {
-        var vm = new LoginViewModel(new FakeApiClient(), _ => { }) { Email = "a@b.se", Password = "fel" };
+        var vm = new LoginViewModel(new FakeApiClient(), _ => { }) { Username = "anna", Password = "fel" };
 
         await vm.LoginCommand.ExecuteAsync(null);
 
-        Assert.Equal("Fel e-post eller lösenord.", vm.Error);
+        Assert.Equal("Fel användarnamn eller lösenord.", vm.Error);
     }
 
     [Fact]
     public async Task Network_failure_shows_server_error()
     {
         var api = new FakeApiClient { Login = _ => throw new HttpRequestException("down") };
-        var vm = new LoginViewModel(api, _ => { }) { Email = "a@b.se", Password = "x" };
+        var vm = new LoginViewModel(api, _ => { }) { Username = "anna", Password = "x" };
 
         await vm.LoginCommand.ExecuteAsync(null);
 
@@ -76,7 +76,7 @@ public class LoginTests
         var vm = new LoginViewModel(new FakeApiClient(), _ => { });
 
         Assert.False(vm.LoginCommand.CanExecute(null));
-        vm.Email = "a@b.se";
+        vm.Username = "anna";
         Assert.False(vm.LoginCommand.CanExecute(null));
         vm.Password = "x";
         Assert.True(vm.LoginCommand.CanExecute(null));
@@ -88,7 +88,7 @@ public class LoginTests
         var api = new FakeApiClient { Login = _ => Task.FromResult(new LoginResponse("token", Admin)) };
         var main = new MainViewModel(api);
         var login = Assert.IsType<LoginViewModel>(main.CurrentPage);
-        login.Email = Admin.Email;
+        login.Username = Admin.Username;
         login.Password = "pw";
 
         await login.LoginCommand.ExecuteAsync(null);
@@ -103,7 +103,7 @@ public class LoginTests
         var api = new FakeApiClient { Login = _ => Task.FromResult(new LoginResponse("token", Admin)) };
         var main = new MainViewModel(api);
         var login = (LoginViewModel)main.CurrentPage;
-        login.Email = Admin.Email;
+        login.Username = Admin.Username;
         login.Password = "pw";
         await login.LoginCommand.ExecuteAsync(null);
 

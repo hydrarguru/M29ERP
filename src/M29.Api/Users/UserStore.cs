@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Dapper;
 using M29.Api.Validation;
 using M29.Contracts;
@@ -6,11 +7,19 @@ using MySqlConnector;
 
 namespace M29.Api.Users;
 
-public static class UserStore
+public static partial class UserStore
 {
     public const int MinPasswordLength = 8;
-    private const string Columns = "id, email, name, role, active";
+    private const string Columns = "id, username, name, role, active";
     private static readonly PasswordHasher<UserDto> Hasher = new();
+
+    public static string? ValidateUsername(string? username) =>
+        UsernamePattern().IsMatch(username?.Trim() ?? "")
+            ? null
+            : "Username must be 3–50 characters: letters a–ö, digits, '.', '_' or '-'.";
+
+    [GeneratedRegex("^[a-zA-ZåäöÅÄÖ0-9._-]{3,50}$")]
+    private static partial Regex UsernamePattern();
 
     public static string? Validate(string name, string role, string? password)
     {
@@ -27,10 +36,10 @@ public static class UserStore
     public static Task<UserDto?> FindAsync(MySqlConnection connection, int id) =>
         connection.QuerySingleOrDefaultAsync<UserDto>($"SELECT {Columns} FROM users WHERE id = @id", new { id });
 
-    public static async Task<UserDto?> VerifyAsync(MySqlConnection connection, string email, string password)
+    public static async Task<UserDto?> VerifyAsync(MySqlConnection connection, string username, string password)
     {
         var row = await connection.QuerySingleOrDefaultAsync<(int Id, string Hash)>(
-            "SELECT id, password_hash FROM users WHERE email = @email AND active", new { email });
+            "SELECT id, password_hash FROM users WHERE username = @username AND active", new { username });
         if (row.Hash is null) return null;
         var user = await FindAsync(connection, row.Id);
         return Hasher.VerifyHashedPassword(user!, row.Hash, password) == PasswordVerificationResult.Failed ? null : user;
@@ -39,8 +48,8 @@ public static class UserStore
     public static async Task<UserDto> CreateAsync(MySqlConnection connection, CreateUserRequest request)
     {
         var id = await connection.ExecuteScalarAsync<int>(
-            "INSERT INTO users (email, name, password_hash, role) VALUES (@Email, @Name, @Hash, @Role); SELECT LAST_INSERT_ID();",
-            new { Email = request.Email.Trim(), Name = request.Name.Trim(), Hash = Hasher.HashPassword(null!, request.Password), request.Role });
+            "INSERT INTO users (username, name, password_hash, role) VALUES (@Username, @Name, @Hash, @Role); SELECT LAST_INSERT_ID();",
+            new { Username = request.Username.Trim(), Name = request.Name.Trim(), Hash = Hasher.HashPassword(null!, request.Password), request.Role });
         return (await FindAsync(connection, id))!;
     }
 

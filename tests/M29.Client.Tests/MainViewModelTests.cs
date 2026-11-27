@@ -7,10 +7,10 @@ public class MainViewModelTests
 {
     private static async Task<(MainViewModel Main, FakeApiClient Api)> LoggedIn(string role = Roles.Employee)
     {
-        var api = new FakeApiClient { Login = _ => Task.FromResult(new LoginResponse("t", new UserDto(1, "a@m29.se", "A", role, true))) };
+        var api = new FakeApiClient { Login = _ => Task.FromResult(new LoginResponse("t", new UserDto(1, "anna", "A", role, true))) };
         var main = new MainViewModel(api);
         var login = (LoginViewModel)main.CurrentPage;
-        login.Email = "a@m29.se";
+        login.Username = "anna";
         login.Password = "pw";
         await login.LoginCommand.ExecuteAsync(null);
         return (main, api);

@@ -15,10 +15,10 @@ internal sealed class Program
         }
 
 #if DEBUG
-        if (Environment.GetEnvironmentVariable("M29_DEV_EMAIL") is { Length: > 0 } email
+        if (Environment.GetEnvironmentVariable("M29_DEV_USERNAME") is { Length: > 0 } username
             && Environment.GetEnvironmentVariable("M29_DEV_PASSWORD") is { Length: > 0 } password)
         {
-            LoginViewModel.DevCredentials = new LoginRequest(email, password);
+            LoginViewModel.DevCredentials = new LoginRequest(username, password);
         }
 #endif
 

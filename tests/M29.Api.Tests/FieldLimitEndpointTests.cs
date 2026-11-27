@@ -75,12 +75,10 @@ public class FieldLimitEndpointTests(ApiFixture fixture) : ApiTest(fixture)
     {
         var admin = await Fixture.LoginAsAdminAsync();
 
-        var tooLong = await admin.PostAsJsonAsync("/api/users", new CreateUserRequest("a@m29.test", Long(201), "password-123", Roles.Employee), Ct);
-        var longEmail = await admin.PostAsJsonAsync("/api/users", new CreateUserRequest(Long(250) + "@m29.test", "Namn", "password-123", Roles.Employee), Ct);
-        var exact = await admin.PostAsJsonAsync("/api/users", new CreateUserRequest("b@m29.test", Long(200), "password-123", Roles.Employee), Ct);
+        var tooLong = await admin.PostAsJsonAsync("/api/users", new CreateUserRequest("anna", Long(201), "password-123", Roles.Employee), Ct);
+        var exact = await admin.PostAsJsonAsync("/api/users", new CreateUserRequest("bertil", Long(200), "password-123", Roles.Employee), Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, longEmail.StatusCode);
         Assert.Equal(HttpStatusCode.Created, exact.StatusCode);
     }
 

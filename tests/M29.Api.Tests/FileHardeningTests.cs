@@ -16,7 +16,7 @@ public class FileHardeningTests(ApiFixture fixture) : ApiTest(fixture)
     [Fact]
     public async Task Delete_of_a_subfolder_name_returns_404_and_keeps_the_images()
     {
-        var admin = await Fixture.LoginAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword, services =>
+        var admin = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
             services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FolderDeletingStore(new LocalFileStore(Fixture.FilesRoot), Fixture.FilesRoot))));
         var job = await CreateJobAsync(admin);
         var entry = await StatusEntryTests.AddAsync(admin, job.Id);

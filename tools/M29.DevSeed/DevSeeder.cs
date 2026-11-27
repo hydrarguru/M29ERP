@@ -40,9 +40,9 @@ public static class DevSeeder
         public async Task RunAsync(UserDto admin, string password)
         {
             _workers.Add(admin);
-            _workers.Add(await UserAsync("erik@m29.local", "Erik Åström", password));
-            _workers.Add(await UserAsync("sara@m29.local", "Sara Lindqvist", password));
-            _workers.Add(await UserAsync("jonas@m29.local", "Jonas Öberg", password));
+            _workers.Add(await UserAsync("erik", "Erik Åström", password));
+            _workers.Add(await UserAsync("sara", "Sara Lindqvist", password));
+            _workers.Add(await UserAsync("jonas", "Jonas Öberg", password));
             var erik = _workers[1];
             var sara = _workers[2];
             var jonas = _workers[3];
@@ -104,10 +104,10 @@ public static class DevSeeder
             await TimeAsync(dorr, 6);
         }
 
-        private async Task<UserDto> UserAsync(string email, string name, string password)
+        private async Task<UserDto> UserAsync(string username, string name, string password)
         {
-            var existing = (await GetAsync<List<UserDto>>("api/users")).FirstOrDefault(u => u.Email == email);
-            return existing ?? await PostAsync<UserDto>("api/users", new CreateUserRequest(email, name, password, Roles.Employee));
+            var existing = (await GetAsync<List<UserDto>>("api/users")).FirstOrDefault(u => u.Username == username);
+            return existing ?? await PostAsync<UserDto>("api/users", new CreateUserRequest(username, name, password, Roles.Employee));
         }
 
         private async Task<int> CategoryAsync(string name)
@@ -199,7 +199,7 @@ public static class DevSeeder
         {
             var detail = await response.Content.ReadAsStringAsync();
             throw new InvalidOperationException(response.StatusCode == HttpStatusCode.Unauthorized
-                ? "Login failed. Check M29_DEV_EMAIL and M29_DEV_PASSWORD against Admin__Email and Admin__Password in deploy/.env."
+                ? "Login failed. Check M29_DEV_USERNAME and M29_DEV_PASSWORD against Admin__Username and Admin__Password in deploy/.env."
                 : $"{method} {path} failed with {(int)response.StatusCode}: {detail}");
         }
 

@@ -27,8 +27,8 @@ public class TimeEntryTests(ApiFixture fixture) : ApiTest(fixture)
         return (await response.Content.ReadFromJsonAsync<TimeEntryDto>(Ct))!;
     }
 
-    private static async Task<int> UserIdAsync(HttpClient admin, string email) =>
-        (await admin.GetFromJsonAsync<List<UserDto>>("/api/users", Ct))!.Single(u => u.Email == email).Id;
+    private static async Task<int> UserIdAsync(HttpClient admin, string username) =>
+        (await admin.GetFromJsonAsync<List<UserDto>>("/api/users", Ct))!.Single(u => u.Username == username).Id;
 
     private static Task<HttpResponseMessage> UpdateAsync(HttpClient client, TimeEntryDto entry, SaveTimeEntryRequest request) =>
         client.PutAsJsonAsync($"/api/time-entries/{entry.Id}", new UpdateTimeEntryRequest(request, entry.Version), Ct);
@@ -45,7 +45,7 @@ public class TimeEntryTests(ApiFixture fixture) : ApiTest(fixture)
 
         var entry = await ReportAsync(employee, Entry(job.Id));
 
-        Assert.Equal(await UserIdAsync(admin, ApiFixture.EmployeeEmail), entry.UserId);
+        Assert.Equal(await UserIdAsync(admin, ApiFixture.EmployeeUsername), entry.UserId);
         Assert.Equal("Anna Anställd", entry.UserName);
         Assert.Equal((job.Number, "Mässmonter"), (entry.JobNumber, entry.JobTitle));
         Assert.Equal((Today, 7.5m, "Montering", "Monterade väggar"), (entry.Date, entry.Hours, entry.Activity, entry.Comment));
@@ -57,7 +57,7 @@ public class TimeEntryTests(ApiFixture fixture) : ApiTest(fixture)
         var employee = await Fixture.LoginAsEmployeeAsync();
         var admin = await Fixture.LoginAsAdminAsync();
         var job = await CreateJobAsync(admin);
-        var employeeId = await UserIdAsync(admin, ApiFixture.EmployeeEmail);
+        var employeeId = await UserIdAsync(admin, ApiFixture.EmployeeUsername);
 
         var entry = await ReportAsync(admin, Entry(job.Id, userId: employeeId));
 
@@ -72,7 +72,7 @@ public class TimeEntryTests(ApiFixture fixture) : ApiTest(fixture)
         var employee = await Fixture.LoginAsEmployeeAsync();
         var admin = await Fixture.LoginAsAdminAsync();
         var job = await CreateJobAsync(admin);
-        var adminId = await UserIdAsync(admin, ApiFixture.AdminEmail);
+        var adminId = await UserIdAsync(admin, ApiFixture.AdminUsername);
         var adminEntry = await ReportAsync(admin, Entry(job.Id));
         var ownEntry = await ReportAsync(employee, Entry(job.Id, 1m));
 
@@ -95,7 +95,7 @@ public class TimeEntryTests(ApiFixture fixture) : ApiTest(fixture)
         var admin = await Fixture.LoginAsAdminAsync();
         var job = await CreateJobAsync(admin);
         var other = await CreateJobAsync(admin, "Butiksinredning");
-        var employeeId = await UserIdAsync(admin, ApiFixture.EmployeeEmail);
+        var employeeId = await UserIdAsync(admin, ApiFixture.EmployeeUsername);
         var inRange = await ReportAsync(employee, Entry(job.Id, 1m, new DateOnly(2026, 11, 10)));
         var lastDay = await ReportAsync(employee, Entry(job.Id, 2m, new DateOnly(2026, 11, 12)));
         await ReportAsync(employee, Entry(job.Id, 3m, new DateOnly(2026, 11, 13)));

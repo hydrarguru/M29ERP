@@ -7,7 +7,7 @@ namespace M29.Api.Tests;
 public class DevSeedTests(ApiFixture fixture) : ApiTest(fixture)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private static readonly LoginRequest Admin = new(ApiFixture.AdminEmail, ApiFixture.AdminPassword);
+    private static readonly LoginRequest Admin = new(ApiFixture.AdminUsername, ApiFixture.AdminPassword);
     private static readonly DateOnly Today = DateOnly.FromDateTime(ApiFixture.DefaultNow.UtcDateTime);
 
     [Theory]
@@ -51,9 +51,9 @@ public class DevSeedTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Contains(BudgetLevel.Warning, levels);
         Assert.Contains(BudgetLevel.Over, levels);
 
-        var employees = (await admin.GetFromJsonAsync<List<UserDto>>("/api/users", Ct))!.Where(u => u.Role == Roles.Employee && u.Email.EndsWith("@m29.local")).ToList();
+        var employees = (await admin.GetFromJsonAsync<List<UserDto>>("/api/users", Ct))!.Where(u => u.Role == Roles.Employee && u.Username is "erik" or "sara" or "jonas").ToList();
         Assert.True(employees.Count >= 2);
-        foreach (var employee in employees) await Fixture.LoginAsync(employee.Email, ApiFixture.AdminPassword);
+        foreach (var employee in employees) await Fixture.LoginAsync(employee.Username, ApiFixture.AdminPassword);
     }
 
     [Fact]

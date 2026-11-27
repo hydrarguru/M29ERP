@@ -6,11 +6,11 @@ internal static class Program
 {
     public static async Task<int> Main()
     {
-        var email = Environment.GetEnvironmentVariable("M29_DEV_EMAIL");
+        var username = Environment.GetEnvironmentVariable("M29_DEV_USERNAME");
         var password = Environment.GetEnvironmentVariable("M29_DEV_PASSWORD");
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
-            Console.Error.WriteLine("Set M29_DEV_EMAIL and M29_DEV_PASSWORD to the admin in deploy/.env (Admin__Email, Admin__Password).");
+            Console.Error.WriteLine("Set M29_DEV_USERNAME and M29_DEV_PASSWORD to the admin in deploy/.env (Admin__Username, Admin__Password).");
             return 1;
         }
 
@@ -18,7 +18,7 @@ internal static class Program
         using var client = new HttpClient { BaseAddress = new Uri(url.EndsWith('/') ? url : url + "/") };
         try
         {
-            await DevSeeder.RunAsync(client, new LoginRequest(email, password), DateOnly.FromDateTime(DateTime.Now));
+            await DevSeeder.RunAsync(client, new LoginRequest(username, password), DateOnly.FromDateTime(DateTime.Now));
         }
         catch (Exception e) when (e is InvalidOperationException or HttpRequestException)
         {
@@ -26,7 +26,7 @@ internal static class Program
             return 1;
         }
 
-        Console.WriteLine($"Seeded {client.BaseAddress}. Employees log in with the same password as {email}.");
+        Console.WriteLine($"Seeded {client.BaseAddress}. Employees log in with the same password as {username}.");
         return 0;
     }
 }
