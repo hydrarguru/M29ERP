@@ -382,8 +382,11 @@ public class BoardViewModelTests
         api.Live.StartError = new HttpRequestException();
 
         await board.StartLiveAsync();
+        api.Live.StartError = null;
+        await board.StartLiveAsync();
 
         Assert.Equal(3, board.Columns.Count);
+        Assert.Equal(2, api.Live.Starts);
     }
 }
 

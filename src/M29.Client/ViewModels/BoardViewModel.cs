@@ -81,9 +81,10 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
         {
             await live.StartAsync();
         }
-        catch (Exception e) when (e is HttpRequestException or InvalidOperationException or OperationCanceledException)
+        catch (Exception e) when (e is HttpRequestException or InvalidOperationException or OperationCanceledException or ObjectDisposedException)
         {
-            // The board still reloads on focus and by hand, so a failed connection is not shown as an error.
+            // The board still reloads on focus and by hand, so a failed connection is not shown as an error; the next start retries.
+            await StopLiveAsync();
         }
     }
 

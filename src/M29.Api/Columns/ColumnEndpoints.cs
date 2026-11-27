@@ -64,21 +64,24 @@ public static class ColumnEndpoints
         admin.MapPut("/{id:int}/flags", async (Database db, int id, SetColumnFlagsRequest request) =>
         {
             await using var connection = await db.OpenAsync();
-            await using var transaction = await connection.BeginTransactionAsync();
-            if (request.IsApproved)
+            return await DuplicateKey.RetryDeadlockAsync(async () =>
             {
-                await connection.ExecuteAsync("UPDATE board_columns SET is_approved = FALSE WHERE id <> @id", new { id }, transaction);
-            }
+                await using var transaction = await connection.BeginTransactionAsync();
+                if (request.IsApproved)
+                {
+                    await connection.ExecuteAsync("UPDATE board_columns SET is_approved = FALSE WHERE id <> @id", new { id }, transaction);
+                }
 
-            var rows = await connection.ExecuteAsync(
-                "UPDATE board_columns SET is_done = @IsDone, is_approved = @IsApproved WHERE id = @id", new { id, request.IsDone, request.IsApproved }, transaction);
-            if (rows == 0 && !await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM board_columns WHERE id = @id)", new { id }, transaction))
-            {
-                return Results.NotFound();
-            }
+                var rows = await connection.ExecuteAsync(
+                    "UPDATE board_columns SET is_done = @IsDone, is_approved = @IsApproved WHERE id = @id", new { id, request.IsDone, request.IsApproved }, transaction);
+                if (rows == 0 && !await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM board_columns WHERE id = @id)", new { id }, transaction))
+                {
+                    return Results.NotFound();
+                }
 
-            await transaction.CommitAsync();
-            return Results.Ok((await ListAsync(connection)).Single(c => c.Id == id));
+                await transaction.CommitAsync();
+                return Results.Ok((await ListAsync(connection)).Single(c => c.Id == id));
+            });
         });
 
         admin.MapDelete("/{id:int}", async (Database db, int id) =>

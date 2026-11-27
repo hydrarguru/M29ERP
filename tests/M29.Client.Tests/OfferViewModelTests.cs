@@ -502,4 +502,65 @@ public class OfferViewModelTests
         Assert.Equal(OffersViewModel.NothingToCopyMessage, vm.Notice);
         Assert.Empty(api.Calls);
     }
+
+    [Fact]
+    public async Task A_conflict_on_save_keeps_the_user_on_the_page()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood));
+        var vm = await Load(api);
+        vm.Editor!.Rows[0].Description = "Ändrad";
+        var left = false;
+        vm.ConfirmLeave(() => left = true);
+        api.NextError = new ApiException(HttpStatusCode.Conflict);
+
+        await vm.SaveAndContinueCommand.ExecuteAsync(null);
+
+        Assert.False(left);
+        Assert.Equal(OfferEditViewModel.ConflictMessage, vm.Notice);
+    }
+
+    [Fact]
+    public async Task Status_buttons_are_disabled_while_there_are_unsaved_edits()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood));
+        var editor = (await Load(api)).Editor!;
+        Assert.True(editor.SetStatusCommand.CanExecute(OfferStatus.Sent));
+
+        editor.Rows[0].Description = "Ändrad";
+
+        Assert.False(editor.SetStatusCommand.CanExecute(OfferStatus.Sent));
+    }
+
+    [Fact]
+    public async Task After_saving_in_the_prompt_the_chosen_offer_is_selected_in_the_list()
+    {
+        var api = new FakeApiClient();
+        api.Offers.AddRange([Offer(1, 1, OfferStatus.Draft, AdminWood), Offer(2, 2, OfferStatus.Draft)]);
+        var vm = await Load(api);
+        vm.SelectedOffer = vm.Offers[0];
+        vm.Editor!.Rows[0].Description = "Ändrad";
+        vm.SelectedOffer = vm.Offers[1];
+
+        await vm.SaveAndContinueCommand.ExecuteAsync(null);
+
+        Assert.Contains(vm.SelectedOffer, vm.Offers);
+        Assert.Equal(2, vm.Editor!.Offer.Id);
+    }
+
+    [Fact]
+    public async Task A_second_leave_attempt_cancels_the_first()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood));
+        var vm = await Load(api);
+        vm.Editor!.Rows[0].Description = "Ändrad";
+        var firstCancelled = false;
+        vm.ConfirmLeave(() => { }, () => firstCancelled = true);
+
+        vm.ConfirmLeave(() => { });
+
+        Assert.True(firstCancelled);
+    }
 }

@@ -66,6 +66,7 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
 
     private void Prompt(Func<Task> proceed, Action? cancelled)
     {
+        _cancelled?.Invoke();
         _pending = proceed;
         _cancelled = cancelled;
         HasUnsavedPrompt = true;
@@ -97,8 +98,9 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
         var cancelled = _cancelled;
         (_pending, _cancelled) = (null, null);
         HasUnsavedPrompt = false;
-        if (Editor is not null) await Editor.SaveCommand.ExecuteAsync(null);
-        if (HasUnsavedChanges)
+        var editor = Editor;
+        if (editor is not null) await editor.SaveCommand.ExecuteAsync(null);
+        if (editor is { Saved: false })
         {
             cancelled?.Invoke();
             return;
@@ -137,10 +139,12 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
         if (_ignoreSelection) return;
         if (HasUnsavedChanges && oldValue is not null)
         {
+            var wantedId = newValue?.Id;
             Prompt(() =>
             {
-                ShowEditorFor(newValue);
-                SelectOffer(newValue);
+                var current = Offers.FirstOrDefault(o => o.Id == wantedId);
+                ShowEditorFor(current);
+                SelectOffer(current);
                 return Task.CompletedTask;
             }, null);
             SelectOffer(oldValue);

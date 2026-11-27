@@ -75,6 +75,10 @@ public partial class OfferEditViewModel : ViewModelBase
     [ObservableProperty] public partial string? Error { get; set; }
     [ObservableProperty] public partial bool IsDirty { get; set; }
 
+    public bool Saved { get; private set; }
+
+    partial void OnIsDirtyChanged(bool value) => SetStatusCommand.NotifyCanExecuteChanged();
+
     partial void OnNoteChanged(string? value) => IsDirty = true;
 
     partial void OnValidDaysChanged(decimal? value) => IsDirty = true;
@@ -137,7 +141,7 @@ public partial class OfferEditViewModel : ViewModelBase
         return content is null ? null : ($"Offert {_job.Number} v{Offer.VersionNo}.pdf", content);
     }
 
-    private bool CanSetStatus(string? status) => _isAdmin && status is not null && status != Offer.Status;
+    private bool CanSetStatus(string? status) => _isAdmin && !IsDirty && status is not null && status != Offer.Status;
 
     private async Task SendAsync(Func<Task<int?>> send)
     {
@@ -145,6 +149,7 @@ public partial class OfferEditViewModel : ViewModelBase
         try
         {
             await _reload(await send(), null);
+            Saved = true;
         }
         catch (ApiException e) when (e.Status == HttpStatusCode.Conflict)
         {

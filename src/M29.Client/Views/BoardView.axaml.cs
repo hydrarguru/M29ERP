@@ -13,6 +13,7 @@ public partial class BoardView : UserControl
     private static readonly Cursor DragCursor = new(StandardCursorType.DragMove);
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
     private TopLevel? _topLevel;
+    private BoardViewModel? _liveBoard;
     private Border? _pressedCard;
     private Point _pressPoint;
     private Point _grabOffset;
@@ -32,8 +33,9 @@ public partial class BoardView : UserControl
         if (_topLevel is Window window) window.Activated += OnWindowActivated;
         if (Board is { } board)
         {
-            await board.LoadAsync();
+            _liveBoard = board;
             await board.StartLiveAsync();
+            await board.LoadAsync();
         }
     }
 
@@ -41,12 +43,17 @@ public partial class BoardView : UserControl
     {
         if (_topLevel is Window window) window.Activated -= OnWindowActivated;
         base.OnDetachedFromVisualTree(e);
-        if (Board is { } board) await board.StopLiveAsync();
+        if (_liveBoard is { } board) await board.StopLiveAsync();
+        _liveBoard = null;
     }
 
     private async void OnWindowActivated(object? sender, EventArgs e)
     {
-        if (Board is { } board) await board.LoadAsync();
+        if (Board is { } board)
+        {
+            await board.LoadAsync();
+            await board.StartLiveAsync();
+        }
     }
 
     private async void OnReloadClick(object? sender, RoutedEventArgs e)

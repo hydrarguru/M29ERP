@@ -12,7 +12,7 @@ internal sealed class FileThemeStore : IThemeStore
         {
             return File.Exists(FilePath) ? File.ReadAllText(FilePath).Trim() : null;
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -25,7 +25,7 @@ internal sealed class FileThemeStore : IThemeStore
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, value);
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
         }
     }
