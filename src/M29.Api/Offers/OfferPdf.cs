@@ -22,7 +22,7 @@ public static class OfferPdf
         if (!string.IsNullOrWhiteSpace(company.Name)) lines.Add(company.Name.Trim());
         if (!string.IsNullOrWhiteSpace(company.Address))
         {
-            lines.AddRange(company.Address.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            lines.AddRange(company.Address.Replace("\\n", "\n").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         }
 
         if (!string.IsNullOrWhiteSpace(company.OrgNo)) lines.Add($"Org.nr {company.OrgNo.Trim()}");

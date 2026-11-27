@@ -46,6 +46,10 @@ public class OfferPdfTests
     }
 
     [Fact]
+    public void Company_address_accepts_a_literal_backslash_n_from_an_env_file() =>
+        Assert.Equal(["Gatan 1", "123 45 Ort"], OfferPdf.CompanyLines(new CompanyInfo(null, "Gatan 1\\n123 45 Ort", null, null, null)));
+
+    [Fact]
     public void Render_with_company_details_returns_pdf_bytes() =>
         Assert.Equal("%PDF", Header(OfferPdf.Render(Offer(3), Job, Customer, new DateOnly(2026, 11, 25), new CompanyInfo("M29 Kreateam AB", "Gatan 1\n123 45 Ort", null, "08-123 45", "info@m29.se"))));
 
