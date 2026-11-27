@@ -6,7 +6,7 @@ COPY global.json Directory.Build.props ./
 COPY src/M29.Contracts/ src/M29.Contracts/
 COPY src/M29.Client/ src/M29.Client/
 COPY src/M29.Client.Browser/ src/M29.Client.Browser/
-RUN dotnet publish src/M29.Client.Browser -c Release -o /out
+RUN dotnet publish src/M29.Client.Browser -c Release -o /out -p:RunAOTCompilation=true
 
 FROM caddy:2
 COPY deploy/Caddyfile /etc/caddy/Caddyfile

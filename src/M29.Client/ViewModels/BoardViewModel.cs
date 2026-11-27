@@ -17,8 +17,9 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
 
     private IReadOnlyList<ColumnDto> _columns = [];
     private IReadOnlyList<JobDto> _jobs = [];
-    private Dictionary<int, JobHoursDto> _hours = [];
-    private Dictionary<int, string> _userNames = [];
+    private IReadOnlyList<JobHoursDto> _hours = [];
+    private IReadOnlyList<UserDto> _users = [];
+    private DateOnly _builtFor;
 
     public ObservableCollection<BoardColumnViewModel> Columns { get; } = [];
 
@@ -48,16 +49,19 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
     [ObservableProperty]
     public partial string Filter { get; set; } = "";
 
-    partial void OnFilterChanged(string value) => Rebuild();
+    partial void OnFilterChanged(string value) => ApplyFilter();
 
     public async Task LoadAsync()
     {
         Notice = await ErrorMessages.RunAsync(async () =>
         {
-            _columns = await _api.GetColumnsAsync();
-            _jobs = await _api.GetJobsAsync(null);
-            _hours = (await _api.GetJobHoursAsync(null)).ToDictionary(h => h.JobId);
-            _userNames = (await _api.GetUsersAsync(false)).ToDictionary(u => u.Id, u => u.Name);
+            var columns = await _api.GetColumnsAsync();
+            var jobs = await _api.GetJobsAsync(null);
+            var hours = await _api.GetJobHoursAsync(null);
+            var users = await _api.GetUsersAsync(false);
+            // Rebuilding recreates every card visual, which is slow in the browser, so an unchanged board is left as it is.
+            if (Today() == _builtFor && columns.SequenceEqual(_columns) && jobs.SequenceEqual(_jobs) && hours.SequenceEqual(_hours) && users.SequenceEqual(_users)) return;
+            (_columns, _jobs, _hours, _users) = (columns, jobs, hours, users);
             Rebuild();
         });
     }
@@ -113,7 +117,9 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
 
     private void Rebuild()
     {
-        var today = DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
+        var today = _builtFor = Today();
+        var hours = _hours.ToDictionary(h => h.JobId);
+        var userNames = _users.ToDictionary(u => u.Id, u => u.Name);
         var narrowId = NarrowColumn?.Id;
         Columns.Clear();
         for (var i = 0; i < _columns.Count; i++)
@@ -122,11 +128,11 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
             {
                 HeaderStep = HeaderStep(i, _columns.Count),
             };
-            foreach (var job in _jobs.Where(j => j.ColumnId == column.Id && Matches(j)).OrderBy(j => j.Position))
+            foreach (var job in _jobs.Where(j => j.ColumnId == column.Id).OrderBy(j => j.Position))
             {
-                column.Cards.Add(new JobCardViewModel(job, column, !column.IsLast && job.DeliveryDate < today, _hours.GetValueOrDefault(job.Id))
+                column.Cards.Add(new JobCardViewModel(job, column, !column.IsLast && job.DeliveryDate < today, hours.GetValueOrDefault(job.Id))
                 {
-                    ResponsibleName = job.ResponsibleUserId is { } id ? _userNames.GetValueOrDefault(id) : null,
+                    ResponsibleName = job.ResponsibleUserId is { } id ? userNames.GetValueOrDefault(id) : null,
                 });
             }
 
@@ -134,17 +140,33 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
         }
 
         NarrowColumn = Columns.FirstOrDefault(c => c.Id == narrowId) ?? Columns.FirstOrDefault();
+        ApplyFilter();
     }
 
-    private bool Matches(JobDto job) =>
-        string.IsNullOrWhiteSpace(Filter)
-        || job.Number.Contains(Filter.Trim(), StringComparison.OrdinalIgnoreCase)
-        || job.Title.Contains(Filter.Trim(), StringComparison.CurrentCultureIgnoreCase)
-        || job.CustomerName.Contains(Filter.Trim(), StringComparison.CurrentCultureIgnoreCase);
+    private DateOnly Today() => DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
+
+    private void ApplyFilter()
+    {
+        var term = Filter.Trim();
+        foreach (var column in Columns)
+        {
+            foreach (var card in column.Cards) card.IsVisible = Matches(card.Job, term);
+            column.VisibleCount = column.Cards.Count(c => c.IsVisible);
+        }
+    }
+
+    private static bool Matches(JobDto job, string term) =>
+        term.Length == 0
+        || job.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+        || job.Title.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+        || job.CustomerName.Contains(term, StringComparison.CurrentCultureIgnoreCase);
 }
 
-public sealed class BoardColumnViewModel(int id, string name, bool isFirst, bool isLast)
+public sealed partial class BoardColumnViewModel(int id, string name, bool isFirst, bool isLast) : ObservableObject
 {
+    [ObservableProperty]
+    public partial int VisibleCount { get; set; }
+
     public int Id { get; } = id;
     public string Name { get; } = name;
     public bool IsFirst { get; } = isFirst;
@@ -153,8 +175,11 @@ public sealed class BoardColumnViewModel(int id, string name, bool isFirst, bool
     public ObservableCollection<JobCardViewModel> Cards { get; } = [];
 }
 
-public sealed class JobCardViewModel(JobDto job, BoardColumnViewModel column, bool isOverdue, JobHoursDto? hours = null)
+public sealed partial class JobCardViewModel(JobDto job, BoardColumnViewModel column, bool isOverdue, JobHoursDto? hours = null) : ObservableObject
 {
+    [ObservableProperty]
+    public partial bool IsVisible { get; set; } = true;
+
     public JobDto Job { get; } = job;
     public BoardColumnViewModel Column { get; } = column;
     public int Id => Job.Id;

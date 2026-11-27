@@ -113,18 +113,63 @@ public class BoardViewModelTests
         var board = await LoadedBoard(api);
 
         board.Filter = "mäss";
-        var byTitle = board.Columns[0].Cards.Select(c => c.Id).ToList();
+        var byTitle = VisibleIds(board.Columns[0]);
         board.Filter = "beta";
-        var byCustomer = board.Columns[0].Cards.Select(c => c.Id).ToList();
+        var byCustomer = VisibleIds(board.Columns[0]);
         board.Filter = "2611-03";
-        var byNumber = board.Columns[0].Cards.Select(c => c.Id).ToList();
+        var byNumber = VisibleIds(board.Columns[0]);
         board.Filter = "";
 
         Assert.Equal([1], byTitle);
         Assert.Equal([2], byCustomer);
         Assert.Equal([3], byNumber);
-        Assert.Equal(3, board.Columns[0].Cards.Count);
+        Assert.Equal([1, 2, 3], VisibleIds(board.Columns[0]));
     }
+
+    [Fact]
+    public async Task Filter_hides_cards_without_recreating_them_and_counts_the_visible_ones()
+    {
+        var api = Api();
+        api.Jobs.AddRange([Job(1, 10, 0, "Mässmonter"), Job(2, 10, 1, "Skylt")]);
+        var board = await LoadedBoard(api);
+        var column = board.Columns[0];
+        var cards = column.Cards.ToList();
+
+        board.Filter = "skylt";
+
+        Assert.Same(column, board.Columns[0]);
+        Assert.Equal(cards, column.Cards);
+        Assert.Equal((false, true, 1), (cards[0].IsVisible, cards[1].IsVisible, column.VisibleCount));
+    }
+
+    [Fact]
+    public async Task Filter_survives_a_reload()
+    {
+        var api = Api();
+        api.Jobs.AddRange([Job(1, 10, 0, "Mässmonter"), Job(2, 10, 1, "Skylt")]);
+        var board = await LoadedBoard(api);
+        board.Filter = "skylt";
+        api.Jobs.Add(Job(3, 10, 2, "Mässvägg"));
+
+        await board.LoadAsync();
+
+        Assert.Equal([2], VisibleIds(board.Columns[0]));
+    }
+
+    [Fact]
+    public async Task Reload_with_unchanged_data_keeps_the_existing_cards()
+    {
+        var api = Api();
+        api.Jobs.Add(Job(1, 10, 0));
+        var board = await LoadedBoard(api);
+        var column = board.Columns[0];
+
+        await board.LoadAsync();
+
+        Assert.Same(column, board.Columns[0]);
+    }
+
+    private static List<int> VisibleIds(BoardColumnViewModel column) => column.Cards.Where(c => c.IsVisible).Select(c => c.Id).ToList();
 
     [Fact]
     public async Task Overdue_only_when_not_in_last_column()

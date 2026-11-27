@@ -76,6 +76,9 @@
             <Setter Property="ClipToBounds" Value="True" />
             <Setter Property="CornerRadius" Value="{StaticResource M29.Radius}" />
         </Style>
+        <Style Selector="ItemsControl.cards > ContentPresenter" x:DataType="vm:JobCardViewModel">
+            <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+        </Style>
         <Style Selector="Border.jobcard:pointerover">
             <Setter Property="BorderBrush" Value="{DynamicResource M29.BorderStrong}" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #1F000000" />
@@ -209,7 +212,7 @@
                                             Classes.s4="{Binding HeaderStep, Converter={x:Static v:DisplayText.StepConverter}, ConverterParameter=4}">
                                         <TextBlock>
                                             <Run Text="{Binding Name}" />
-                                            <Run Text="{Binding Cards.Count, StringFormat='· {0}'}" />
+                                            <Run Text="{Binding VisibleCount, StringFormat='· {0}'}" />
                                         </TextBlock>
                                     </Border>
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -242,7 +245,7 @@
                                     <DataTemplate x:DataType="vm:BoardColumnViewModel">
                                         <TextBlock>
                                             <Run Text="{Binding Name}" />
-                                            <Run Text="{Binding Cards.Count, StringFormat='· {0}'}" />
+                                            <Run Text="{Binding VisibleCount, StringFormat='· {0}'}" />
                                         </TextBlock>
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
