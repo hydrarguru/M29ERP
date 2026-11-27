@@ -297,4 +297,58 @@ public class MainViewModelTests
         Assert.Contains(true, states);
         Assert.False(states[^1]);
     }
+
+    [Fact]
+    public async Task Storage_status_is_online_after_login_when_the_api_says_so()
+    {
+        var (main, _) = await LoggedIn();
+
+        Assert.True(main.StorageOnline);
+        Assert.Equal("Nextcloud: online", main.StorageStatusText);
+    }
+
+    [Fact]
+    public async Task Storage_status_follows_the_latest_answer()
+    {
+        var (main, api) = await LoggedIn();
+        api.StorageOnline = false;
+
+        await main.RefreshStorageStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(main.StorageOnline);
+        Assert.Equal("Nextcloud: offline", main.StorageStatusText);
+    }
+
+    [Fact]
+    public async Task Storage_status_is_unknown_when_the_api_cannot_be_reached()
+    {
+        var (main, api) = await LoggedIn();
+        api.NextError = new HttpRequestException();
+
+        await main.RefreshStorageStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(main.StorageOnline);
+        Assert.Equal("Nextcloud: okänd", main.StorageStatusText);
+    }
+
+    [Fact]
+    public async Task Logging_out_clears_the_storage_status()
+    {
+        var (main, _) = await LoggedIn();
+
+        main.LogoutCommand.Execute(null);
+
+        Assert.Null(main.StorageOnline);
+    }
+
+    [Fact]
+    public async Task An_answer_for_a_cancelled_poll_is_ignored()
+    {
+        var (main, api) = await LoggedIn();
+        api.StorageOnline = false;
+
+        await main.RefreshStorageStatusAsync(new CancellationToken(canceled: true));
+
+        Assert.True(main.StorageOnline);
+    }
 }

@@ -54,6 +54,8 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
         SendAsync(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/columns" : $"api/columns/{id}",
             JsonContent.Create(request, Json.SaveNameRequest), Json.ColumnDto);
 
+    public Task<StorageStatusDto> GetStorageStatusAsync() => GetAsync("api/status/storage", Json.StorageStatusDto);
+
     public Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request) =>
         SendAsync(HttpMethod.Put, $"api/columns/{id}/flags", JsonContent.Create(request, Json.SetColumnFlagsRequest), Json.ColumnDto);
 

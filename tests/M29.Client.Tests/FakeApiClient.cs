@@ -16,6 +16,7 @@ public sealed class FakeApiClient : IApiClient
     public List<JobHoursDto> JobHours { get; } = [];
     public List<object> Calls { get; } = [];
     public Exception? NextError { get; set; }
+    public bool StorageOnline { get; set; } = true;
 
     public event Action? Unauthorized;
 
@@ -79,6 +80,8 @@ public sealed class FakeApiClient : IApiClient
 
     public Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request) =>
         Record(("set-column-flags", id, request), Columns.Single(c => c.Id == id) with { IsDone = request.IsDone, IsApproved = request.IsApproved });
+
+    public Task<StorageStatusDto> GetStorageStatusAsync() => Get(new StorageStatusDto(StorageOnline));
 
     public Task DeleteColumnAsync(int id) => Record(("delete-column", id), 0);
 

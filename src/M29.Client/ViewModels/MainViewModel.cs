@@ -9,7 +9,10 @@ public partial class MainViewModel : ViewModelBase
 {
     public const string LoggedOutMessage = "Du har loggats ut. Logga in igen.";
 
+    private static readonly TimeSpan StorageStatusInterval = TimeSpan.FromSeconds(30);
+
     private readonly IApiClient _api;
+    private CancellationTokenSource? _storagePolling;
 
     public MainViewModel(IApiClient api)
     {
@@ -26,6 +29,55 @@ public partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(NavItems))]
     [NotifyCanExecuteChangedFor(nameof(ShowAdminCommand))]
     public partial UserDto? CurrentUser { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StorageStatusText), nameof(IsStorageOnline), nameof(IsStorageOffline))]
+    public partial bool? StorageOnline { get; set; }
+
+    public string StorageStatusText => StorageOnline switch
+    {
+        true => "Nextcloud: online",
+        false => "Nextcloud: offline",
+        _ => "Nextcloud: okänd",
+    };
+
+    public bool IsStorageOnline => StorageOnline == true;
+
+    public bool IsStorageOffline => StorageOnline == false;
+
+    public async Task RefreshStorageStatusAsync(CancellationToken token = default)
+    {
+        bool? online = null;
+        await ErrorMessages.RunAsync(async () => online = (await _api.GetStorageStatusAsync()).Online);
+        if (!token.IsCancellationRequested) StorageOnline = online;
+    }
+
+    private void StartStoragePolling()
+    {
+        StopStoragePolling();
+        var source = _storagePolling = new CancellationTokenSource();
+        _ = PollStorageAsync(source.Token);
+    }
+
+    private void StopStoragePolling()
+    {
+        _storagePolling?.Cancel();
+        _storagePolling = null;
+        StorageOnline = null;
+    }
+
+    private async Task PollStorageAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(StorageStatusInterval);
+        await RefreshStorageStatusAsync(token);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token)) await RefreshStorageStatusAsync(token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
 
     public bool IsAdmin => CurrentUser?.Role == Roles.Admin;
 
@@ -136,6 +188,7 @@ public partial class MainViewModel : ViewModelBase
         Leave(() =>
         {
             _api.Logout();
+            StopStoragePolling();
             Select(null);
             CurrentUser = null;
             CurrentPage = new LoginViewModel(_api, OnLoggedIn);
@@ -174,11 +227,13 @@ public partial class MainViewModel : ViewModelBase
     private void OnLoggedIn(UserDto user)
     {
         CurrentUser = user;
+        StartStoragePolling();
         ShowBoard();
     }
 
     private void OnUnauthorized()
     {
+        StopStoragePolling();
         Select(null);
         CurrentUser = null;
         CurrentPage = new LoginViewModel(_api, OnLoggedIn, LoggedOutMessage);

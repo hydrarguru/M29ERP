@@ -32,6 +32,8 @@ public interface IApiClient
 
     Task<ColumnDto> SaveColumnAsync(int? id, SaveNameRequest request);
 
+    Task<StorageStatusDto> GetStorageStatusAsync();
+
     Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request);
 
     Task DeleteColumnAsync(int id);
