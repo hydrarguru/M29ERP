@@ -18,6 +18,8 @@ public static class AdminBootstrap
             throw new InvalidOperationException("No users exist. Set Admin:Username and Admin:Password to create the first admin.");
         }
 
+        if (UserStore.ValidateUsername(username) is { } invalid) throw new InvalidOperationException($"Admin:Username is invalid. {invalid}");
+
         await UserStore.CreateAsync(connection, new CreateUserRequest(username, "Admin", password, Roles.Admin));
     }
 }

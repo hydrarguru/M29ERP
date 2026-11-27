@@ -1,5 +1,7 @@
 using Dapper;
+using M29.Api.Auth;
 using M29.Api.Db;
+using Microsoft.Extensions.Configuration;
 using MySqlConnector;
 
 namespace M29.Api.Tests;
@@ -59,6 +61,23 @@ public class MigrationTests(ApiFixture fixture) : ApiTest(fixture)
         await using var connection = await DatabaseBeforeUsernamesAsync("erik@m29.local", "Erik@other.se");
 
         await Assert.ThrowsAsync<MySqlException>(() => connection.ExecuteAsync(Migrator.ReadScript("0010_username.sql")));
+    }
+
+    [Theory]
+    [InlineData("admin@example.se")]
+    [InlineData("a")]
+    public async Task Admin_bootstrap_rejects_an_invalid_username(string username)
+    {
+        await using var connection = await DatabaseBeforeUsernamesAsync();
+        await connection.ExecuteAsync(Migrator.ReadScript("0010_username.sql"));
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Admin:Username"] = username,
+            ["Admin:Password"] = "admin-password-1",
+        }).Build();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => AdminBootstrap.EnsureAdminAsync(connection, configuration));
+        Assert.Equal(0, await connection.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM users"));
     }
 
     private static readonly string[] ScriptsBeforeUsernames =

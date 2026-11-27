@@ -116,7 +116,9 @@ Profilen `local-db` lägger till en MariaDB-container (`db`) i Docker Compose, s
 
 3. Stoppa med `docker compose -f deploy/docker-compose.yml --profile local-db down`. Datan ligger kvar i volymen `db_data`. Lägg till `-v` för att tömma databasen, till exempel innan testdatan körs om.
 
-Adminlösenordet i `Admin__Password` används bara när databasen är tom. Användare loggar in med användarnamn. Migrationen `0010_username.sql` gav befintliga användare delen före @ i deras e-postadress som användarnamn och tog bort e-posten. Om två adresser har samma del före @ stoppas migrationen och API:t startar inte. Ändra då den ena raden för hand och starta om. Byter du det i filen efteråt gäller fortfarande det gamla, tills databasen töms.
+Adminlösenordet i `Admin__Password` används bara när databasen är tom. Byter du det i filen efteråt gäller fortfarande det gamla, tills databasen töms.
+
+Användare loggar in med användarnamn. Migrationen `0010_username.sql` ger befintliga användare delen före @ i deras e-postadress som användarnamn och tar bort e-posten. Migrationen stoppas och API:t startar inte om två adresser har samma del före @ (oavsett skiftläge) eller om delen före @ är längre än 50 tecken. Ändra då kolumnen `username` på den raden för hand och starta om API:t. Migrationen fortsätter där den stannade och behåller det ändrade värdet.
 
 ### Testdata
 
