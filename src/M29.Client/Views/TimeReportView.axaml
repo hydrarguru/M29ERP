@@ -8,16 +8,10 @@
     <ScrollViewer>
         <Grid Margin="24,20">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="960" />
+                <ColumnDefinition Width="*" MaxWidth="760" />
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="16">
             <TextBlock Text="Tidrapport" Classes="h1" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Dag" Command="{Binding ShowDayCommand}" Classes.primary="{Binding !ShowWeek}" />
-                <Button Content="Vecka" Command="{Binding ShowWeekViewCommand}" Classes.primary="{Binding ShowWeek}" />
-            </StackPanel>
-            <ContentControl Content="{Binding Week}" IsVisible="{Binding ShowWeek}" />
-            <StackPanel Spacing="16" IsVisible="{Binding !ShowWeek}">
             <WrapPanel ItemSpacing="16" LineSpacing="12">
                 <StackPanel Spacing="6" IsVisible="{Binding CanPickPerson}">
                     <TextBlock Text="Person" Classes="label" />
@@ -118,7 +112,6 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
-            </StackPanel>
             </StackPanel>
         </Grid>
     </ScrollViewer>

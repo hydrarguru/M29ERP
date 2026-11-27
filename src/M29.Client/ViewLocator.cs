@@ -19,7 +19,6 @@ public class ViewLocator : IDataTemplate
         FilesViewModel => new FilesView(),
         FollowUpViewModel => new FollowUpView(),
         TimeReportViewModel => new TimeReportView(),
-        WeekGridViewModel => new WeekGridView(),
         SupplierQuotesViewModel => new SupplierQuotesView(),
         AdminViewModel => new AdminView(),
         null => null,

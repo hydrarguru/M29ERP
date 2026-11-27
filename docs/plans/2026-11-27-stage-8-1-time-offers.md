@@ -10,6 +10,8 @@
 
 ## Beslut
 
+Ändring efter bygget: veckovyn (Task 2) är borttagen på användarens begäran. Tidrapporten är kvar per dag. Aktivitetslistan finns kvar.
+
 Användarens val:
 - Aktiviteter: global lista som admin redigerar, fritext bort.
 - Veckovy: rutnät man fyller i, rader = uppdrag + aktivitet, kolumner = måndag–söndag.

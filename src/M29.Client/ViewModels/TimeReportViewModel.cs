@@ -73,7 +73,6 @@ public partial class TimeReportViewModel : ViewModelBase
                 IReadOnlyList<UserDto> people = CanPickPerson ? await _api.GetUsersAsync(activeOnly: true) : [_currentUser];
                 Replace(JobOptions, jobs);
                 Replace(ActivityOptions, activities.Select(a => a.Name));
-                Week = new WeekGridViewModel(_api, _time, jobs, activities) { Person = _currentUser };
                 Replace(People, people);
                 SelectedPerson = People.FirstOrDefault(p => p.Id == _currentUser.Id) ?? People.FirstOrDefault();
             });
@@ -86,34 +85,7 @@ public partial class TimeReportViewModel : ViewModelBase
 
     partial void OnDateChanged(DateTime value) => ReloadIfLoaded();
 
-    partial void OnSelectedPersonChanged(UserDto? value)
-    {
-        if (Week is not null)
-        {
-            Week.Person = value;
-            if (ShowWeek) _ = Week.LoadAsync();
-        }
-
-        ReloadIfLoaded();
-    }
-
-    [ObservableProperty] public partial WeekGridViewModel? Week { get; set; }
-
-    [ObservableProperty] public partial bool ShowWeek { get; set; }
-
-    [RelayCommand]
-    private async Task ShowDayAsync()
-    {
-        ShowWeek = false;
-        await ReloadAsync(null);
-    }
-
-    [RelayCommand]
-    private async Task ShowWeekViewAsync()
-    {
-        ShowWeek = true;
-        if (Week is not null) await Week.LoadAsync();
-    }
+    partial void OnSelectedPersonChanged(UserDto? value) => ReloadIfLoaded();
 
     private async void ReloadIfLoaded()
     {
