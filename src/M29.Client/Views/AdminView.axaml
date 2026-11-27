@@ -170,6 +170,39 @@
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
+                <TabItem Header="Företag och offert" DataContext="{Binding Settings}">
+                    <ScrollViewer Margin="0,12,0,0">
+                        <Grid x:DataType="vm:SettingsAdminViewModel">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="560" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Text="Nya offerter" Classes="h2" />
+                                <TextBlock Text="Moms (%)" Classes="label" />
+                                <NumericUpDown Value="{Binding VatPercent}" Minimum="0" Maximum="100" FormatString="N2" ShowButtonSpinner="False"
+                                               NumberFormat="{x:Static c:OfferMath.SwedishNumbers}" AutomationProperties.Name="Moms i procent" />
+                                <TextBlock Text="Giltighetstid (dagar)" Classes="label" />
+                                <NumericUpDown Value="{Binding ValidDays}" Minimum="1" Maximum="365" FormatString="0" AutomationProperties.Name="Giltighetstid i dagar" />
+                                <TextBlock Text="Betalningsvillkor (dagar netto)" Classes="label" />
+                                <NumericUpDown Value="{Binding PaymentDays}" Minimum="1" Maximum="365" FormatString="0" AutomationProperties.Name="Betalningsvillkor i dagar netto" />
+                                <TextBlock Text="M29 på offert-PDF:en" Classes="h2" Margin="0,8,0,0" />
+                                <TextBlock Text="Namn" Classes="label" />
+                                <TextBox Text="{Binding CompanyName}" MaxLength="200" AutomationProperties.Name="Företagsnamn" />
+                                <TextBlock Text="Adress" Classes="label" />
+                                <TextBox Text="{Binding CompanyAddress}" AcceptsReturn="True" TextWrapping="Wrap" Height="80" MaxLength="500" AutomationProperties.Name="Adress" />
+                                <TextBlock Text="Organisationsnummer" Classes="label" />
+                                <TextBox Text="{Binding CompanyOrgNo}" MaxLength="50" AutomationProperties.Name="Organisationsnummer" />
+                                <TextBlock Text="Telefon" Classes="label" />
+                                <TextBox Text="{Binding CompanyPhone}" MaxLength="50" AutomationProperties.Name="Telefon" />
+                                <TextBlock Text="E-post" Classes="label" />
+                                <TextBox Text="{Binding CompanyEmail}" MaxLength="254" AutomationProperties.Name="E-post" />
+                                <Button Content="Spara" Classes="primary" Command="{Binding SaveCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </TabItem>
             </TabControl>
         </DockPanel>
     </Panel>

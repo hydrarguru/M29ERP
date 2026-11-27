@@ -4,8 +4,6 @@ namespace M29.Contracts;
 
 public static class OfferMath
 {
-    public const decimal VatRate = 0.25m;
-
     // Built by hand because the browser client may run without culture data for sv-SE.
     public static NumberFormatInfo SwedishNumbers { get; } = new()
     {
@@ -21,10 +19,10 @@ public static class OfferMath
 
     public static decimal Amount(decimal quantity, decimal unitPrice) => Round(quantity * unitPrice);
 
-    public static (decimal Subtotal, decimal Vat, decimal Total) Totals(IEnumerable<decimal> amounts)
+    public static (decimal Subtotal, decimal Vat, decimal Total) Totals(IEnumerable<decimal> amounts, decimal vatPercent)
     {
         var subtotal = amounts.Sum();
-        var vat = Round(subtotal * VatRate);
+        var vat = Round(subtotal * vatPercent / 100);
         return (subtotal, vat, subtotal + vat);
     }
 

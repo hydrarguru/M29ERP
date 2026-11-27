@@ -5,6 +5,7 @@ using M29.Api.Customers;
 using M29.Api.Db;
 using M29.Api.Files;
 using M29.Api.Jobs;
+using M29.Api.Settings;
 using M29.Contracts;
 using MySqlConnector;
 
@@ -23,7 +24,7 @@ public static class OfferEndpoints
     private const string SelectOffers =
         """
         SELECT o.id, o.job_id AS JobId, o.version_no AS VersionNo, o.status, o.note, o.created_at AS CreatedAt,
-               o.sent_at AS SentAt, o.version, o.valid_days AS ValidDays, o.payment_days AS PaymentDays
+               o.sent_at AS SentAt, o.version, o.valid_days AS ValidDays, o.payment_days AS PaymentDays, o.vat_percent AS VatPercent
         FROM offers o
         """;
 
@@ -42,20 +43,21 @@ public static class OfferEndpoints
             return Results.Ok(await QueryAsync(connection, "o.job_id = @jobId", new { jobId }, ShowCost(user)));
         });
 
-        api.MapPost("/jobs/{jobId:int}/offers", async (Database db, TimeProvider time, IConfiguration configuration, int jobId, CreateOfferRequest request) =>
+        api.MapPost("/jobs/{jobId:int}/offers", async (Database db, TimeProvider time, int jobId, CreateOfferRequest request) =>
         {
             await using var connection = await db.OpenAsync();
             if (!await JobExistsAsync(connection, jobId)) return Results.NotFound();
             var source = request.CopyFromOfferId is { } sourceId ? await FindAsync(connection, sourceId, showCost: true) : null;
             if (request.CopyFromOfferId is not null && source?.JobId != jobId) return Results.Problem("The offer to copy belongs to another job.", statusCode: 400);
 
+            var settings = await SettingsStore.GetAsync(connection);
             var id = await DuplicateKey.RetryAsync(async () =>
             {
                 await using var transaction = await connection.BeginTransactionAsync();
                 var offerId = await connection.ExecuteScalarAsync<int>(
                     """
-                    INSERT INTO offers (job_id, version_no, note, created_at, valid_days, payment_days)
-                    SELECT @jobId, COALESCE(MAX(version_no), 0) + 1, @Note, @CreatedAt, @ValidDays, @PaymentDays FROM offers WHERE job_id = @jobId;
+                    INSERT INTO offers (job_id, version_no, note, created_at, valid_days, payment_days, vat_percent)
+                    SELECT @jobId, COALESCE(MAX(version_no), 0) + 1, @Note, @CreatedAt, @ValidDays, @PaymentDays, @VatPercent FROM offers WHERE job_id = @jobId;
                     SELECT LAST_INSERT_ID();
                     """,
                     new
@@ -63,8 +65,9 @@ public static class OfferEndpoints
                         jobId,
                         source?.Note,
                         CreatedAt = time.GetUtcNow().UtcDateTime,
-                        ValidDays = source?.ValidDays ?? DefaultDays(configuration, "Offer:ValidDays"),
-                        PaymentDays = source?.PaymentDays ?? DefaultDays(configuration, "Offer:PaymentDays"),
+                        ValidDays = source?.ValidDays ?? settings.ValidDays,
+                        PaymentDays = source?.PaymentDays ?? settings.PaymentDays,
+                        VatPercent = source?.VatPercent ?? settings.VatPercent,
                     }, transaction);
                 if (source is not null)
                 {
@@ -122,13 +125,13 @@ public static class OfferEndpoints
             return Results.Ok(await FindAsync(connection, id, showCost: true));
         }).RequireAuthorization(AuthSetup.AdminPolicy);
 
-        offers.MapGet("/{id:int}/pdf", async (Database db, TimeProvider time, IConfiguration configuration, int id) =>
+        offers.MapGet("/{id:int}/pdf", async (Database db, TimeProvider time, int id) =>
         {
             await using var connection = await db.OpenAsync();
-            return await RenderPdfAsync(connection, id, time, configuration) is { } pdf ? Results.File(pdf.Content, "application/pdf", pdf.FileName) : Results.NotFound();
+            return await RenderPdfAsync(connection, id, time) is { } pdf ? Results.File(pdf.Content, "application/pdf", pdf.FileName) : Results.NotFound();
         });
 
-        offers.MapPost("/{id:int}/status", async (Database db, TimeProvider time, IConfiguration configuration, JobFolders folders, IFileStore store, ILoggerFactory loggers, int id, SetOfferStatusRequest request) =>
+        offers.MapPost("/{id:int}/status", async (Database db, TimeProvider time, JobFolders folders, IFileStore store, ILoggerFactory loggers, int id, SetOfferStatusRequest request) =>
         {
             if (!OfferStatus.All.Contains(request.Status)) return Results.Problem("Unknown status.", statusCode: 400);
 
@@ -161,7 +164,7 @@ public static class OfferEndpoints
                 return Results.Problem("Another offer for this job is already approved.", statusCode: 409);
             }
 
-            if (request.Status == OfferStatus.Sent) await StorePdfAsync(connection, id, time, configuration, folders, store, loggers.CreateLogger("M29.Api.Offers"));
+            if (request.Status == OfferStatus.Sent) await StorePdfAsync(connection, id, time, folders, store, loggers.CreateLogger("M29.Api.Offers"));
             return Results.Ok(await FindAsync(connection, id, showCost: true));
         }).RequireAuthorization(AuthSetup.AdminPolicy);
 
@@ -174,20 +177,20 @@ public static class OfferEndpoints
         }).RequireAuthorization(AuthSetup.AdminPolicy);
     }
 
-    private static async Task<RenderedPdf?> RenderPdfAsync(MySqlConnection connection, int id, TimeProvider time, IConfiguration configuration)
+    private static async Task<RenderedPdf?> RenderPdfAsync(MySqlConnection connection, int id, TimeProvider time)
     {
         if (await FindAsync(connection, id, showCost: false) is not { } offer) return null;
         var job = (await JobEndpoints.FindAsync(connection, offer.JobId))!;
         var customer = (await CustomerEndpoints.FindAsync(connection, job.CustomerId))!;
         var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(offer.SentAt is { } sentAt ? new DateTimeOffset(sentAt) : time.GetUtcNow(), JobNumber.Stockholm).DateTime);
-        return new RenderedPdf(OfferPdf.Render(offer, job, customer, date, CompanyInfo.From(configuration)), $"Offert {job.Number} v{offer.VersionNo}.pdf", job, customer);
+        return new RenderedPdf(OfferPdf.Render(offer, job, customer, date, CompanyInfo.From(await SettingsStore.GetAsync(connection))), $"Offert {job.Number} v{offer.VersionNo}.pdf", job, customer);
     }
 
-    private static async Task StorePdfAsync(MySqlConnection connection, int id, TimeProvider time, IConfiguration configuration, JobFolders folders, IFileStore store, ILogger logger)
+    private static async Task StorePdfAsync(MySqlConnection connection, int id, TimeProvider time, JobFolders folders, IFileStore store, ILogger logger)
     {
         try
         {
-            if (await RenderPdfAsync(connection, id, time, configuration) is not { } pdf) return;
+            if (await RenderPdfAsync(connection, id, time) is not { } pdf) return;
             var path = await folders.EnsureAsync(pdf.Customer.Number, pdf.Customer.Name, pdf.Job.Number, pdf.Job.Title, FileFolder.Offers);
             await store.SaveUniqueAsync(path, pdf.FileName, pdf.Content);
         }
@@ -207,11 +210,11 @@ public static class OfferEndpoints
                 showRowCost ? row.Price : null, showRowCost ? row.MarkupPercent : null,
                 unitPrice, OfferMath.Amount(row.Quantity, unitPrice));
         }).ToList();
-        var (subtotal, vat, total) = OfferMath.Totals(dtoRows.Select(r => r.Amount));
+        var (subtotal, vat, total) = OfferMath.Totals(dtoRows.Select(r => r.Amount), offer.VatPercent);
         return new OfferDto(offer.Id, offer.JobId, offer.VersionNo, offer.Status, offer.Note,
             DateTime.SpecifyKind(offer.CreatedAt, DateTimeKind.Utc),
             offer.SentAt is { } sentAt ? DateTime.SpecifyKind(sentAt, DateTimeKind.Utc) : null,
-            dtoRows, subtotal, vat, total, offer.Version, offer.ValidDays, offer.PaymentDays);
+            dtoRows, subtotal, vat, total, offer.Version, offer.ValidDays, offer.PaymentDays, offer.VatPercent);
     }
 
     public static async Task<OfferDto?> FindAsync(MySqlConnection connection, int id, bool showCost) =>
@@ -225,9 +228,6 @@ public static class OfferEndpoints
         var rows = (await connection.QueryAsync<OfferRowRecord>($"{SelectRows} WHERE {filter} ORDER BY r.position", parameters)).ToLookup(r => r.OfferId);
         return offers.Select(o => ToDto(o, rows[o.Id], showCost)).ToList();
     }
-
-    private static int DefaultDays(IConfiguration configuration, string key) =>
-        int.TryParse(configuration[key], out var days) && days is >= 1 and <= MaxTermDays ? days : 30;
 
     private static string? Validate(string? note, IReadOnlyList<SaveOfferRowRequest> rows, int validDays, int paymentDays)
     {
@@ -262,7 +262,7 @@ public static class OfferEndpoints
 
     private sealed record RenderedPdf(byte[] Content, string FileName, JobDto Job, CustomerDto Customer);
 
-    public sealed record OfferRecord(int Id, int JobId, int VersionNo, string Status, string? Note, DateTime CreatedAt, DateTime? SentAt, int Version, int ValidDays, int PaymentDays);
+    public sealed record OfferRecord(int Id, int JobId, int VersionNo, string Status, string? Note, DateTime CreatedAt, DateTime? SentAt, int Version, int ValidDays, int PaymentDays, decimal VatPercent);
 
     public sealed record OfferRowRecord(int OfferId, string Kind, string Description, decimal Quantity, decimal Price, decimal MarkupPercent);
 }

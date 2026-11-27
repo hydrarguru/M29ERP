@@ -1,0 +1,6 @@
+CREATE TABLE settings (
+    name VARCHAR(50) NOT NULL PRIMARY KEY,
+    value VARCHAR(1000) NOT NULL
+) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_swedish_ci;
+
+ALTER TABLE offers ADD COLUMN vat_percent DECIMAL(5, 2) NOT NULL DEFAULT 25;

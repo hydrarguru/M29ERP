@@ -39,7 +39,8 @@ public record OfferDto(
     decimal Total,
     int Version,
     int ValidDays = 30,
-    int PaymentDays = 30);
+    int PaymentDays = 30,
+    decimal VatPercent = 25m);
 
 public record SaveOfferRowRequest(string Kind, string Description, decimal Quantity, decimal Price, decimal MarkupPercent);
 

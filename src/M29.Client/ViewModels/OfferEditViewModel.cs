@@ -63,6 +63,8 @@ public partial class OfferEditViewModel : ViewModelBase
 
     public bool IsEditable => _isAdmin && Offer.Status == OfferStatus.Draft;
 
+    public string VatLabel => $"Moms {Offer.VatPercent.ToString("0.##", OfferMath.SwedishNumbers)} %";
+
     public decimal Subtotal => Totals().Subtotal;
 
     public decimal Vat => Totals().Vat;
@@ -171,7 +173,7 @@ public partial class OfferEditViewModel : ViewModelBase
         Rows.Add(row);
     }
 
-    private (decimal Subtotal, decimal Vat, decimal Total) Totals() => OfferMath.Totals(Rows.Select(r => r.Amount));
+    private (decimal Subtotal, decimal Vat, decimal Total) Totals() => OfferMath.Totals(Rows.Select(r => r.Amount), Offer.VatPercent);
 
     private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
     {

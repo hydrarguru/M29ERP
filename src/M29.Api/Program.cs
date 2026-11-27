@@ -7,6 +7,7 @@ using M29.Api.FollowUp;
 using M29.Api.Jobs;
 using M29.Api.Offers;
 using M29.Api.Realtime;
+using M29.Api.Settings;
 using M29.Api.Status;
 using M29.Api.TimeEntries;
 using M29.Api.Db;
@@ -62,6 +63,7 @@ api.MapClaimEndpoints();
 api.MapStatusEntryEndpoints();
 api.MapStatusReportEndpoints();
 api.MapStatusEndpoints();
+api.MapSettingsEndpoints();
 app.MapHub<BoardHub>(BoardHub.Path);
 
 app.Run();

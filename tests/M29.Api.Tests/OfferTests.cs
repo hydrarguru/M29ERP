@@ -463,7 +463,7 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
-    public async Task New_offer_has_the_default_terms()
+    public async Task New_offer_has_the_default_terms_when_nothing_is_saved()
     {
         var admin = await Fixture.LoginAsAdminAsync();
         var job = await CreateJobAsync(admin);
@@ -549,5 +549,53 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
         var sent = await SetStatusAsync(admin, rows!, OfferStatus.Sent);
 
         Assert.Equal(OfferStatus.Sent, sent.Status);
+    }
+
+    [Fact]
+    public async Task New_offer_takes_terms_and_vat_from_the_settings()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        await admin.PutAsJsonAsync("/api/settings", SettingsDto.Defaults with { VatPercent = 12m, ValidDays = 20, PaymentDays = 15 }, Ct);
+        var job = await CreateJobAsync(admin);
+
+        var offer = await CreateOfferAsync(admin, job.Id);
+
+        Assert.Equal((20, 15, 12m), (offer.ValidDays, offer.PaymentDays, offer.VatPercent));
+    }
+
+    [Fact]
+    public async Task Changing_the_settings_later_does_not_change_existing_offers()
+    {
+        var (admin, _, offer) = await OfferWithRowsAsync();
+        await admin.PutAsJsonAsync("/api/settings", SettingsDto.Defaults with { VatPercent = 6m }, Ct);
+
+        var reread = await admin.GetFromJsonAsync<OfferDto>($"/api/offers/{offer.Id}", Ct);
+
+        Assert.Equal(25m, reread!.VatPercent);
+        Assert.Equal(OfferMath.Totals(reread.Rows.Select(r => r.Amount), 25m).Vat, reread.Vat);
+    }
+
+    [Fact]
+    public async Task Offer_totals_use_the_offers_own_vat()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        await admin.PutAsJsonAsync("/api/settings", SettingsDto.Defaults with { VatPercent = 12m }, Ct);
+        var job = await CreateJobAsync(admin);
+        var offer = await CreateOfferAsync(admin, job.Id);
+
+        var saved = await (await UpdateAsync(admin, offer, Work)).Content.ReadFromJsonAsync<OfferDto>(Ct);
+
+        Assert.Equal((5200m, 624m, 5824m), (saved!.Subtotal, saved.Vat, saved.Total));
+    }
+
+    [Fact]
+    public async Task A_copy_keeps_the_vat_of_its_source()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+        await admin.PutAsJsonAsync("/api/settings", SettingsDto.Defaults with { VatPercent = 6m }, Ct);
+
+        var copy = await CreateOfferAsync(admin, job.Id, offer.Id);
+
+        Assert.Equal(25m, copy.VatPercent);
     }
 }

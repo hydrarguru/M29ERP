@@ -34,6 +34,10 @@ public interface IApiClient
 
     Task<StorageStatusDto> GetStorageStatusAsync();
 
+    Task<SettingsDto> GetSettingsAsync();
+
+    Task<SettingsDto> SaveSettingsAsync(SettingsDto settings);
+
     IBoardLive CreateBoardLive();
 
     Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request);

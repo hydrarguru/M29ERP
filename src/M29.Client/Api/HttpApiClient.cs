@@ -54,6 +54,11 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
         SendAsync(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/columns" : $"api/columns/{id}",
             JsonContent.Create(request, Json.SaveNameRequest), Json.ColumnDto);
 
+    public Task<SettingsDto> GetSettingsAsync() => GetAsync("api/settings", Json.SettingsDto);
+
+    public Task<SettingsDto> SaveSettingsAsync(SettingsDto settings) =>
+        SendAsync(HttpMethod.Put, "api/settings", JsonContent.Create(settings, Json.SettingsDto), Json.SettingsDto);
+
     public IBoardLive CreateBoardLive() =>
         new SignalRBoardLive(new Uri(http.BaseAddress!, "api/hubs/board"), () => http.DefaultRequestHeaders.Authorization?.Parameter);
 

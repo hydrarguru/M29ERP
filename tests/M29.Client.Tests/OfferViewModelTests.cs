@@ -563,4 +563,15 @@ public class OfferViewModelTests
 
         Assert.True(firstCancelled);
     }
+
+    [Fact]
+    public async Task Totals_use_the_offers_vat_percent()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, Work) with { VatPercent = 12m });
+        var editor = (await Load(api)).Editor!;
+
+        Assert.Equal((5200m, 624m, 5824m), (editor.Subtotal, editor.Vat, editor.Total));
+        Assert.Equal("Moms 12 %", editor.VatLabel);
+    }
 }

@@ -19,6 +19,7 @@ public sealed class FakeApiClient : IApiClient
     public bool StorageOnline { get; set; } = true;
     public FakeBoardLive Live { get; } = new();
     public int ColumnLoads { get; private set; }
+    public SettingsDto Settings { get; set; } = SettingsDto.Defaults;
 
     public event Action? Unauthorized;
 
@@ -74,6 +75,10 @@ public sealed class FakeApiClient : IApiClient
         Record(("save-category", id, request), new CategoryDto(id ?? Categories.Count + 1, request.Name));
 
     public Task DeleteCategoryAsync(int id) => Record(("delete-category", id), 0);
+
+    public Task<SettingsDto> GetSettingsAsync() => Get(Settings);
+
+    public Task<SettingsDto> SaveSettingsAsync(SettingsDto settings) => Record(settings, settings);
 
     public IBoardLive CreateBoardLive() => Live;
 

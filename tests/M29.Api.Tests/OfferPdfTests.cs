@@ -1,7 +1,6 @@
 using System.Text;
 using M29.Api.Offers;
 using M29.Contracts;
-using Microsoft.Extensions.Configuration;
 
 namespace M29.Api.Tests;
 
@@ -15,7 +14,7 @@ public class OfferPdfTests
         var rows = Enumerable.Range(1, rowCount).Select(i => i % 2 == 0
             ? new OfferRowDto(OfferRowKind.Labour, $"Montering dag {i}", 8m, null, null, 650m, 5200m)
             : new OfferRowDto(OfferRowKind.Material, $"Skivor, målade ä/ö {i}", 3m, null, null, 114.99m, 344.97m)).ToList();
-        var (subtotal, vat, total) = OfferMath.Totals(rows.Select(r => r.Amount));
+        var (subtotal, vat, total) = OfferMath.Totals(rows.Select(r => r.Amount), 25m);
         return new OfferDto(7, 1, 2, OfferStatus.Sent, "Pris enligt ritning från 2026-11-20.", DateTime.UtcNow, null, rows, subtotal, vat, total, 3);
     }
 
@@ -54,14 +53,15 @@ public class OfferPdfTests
         Assert.Equal("%PDF", Header(OfferPdf.Render(Offer(3), Job, Customer, new DateOnly(2026, 11, 25), new CompanyInfo("M29 Kreateam AB", "Gatan 1\n123 45 Ort", null, "08-123 45", "info@m29.se"))));
 
     [Fact]
-    public void Company_info_reads_the_company_section()
-    {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Company:Name"] = "M29 Kreateam AB",
-            ["Company:Address"] = "Gatan 1",
-        }).Build();
+    public void Company_info_comes_from_the_settings() =>
+        Assert.Equal(new CompanyInfo("M29 Kreateam AB", "Gatan 1", null, null, null),
+            CompanyInfo.From(SettingsDto.Defaults with { CompanyName = "M29 Kreateam AB", CompanyAddress = "Gatan 1" }));
 
-        Assert.Equal(new CompanyInfo("M29 Kreateam AB", "Gatan 1", null, null, null), CompanyInfo.From(configuration));
-    }
+    [Theory]
+    [InlineData(25, "Moms 25 %")]
+    [InlineData(12, "Moms 12 %")]
+    [InlineData(6.5, "Moms 6,5 %")]
+    [InlineData(0, "Moms 0 %")]
+    public void Vat_label_shows_the_percent(double percent, string expected) =>
+        Assert.Equal(expected, OfferPdf.VatLabel((decimal)percent));
 }

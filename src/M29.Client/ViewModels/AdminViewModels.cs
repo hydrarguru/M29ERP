@@ -12,8 +12,47 @@ public sealed class AdminViewModel(IApiClient api) : ViewModelBase
     public UserAdminViewModel Users { get; } = new(api);
     public CategoryAdminViewModel Categories { get; } = new(api);
     public ColumnAdminViewModel Columns { get; } = new(api);
+    public SettingsAdminViewModel Settings { get; } = new(api);
 
-    public Task LoadAsync() => Task.WhenAll(Users.LoadAsync(), Categories.LoadAsync(), Columns.LoadAsync());
+    public Task LoadAsync() => Task.WhenAll(Users.LoadAsync(), Categories.LoadAsync(), Columns.LoadAsync(), Settings.LoadAsync());
+}
+
+public partial class SettingsAdminViewModel(IApiClient api) : ViewModelBase
+{
+    public const string SavedMessage = "Inställningarna är sparade. De gäller nya offerter; befintliga offerter behåller sina värden.";
+    public const string InvalidMessage = "Kontrollera värdena: moms 0–100 % med högst två decimaler och dagar mellan 1 och 365.";
+    private readonly IApiClient _api = api;
+
+    [ObservableProperty] public partial decimal? VatPercent { get; set; } = SettingsDto.DefaultVatPercent;
+    [ObservableProperty] public partial decimal? ValidDays { get; set; } = SettingsDto.DefaultDays;
+    [ObservableProperty] public partial decimal? PaymentDays { get; set; } = SettingsDto.DefaultDays;
+    [ObservableProperty] public partial string? CompanyName { get; set; }
+    [ObservableProperty] public partial string? CompanyAddress { get; set; }
+    [ObservableProperty] public partial string? CompanyOrgNo { get; set; }
+    [ObservableProperty] public partial string? CompanyPhone { get; set; }
+    [ObservableProperty] public partial string? CompanyEmail { get; set; }
+    [ObservableProperty] public partial string? Message { get; set; }
+
+    public async Task LoadAsync() => Message = await ErrorMessages.RunAsync(async () => Apply(await _api.GetSettingsAsync()));
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        var settings = new SettingsDto(VatPercent ?? SettingsDto.DefaultVatPercent, (int)(ValidDays ?? SettingsDto.DefaultDays), (int)(PaymentDays ?? SettingsDto.DefaultDays),
+            Blank(CompanyName), Blank(CompanyAddress), Blank(CompanyOrgNo), Blank(CompanyPhone), Blank(CompanyEmail));
+        var error = await ErrorMessages.RunAsync(async () => Apply(await _api.SaveSettingsAsync(settings)),
+            status => status == HttpStatusCode.BadRequest ? InvalidMessage : null);
+        Message = error ?? SavedMessage;
+    }
+
+    private void Apply(SettingsDto settings)
+    {
+        (VatPercent, ValidDays, PaymentDays) = (settings.VatPercent, settings.ValidDays, settings.PaymentDays);
+        (CompanyName, CompanyAddress, CompanyOrgNo, CompanyPhone, CompanyEmail) =
+            (settings.CompanyName, settings.CompanyAddress, settings.CompanyOrgNo, settings.CompanyPhone, settings.CompanyEmail);
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 public partial class ColumnAdminViewModel(IApiClient api) : ViewModelBase

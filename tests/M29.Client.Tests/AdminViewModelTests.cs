@@ -199,4 +199,60 @@ public class AdminViewModelTests
         var (_, request) = Assert.Single(api.Calls.OfType<(int, UpdateUserRequest)>());
         Assert.Equal("new-password-1", request.NewPassword);
     }
+
+    [Fact]
+    public async Task Settings_load_into_the_form()
+    {
+        var api = new FakeApiClient { Settings = SettingsDto.Defaults with { VatPercent = 12m, CompanyName = "M29 Kreateam AB" } };
+        var vm = new SettingsAdminViewModel(api);
+
+        await vm.LoadAsync();
+
+        Assert.Equal((12m, 30m, "M29 Kreateam AB"), (vm.VatPercent, vm.ValidDays, vm.CompanyName));
+    }
+
+    [Fact]
+    public async Task Saving_settings_sends_the_form_values()
+    {
+        var api = new FakeApiClient();
+        var vm = new SettingsAdminViewModel(api);
+        await vm.LoadAsync();
+        vm.VatPercent = 6m;
+        vm.ValidDays = 14m;
+        vm.PaymentDays = 10m;
+        vm.CompanyName = "M29 Kreateam AB";
+        vm.CompanyAddress = "Gatan 1";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(api.Calls.OfType<SettingsDto>());
+        Assert.Equal((6m, 14, 10, "M29 Kreateam AB", "Gatan 1"), (saved.VatPercent, saved.ValidDays, saved.PaymentDays, saved.CompanyName, saved.CompanyAddress));
+        Assert.Equal(SettingsAdminViewModel.SavedMessage, vm.Message);
+    }
+
+    [Fact]
+    public async Task Saving_invalid_settings_shows_a_message()
+    {
+        var api = new FakeApiClient();
+        var vm = new SettingsAdminViewModel(api);
+        await vm.LoadAsync();
+        api.NextError = new ApiException(HttpStatusCode.BadRequest);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(SettingsAdminViewModel.InvalidMessage, vm.Message);
+    }
+
+    [Fact]
+    public async Task Blank_company_fields_are_sent_as_null()
+    {
+        var api = new FakeApiClient();
+        var vm = new SettingsAdminViewModel(api);
+        await vm.LoadAsync();
+        vm.CompanyName = "  ";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(Assert.Single(api.Calls.OfType<SettingsDto>()).CompanyName);
+    }
 }

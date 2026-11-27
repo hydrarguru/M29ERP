@@ -14,6 +14,8 @@ public static class OfferPdf
 
     public static string ValidUntilText(DateOnly date, int validDays) => $"Giltig t.o.m. {date.AddDays(validDays):yyyy-MM-dd}";
 
+    public static string VatLabel(decimal percent) => $"Moms {percent.ToString("0.##", OfferMath.SwedishNumbers)} %";
+
     public static string PaymentText(int paymentDays) => $"Betalningsvillkor: {paymentDays} dagar netto";
 
     public static IReadOnlyList<string> CompanyLines(CompanyInfo company)
@@ -68,7 +70,7 @@ public static class OfferPdf
                 column.Item().AlignRight().Width(240).Column(totals =>
                 {
                     TotalLine(totals, "Summa exkl. moms", offer.Subtotal, bold: false);
-                    TotalLine(totals, "Moms 25 %", offer.Vat, bold: false);
+                    TotalLine(totals, VatLabel(offer.VatPercent), offer.Vat, bold: false);
                     TotalLine(totals, "Att betala", offer.Total, bold: true);
                 });
                 column.Item().Column(terms =>

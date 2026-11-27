@@ -39,8 +39,6 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
     | `Jwt__Key` | Minst 32 slumpade byte (`openssl rand -base64 48`). API:t startar inte utan den |
     | `Admin__Username`, `Admin__Password` | Första administratören, används bara när användartabellen är tom |
     | `Nextcloud__Url`, `Nextcloud__User`, `Nextcloud__AppPassword` | Se avsnittet Nextcloud |
-    | `Company__Name`, `Company__Address` (flera rader med `\n`), `Company__OrgNo`, `Company__Phone`, `Company__Email` | M29:s uppgifter överst på offert-PDF:en. Alla valfria |
-    | `Offer__ValidDays`, `Offer__PaymentDays` | Standard för nya offerter, 1–365 dagar (30 om de saknas) |
 
 3. Starta:
 

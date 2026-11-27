@@ -252,7 +252,7 @@
                                             <TextBlock Grid.Row="0" Text="Summa exkl. moms" Classes="muted" />
                                             <TextBlock Grid.Row="0" Grid.Column="1" Classes="num" TextAlignment="Right"
                                                        Text="{Binding Subtotal, Converter={x:Static v:DisplayText.MoneyConverter}}" />
-                                            <TextBlock Grid.Row="1" Text="Moms 25 %" Classes="muted" />
+                                            <TextBlock Grid.Row="1" Text="{Binding VatLabel}" Classes="muted" />
                                             <TextBlock Grid.Row="1" Grid.Column="1" Classes="num" TextAlignment="Right"
                                                        Text="{Binding Vat, Converter={x:Static v:DisplayText.MoneyConverter}}" />
                                             <TextBlock Grid.Row="2" Text="Att betala" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" />
