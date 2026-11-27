@@ -1,9 +1,12 @@
+using System.Collections.Concurrent;
 using M29.Contracts;
 
 namespace M29.Api.Files;
 
 public sealed class JobFolders(IFileStore store, ILogger<JobFolders> logger)
 {
+    private readonly ConcurrentDictionary<int, SemaphoreSlim> _customerLocks = new();
+
     public async Task<string> EnsureAsync(int customerNumber, string customerName, string jobNumber, string jobTitle, string folderKey)
     {
         var jobPath = await EnsureJobFolderAsync(customerNumber, customerName, jobNumber, jobTitle);
@@ -39,8 +42,18 @@ public sealed class JobFolders(IFileStore store, ILogger<JobFolders> logger)
 
     private async Task<string> EnsureJobFolderAsync(int customerNumber, string customerName, string jobNumber, string jobTitle)
     {
-        var customerPath = await FindOrCreateAsync(FolderNames.Root, customerNumber.ToString(), FolderNames.Customer(customerNumber, customerName));
-        return await FindOrCreateAsync(customerPath, jobNumber, FolderNames.Job(jobNumber, jobTitle));
+        // One lock per customer covers both the customer folder and its job folders; a single API instance means an in-process lock is enough.
+        var gate = _customerLocks.GetOrAdd(customerNumber, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync();
+        try
+        {
+            var customerPath = await FindOrCreateAsync(FolderNames.Root, customerNumber.ToString(), FolderNames.Customer(customerNumber, customerName));
+            return await FindOrCreateAsync(customerPath, jobNumber, FolderNames.Job(jobNumber, jobTitle));
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     private async Task<string> FindOrCreateAsync(string parent, string number, string nameIfNew)

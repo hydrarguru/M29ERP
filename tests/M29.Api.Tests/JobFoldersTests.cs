@@ -20,6 +20,50 @@ public sealed class JobFoldersTests : IDisposable
     private async Task<string[]> NamesAsync(string folder) => (await _store.ListAsync(folder)).Select(i => i.Name).ToArray();
 
     [Fact]
+    public async Task Concurrent_first_access_creates_one_customer_and_one_job_folder()
+    {
+        var folders = new JobFolders(new SlowEnsureStore(_store), NullLogger<JobFolders>.Instance);
+
+        await Task.WhenAll(
+            folders.EnsureAsync(1042, "Åkesson", "1042-2611-01", "Första titeln", "images"),
+            folders.EnsureAsync(1042, "Åkesson AB", "1042-2611-01", "Andra titeln", "mail"));
+
+        var customer = Assert.Single(await NamesAsync("M29 ERP"));
+        Assert.Single(await NamesAsync($"M29 ERP/{customer}"));
+    }
+
+    [Fact]
+    public async Task Concurrent_access_for_different_jobs_of_one_new_customer_creates_one_customer_folder()
+    {
+        var folders = new JobFolders(new SlowEnsureStore(_store), NullLogger<JobFolders>.Instance);
+
+        await Task.WhenAll(
+            folders.EnsureAsync(1042, "Åkesson", "1042-2611-01", "A", "images"),
+            folders.EnsureAsync(1042, "Åkesson AB", "1042-2611-02", "B", "images"));
+
+        Assert.Single(await NamesAsync("M29 ERP"));
+    }
+
+    private sealed class SlowEnsureStore(IFileStore inner) : IFileStore
+    {
+        public Task<IReadOnlyList<StoredItem>> ListAsync(string folder) => inner.ListAsync(folder);
+
+        public async Task EnsureFolderAsync(string folder)
+        {
+            await Task.Delay(100);
+            await inner.EnsureFolderAsync(folder);
+        }
+
+        public Task WriteAsync(string path, Stream content) => inner.WriteAsync(path, content);
+
+        public Task<bool> TryCreateAsync(string path, Stream content) => inner.TryCreateAsync(path, content);
+
+        public Task<Stream?> OpenReadAsync(string path) => inner.OpenReadAsync(path);
+
+        public Task<bool> DeleteAsync(string path) => inner.DeleteAsync(path);
+    }
+
+    [Fact]
     public async Task Creates_customer_job_and_five_subfolders()
     {
         await _folders.EnsureJobAsync(1042, "Åkesson & Söner", "1042-2611-01", "Bygg #5");
