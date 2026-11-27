@@ -143,6 +143,16 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
 
     public Task DeleteLinkAsync(int id) => SendAsync(HttpMethod.Delete, $"api/links/{id}", null);
 
+    public Task<IReadOnlyList<SupplierQuoteDto>> GetSupplierQuotesAsync(int jobId) => GetAsync($"api/jobs/{jobId}/supplier-quotes", Json.IReadOnlyListSupplierQuoteDto);
+
+    public Task<SupplierQuoteDto> CreateSupplierQuoteAsync(int jobId, SaveSupplierQuoteRequest request) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{jobId}/supplier-quotes", JsonContent.Create(request, Json.SaveSupplierQuoteRequest), Json.SupplierQuoteDto);
+
+    public Task<SupplierQuoteDto> UpdateSupplierQuoteAsync(int id, UpdateSupplierQuoteRequest request) =>
+        SendAsync(HttpMethod.Put, $"api/supplier-quotes/{id}", JsonContent.Create(request, Json.UpdateSupplierQuoteRequest), Json.SupplierQuoteDto);
+
+    public Task DeleteSupplierQuoteAsync(int id, int version) => SendAsync(HttpMethod.Delete, $"api/supplier-quotes/{id}?version={version}", null);
+
     public Task<IReadOnlyList<ExtraWorkDto>> GetExtraWorksAsync(int jobId) => GetAsync($"api/jobs/{jobId}/extra-works", Json.IReadOnlyListExtraWorkDto);
 
     public Task<ExtraWorkDto> CreateExtraWorkAsync(int jobId, SaveExtraWorkRequest request) =>

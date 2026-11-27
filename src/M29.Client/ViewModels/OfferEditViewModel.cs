@@ -21,8 +21,9 @@ public partial class OfferEditViewModel : ViewModelBase
     private readonly bool _otherApproved;
     private readonly Func<int?, string?, Task> _reload;
 
-    public OfferEditViewModel(IApiClient api, JobDto job, OfferDto offer, bool isAdmin, bool otherApproved, Func<int?, string?, Task> reload)
+    public OfferEditViewModel(IApiClient api, JobDto job, OfferDto offer, bool isAdmin, bool otherApproved, Func<int?, string?, Task> reload, IReadOnlyList<SupplierQuoteDto>? supplierQuotes = null)
     {
+        SupplierQuoteOptions = supplierQuotes ?? [];
         _api = api;
         _job = job;
         _isAdmin = isAdmin;
@@ -41,19 +42,23 @@ public partial class OfferEditViewModel : ViewModelBase
         };
         foreach (var row in offer.Rows)
         {
-            Add(new OfferRowViewModel(row.Kind)
-            {
-                Description = row.Description,
-                Quantity = row.Quantity,
-                Price = row.PurchasePrice ?? row.UnitPrice,
-                MarkupPercent = row.MarkupPercent ?? 0,
-            });
+            var materialRow = NewRow(row.Kind);
+            materialRow.Description = row.Description;
+            materialRow.Quantity = row.Quantity;
+            materialRow.Price = row.PurchasePrice ?? row.UnitPrice;
+            materialRow.MarkupPercent = row.MarkupPercent ?? 0;
+            materialRow.SupplierQuote = SupplierQuoteOptions.FirstOrDefault(q => q.Id == row.SupplierQuoteId);
+            Add(materialRow);
         }
 
         IsDirty = false;
     }
 
     public OfferDto Offer { get; }
+
+    public IReadOnlyList<SupplierQuoteDto> SupplierQuoteOptions { get; }
+
+    private OfferRowViewModel NewRow(string kind) => new(kind) { HasSupplierQuoteChoice = _isAdmin && kind == OfferRowKind.Material && SupplierQuoteOptions.Count > 0 };
 
     public ObservableCollection<OfferRowViewModel> Rows { get; } = [];
 
@@ -90,10 +95,10 @@ public partial class OfferEditViewModel : ViewModelBase
     public void MarkClean() => IsDirty = false;
 
     [RelayCommand(CanExecute = nameof(IsEditable))]
-    private void AddMaterialRow() => Add(new OfferRowViewModel(OfferRowKind.Material));
+    private void AddMaterialRow() => Add(NewRow(OfferRowKind.Material));
 
     [RelayCommand(CanExecute = nameof(IsEditable))]
-    private void AddLabourRow() => Add(new OfferRowViewModel(OfferRowKind.Labour));
+    private void AddLabourRow() => Add(NewRow(OfferRowKind.Labour));
 
     [RelayCommand(CanExecute = nameof(IsEditable))]
     private void RemoveRow(OfferRowViewModel row)
@@ -201,7 +206,24 @@ public partial class OfferRowViewModel(string kind) : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Amount))]
+    [NotifyCanExecuteChangedFor(nameof(UseSupplierQuotePriceCommand))]
     public partial decimal? Quantity { get; set; } = 1m;
+
+    public bool HasSupplierQuoteChoice { get; init; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UseSupplierQuotePriceCommand), nameof(ClearSupplierQuoteCommand))]
+    public partial SupplierQuoteDto? SupplierQuote { get; set; }
+
+    [RelayCommand(CanExecute = nameof(CanUseSupplierQuotePrice))]
+    private void UseSupplierQuotePrice() => Price = OfferMath.Round(SupplierQuote!.Amount / Quantity!.Value);
+
+    private bool CanUseSupplierQuotePrice() => SupplierQuote is not null && Quantity is > 0;
+
+    [RelayCommand(CanExecute = nameof(HasSupplierQuote))]
+    private void ClearSupplierQuote() => SupplierQuote = null;
+
+    private bool HasSupplierQuote() => SupplierQuote is not null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UnitPrice), nameof(Amount))]
@@ -224,5 +246,5 @@ public partial class OfferRowViewModel(string kind) : ObservableObject
     private static decimal? RoundOrNull(decimal? value) => value is { } v ? OfferMath.Round(v) : null;
 
     public SaveOfferRowRequest ToRequest() =>
-        new(Kind, Description.Trim(), Quantity ?? 0, Price ?? 0, IsMaterial ? MarkupPercent ?? 0 : 0);
+        new(Kind, Description.Trim(), Quantity ?? 0, Price ?? 0, IsMaterial ? MarkupPercent ?? 0 : 0, IsMaterial ? SupplierQuote?.Id : null);
 }

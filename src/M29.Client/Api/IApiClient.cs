@@ -96,6 +96,14 @@ public interface IApiClient
 
     Task DeleteLinkAsync(int id);
 
+    Task<IReadOnlyList<SupplierQuoteDto>> GetSupplierQuotesAsync(int jobId);
+
+    Task<SupplierQuoteDto> CreateSupplierQuoteAsync(int jobId, SaveSupplierQuoteRequest request);
+
+    Task<SupplierQuoteDto> UpdateSupplierQuoteAsync(int id, UpdateSupplierQuoteRequest request);
+
+    Task DeleteSupplierQuoteAsync(int id, int version);
+
     Task<IReadOnlyList<ExtraWorkDto>> GetExtraWorksAsync(int jobId);
 
     Task<ExtraWorkDto> CreateExtraWorkAsync(int jobId, SaveExtraWorkRequest request);

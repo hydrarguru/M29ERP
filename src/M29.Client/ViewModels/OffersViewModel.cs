@@ -6,7 +6,7 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, Action back, Action<JobTab>? showTab = null) : ViewModelBase, IJobPage, IUnsavedGuard
+public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, Action back, Action<JobTab>? showTab = null, TimeProvider? time = null) : ViewModelBase, IJobPage, IUnsavedGuard
 {
     public const string NothingToCopyMessage = "Det finns ingen offert att kopiera. Skapa en ny offert först.";
 
@@ -18,6 +18,8 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
     private bool _ignoreSelection;
 
     public JobDto Job { get; } = job;
+
+    public SupplierQuotesViewModel? SupplierQuotes { get; } = isAdmin ? new SupplierQuotesViewModel(api, job, time ?? TimeProvider.System) : null;
 
     public JobTab Tab => JobTab.Offers;
 
@@ -109,7 +111,18 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
         if (pending is not null) await pending();
     }
 
-    public Task LoadAsync() => ReloadAsync(null, null);
+    public async Task LoadAsync()
+    {
+        if (SupplierQuotes is { } quotes)
+        {
+            quotes.Changed = RefreshAfterQuotesChangedAsync;
+            await quotes.LoadAsync();
+        }
+
+        await ReloadAsync(null, null);
+    }
+
+    private Task RefreshAfterQuotesChangedAsync() => HasUnsavedChanges ? Task.CompletedTask : ReloadAsync(SelectedOffer?.Id, null);
 
     private async Task ReloadAsync(int? selectId, string? notice)
     {
@@ -165,7 +178,7 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
         Editor = offer is null
             ? null
             : new OfferEditViewModel(_api, Job, offer, _isAdmin,
-                Offers.Any(o => o.Id != offer.Id && o.Status == OfferStatus.Approved), ReloadAsync);
+                Offers.Any(o => o.Id != offer.Id && o.Status == OfferStatus.Approved), ReloadAsync, SupplierQuotes?.Quotes);
 
     [RelayCommand(CanExecute = nameof(CanCreate))]
     private Task NewOfferAsync() => GuardedAsync(() => CreateAsync(new CreateOfferRequest(null)));

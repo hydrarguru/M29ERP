@@ -20,6 +20,7 @@ public class ViewLocator : IDataTemplate
         FollowUpViewModel => new FollowUpView(),
         TimeReportViewModel => new TimeReportView(),
         WeekGridViewModel => new WeekGridView(),
+        SupplierQuotesViewModel => new SupplierQuotesView(),
         AdminViewModel => new AdminView(),
         null => null,
         _ => new TextBlock { Text = $"Ingen vy för {param.GetType().Name}" },

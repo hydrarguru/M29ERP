@@ -574,4 +574,56 @@ public class OfferViewModelTests
         Assert.Equal((5200m, 624m, 5824m), (editor.Subtotal, editor.Vat, editor.Total));
         Assert.Equal("Moms 12 %", editor.VatLabel);
     }
+
+    private static readonly SupplierQuoteDto Quote = new(5, Job.Id, "Beijer", 1000m, null, null, null, 1);
+
+    [Fact]
+    public async Task Admin_links_a_material_row_to_a_supplier_quote_and_it_is_saved()
+    {
+        var api = new FakeApiClient();
+        api.SupplierQuotes.Add(Quote);
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood with { SupplierQuoteId = Quote.Id }, Work));
+        var vm = await Load(api);
+        var rows = vm.Editor!.Rows;
+
+        Assert.Equal((Quote, null), (rows[0].SupplierQuote, rows[1].SupplierQuote));
+        Assert.Equal((true, false), (rows[0].HasSupplierQuoteChoice, rows[1].HasSupplierQuoteChoice));
+        rows[0].ClearSupplierQuoteCommand.Execute(null);
+        rows[0].SupplierQuote = Quote;
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
+
+        var (_, request) = ((int, UpdateOfferRequest))api.Calls.Last();
+        Assert.Equal([Quote.Id, null], request.Rows!.Select(r => r.SupplierQuoteId));
+    }
+
+    [Fact]
+    public async Task Use_supplier_quote_price_sets_the_unit_cost_to_amount_divided_by_quantity()
+    {
+        var api = new FakeApiClient();
+        api.SupplierQuotes.Add(Quote);
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood));
+        var vm = await Load(api);
+        var row = vm.Editor!.Rows[0];
+
+        Assert.False(row.UseSupplierQuotePriceCommand.CanExecute(null));
+        row.SupplierQuote = Quote;
+        row.UseSupplierQuotePriceCommand.Execute(null);
+
+        Assert.Equal(500m, row.Price);
+        Assert.True(vm.Editor.IsDirty);
+    }
+
+    [Fact]
+    public async Task Employee_never_loads_or_sees_supplier_quotes()
+    {
+        var api = new FakeApiClient();
+        api.SupplierQuotes.Add(Quote);
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, EmployeeWood));
+
+        var vm = await Load(api, isAdmin: false);
+
+        Assert.Null(vm.SupplierQuotes);
+        Assert.Empty(vm.Editor!.SupplierQuoteOptions);
+        Assert.False(vm.Editor.Rows[0].HasSupplierQuoteChoice);
+    }
 }

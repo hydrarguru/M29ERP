@@ -7,7 +7,7 @@
              x:DataType="vm:OffersViewModel">
     <UserControl.Resources>
         <DataTemplate x:Key="RowLine" x:DataType="vm:OfferRowViewModel">
-            <Grid ColumnDefinitions="80,*,96,Auto,Auto,116,128,Auto" Margin="0,2">
+            <Grid ColumnDefinitions="80,*,96,Auto,Auto,116,128,Auto" RowDefinitions="Auto,Auto" Margin="0,2">
                 <TextBlock Grid.Column="0" Text="{Binding KindText}" VerticalAlignment="Center" />
                 <TextBox Grid.Column="1" Text="{Binding Description}" Margin="0,0,8,0" AutomationProperties.Name="Beskrivning"
                          IsReadOnly="{Binding !$parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}" />
@@ -44,6 +44,23 @@
                             Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).RemoveRowCommand}">
                         <PathIcon Data="{StaticResource Icon.Delete}" />
                     </Button>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSupplierQuoteChoice}" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="6" Margin="0,4,0,0">
+                    <ComboBox ItemsSource="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).SupplierQuoteOptions}" SelectedItem="{Binding SupplierQuote}"
+                              IsEnabled="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}" MinWidth="240"
+                              PlaceholderText="Leverantörsoffert" AutomationProperties.Name="Leverantörsoffert">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="c:SupplierQuoteDto">
+                                <TextBlock>
+                                    <Run Text="{Binding Supplier}" />
+                                    <Run Text="{Binding Amount, Converter={x:Static v:DisplayText.MoneyConverter}}" Classes="muted" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="Använd som inköpspris" Command="{Binding UseSupplierQuotePriceCommand}"
+                            ToolTip.Tip="Sätter inköpspris per enhet till leverantörsofferten delad på antal" />
+                    <Button Content="Ta bort koppling" Command="{Binding ClearSupplierQuoteCommand}" />
                 </StackPanel>
             </Grid>
         </DataTemplate>
@@ -93,6 +110,23 @@
                                        IsReadOnly="{Binding !$parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}"
                                        AutomationProperties.Name="Påslag i procent" />
                     </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSupplierQuoteChoice}" >
+                    <ComboBox ItemsSource="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).SupplierQuoteOptions}" SelectedItem="{Binding SupplierQuote}"
+                              IsEnabled="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}" MinWidth="240"
+                              PlaceholderText="Leverantörsoffert" AutomationProperties.Name="Leverantörsoffert">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="c:SupplierQuoteDto">
+                                <TextBlock>
+                                    <Run Text="{Binding Supplier}" />
+                                    <Run Text="{Binding Amount, Converter={x:Static v:DisplayText.MoneyConverter}}" Classes="muted" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="Använd som inköpspris" Command="{Binding UseSupplierQuotePriceCommand}"
+                            ToolTip.Tip="Sätter inköpspris per enhet till leverantörsofferten delad på antal" />
+                    <Button Content="Ta bort koppling" Command="{Binding ClearSupplierQuoteCommand}" />
+                </StackPanel>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Amount, Converter={x:Static v:DisplayText.MoneyConverter}}"
                                    Classes="num" FontWeight="SemiBold" />
@@ -281,6 +315,7 @@
                         </ContentControl.ContentTemplate>
                     </ContentControl>
                 </DockPanel>
+                <ContentControl Content="{Binding SupplierQuotes}" Margin="0,16,0,0" />
             </StackPanel>
         </Panel>
     </ScrollViewer>

@@ -218,6 +218,27 @@ public sealed class FakeApiClient : IApiClient
         return Record(("delete-link", id), 0);
     }
 
+    public List<SupplierQuoteDto> SupplierQuotes { get; } = [];
+
+    public Task<IReadOnlyList<SupplierQuoteDto>> GetSupplierQuotesAsync(int jobId) =>
+        Get<IReadOnlyList<SupplierQuoteDto>>(SupplierQuotes.Where(q => q.JobId == jobId).ToList());
+
+    public Task<SupplierQuoteDto> CreateSupplierQuoteAsync(int jobId, SaveSupplierQuoteRequest request)
+    {
+        var created = new SupplierQuoteDto(SupplierQuotes.Count + 1, jobId, request.Supplier, request.Amount, request.ValidUntil, request.FileName, request.Note, 1);
+        SupplierQuotes.Add(created);
+        return Record(("create-quote", jobId, request), created);
+    }
+
+    public Task<SupplierQuoteDto> UpdateSupplierQuoteAsync(int id, UpdateSupplierQuoteRequest request) =>
+        Record(("update-quote", id, request), SupplierQuotes.Single(q => q.Id == id) with { Supplier = request.Quote.Supplier, Amount = request.Quote.Amount, Version = request.Version + 1 });
+
+    public Task DeleteSupplierQuoteAsync(int id, int version)
+    {
+        SupplierQuotes.RemoveAll(q => q.Id == id);
+        return Record(("delete-quote", id, version), 0);
+    }
+
     public List<ExtraWorkDto> ExtraWorks { get; } = [];
     public List<ClaimDto> Claims { get; } = [];
     public List<StatusEntryDto> StatusEntries { get; } = [];
