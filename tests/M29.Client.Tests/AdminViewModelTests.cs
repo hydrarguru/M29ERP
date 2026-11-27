@@ -65,7 +65,7 @@ public class AdminViewModelTests
 
         await vm.DeleteCommand.ExecuteAsync(vm.Columns[0]);
 
-        Assert.Equal("Kolumnen har uppdrag och kan inte tas bort.", vm.Message);
+        Assert.Equal("Kolumnen har uppdrag, även arkiverade, och kan inte tas bort.", vm.Message);
     }
 
     [Fact]

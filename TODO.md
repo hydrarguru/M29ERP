@@ -15,3 +15,7 @@
 - Miniatyrer av lägesrapportens bilder och omordning av poster
 - Färre MKCOL-anrop när ett uppdrags mappar skapas
 - Sparande av statusposter och bilder när Nextcloud ligger nere (radering kräver idag Nextcloud även utan bilder)
+- Serverblockering av offerter, tid, ÄTA och övriga poster på arkiverade uppdrag (idag är bara redigering och flytt av uppdraget blockerat)
+- Städning av ett raderat eller arkiverat uppdrags mapp i Nextcloud (appen rör aldrig mappen)
+- Tidrader på arkiverade uppdrag går inte att redigera i tidrapporten (uppdraget saknas i uppdragslistan)
+- Uppdragssidans version uppdateras inte efter godkänd offert, så Arkivera kan ge en falsk konflikt; osparade ändringar varnas inte vid Arkivera

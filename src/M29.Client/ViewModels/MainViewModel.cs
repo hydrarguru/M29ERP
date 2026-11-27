@@ -101,6 +101,7 @@ public partial class MainViewModel : ViewModelBase
     [
         new(NavSection.Board, "Tavla", "Icon.Board"),
         new(NavSection.Customers, "Kunder", "Icon.Customers"),
+        new(NavSection.Archive, "Arkiv", "Icon.Download"),
         new(NavSection.Time, "Tid", "Icon.Time"),
         new(NavSection.Admin, "Admin", "Icon.Admin"),
     ];
@@ -136,6 +137,7 @@ public partial class MainViewModel : ViewModelBase
         {
             case NavSection.Board: ShowBoard(); break;
             case NavSection.Customers: ShowCustomers(); break;
+            case NavSection.Archive: ShowArchive(); break;
             case NavSection.Time: ShowTime(); break;
             case NavSection.Admin when IsAdmin: ShowAdmin(); break;
         }
@@ -152,6 +154,7 @@ public partial class MainViewModel : ViewModelBase
     {
         (NavSection.Board, BoardViewModel) => true,
         (NavSection.Customers, CustomerListViewModel) => true,
+        (NavSection.Archive, ArchiveViewModel) => true,
         (NavSection.Time, TimeReportViewModel) => true,
         (NavSection.Admin, AdminViewModel) => true,
         _ => false,
@@ -182,6 +185,13 @@ public partial class MainViewModel : ViewModelBase
             customer => CurrentPage = new CustomerEditViewModel(_api, customer, _ => CurrentPage = list!),
             OpenJob);
         CurrentPage = list;
+    }
+
+    [RelayCommand]
+    private void ShowArchive()
+    {
+        Select(NavSection.Archive);
+        CurrentPage = new ArchiveViewModel(_api, job => OpenJob(job, null));
     }
 
     [RelayCommand]
@@ -220,7 +230,7 @@ public partial class MainViewModel : ViewModelBase
     {
         _jobOrigin = CurrentPage;
         Action<JobTab>? showTab = job is null ? null : tab => ShowJobTab(job, tab);
-        _jobOverview = new JobEditViewModel(_api, job, customerId, _ => BackToJobOrigin(), showTab);
+        _jobOverview = new JobEditViewModel(_api, job, customerId, _ => BackToJobOrigin(), showTab, IsAdmin);
         CurrentPage = _jobOverview;
     }
 

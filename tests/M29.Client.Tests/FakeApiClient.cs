@@ -109,7 +109,17 @@ public sealed class FakeApiClient : IApiClient
     public Task ReorderColumnsAsync(ReorderRequest request) => Record(request, 0);
 
     public Task<IReadOnlyList<JobDto>> GetJobsAsync(int? customerId) =>
-        Get<IReadOnlyList<JobDto>>(Jobs.Where(j => customerId is null || j.CustomerId == customerId).ToList());
+        Get<IReadOnlyList<JobDto>>(Jobs.Where(j => !j.Archived && (customerId is null || j.CustomerId == customerId)).ToList());
+
+    public Task<IReadOnlyList<JobDto>> GetArchivedJobsAsync() => Get<IReadOnlyList<JobDto>>(Jobs.Where(j => j.Archived).ToList());
+
+    public Task<JobDto> ArchiveJobAsync(int id, int version) =>
+        Record(("archive-job", id, version), Jobs.Single(j => j.Id == id) with { Archived = true, Version = version + 1 });
+
+    public Task<JobDto> RestoreJobAsync(int id, int version) =>
+        Record(("restore-job", id, version), Jobs.Single(j => j.Id == id) with { Archived = false, Version = version + 1 });
+
+    public Task DeleteJobAsync(int id) => Record(("delete-job", id), 0);
 
     public Task<JobDto> CreateJobAsync(SaveJobRequest request) =>
         Record(request, Job(Jobs.Count + 1, request));

@@ -6,13 +6,14 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobTab>? showTab = null) : ViewModelBase, IJobPage
+public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobTab>? showTab = null, bool isAdmin = false) : ViewModelBase, IJobPage
 {
     private readonly IApiClient _api = api;
     private readonly JobDto? _existing = existing;
     private readonly int? _customerId = customerId;
     private readonly Action<JobDto?> _close = close;
     private readonly Action<JobTab>? _showTab = showTab;
+    private readonly bool _isAdmin = isAdmin;
 
     public JobDto? Job => _existing;
 
@@ -156,5 +157,44 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
     private void Cancel() => _close(null);
 
 
-    private bool CanSave() => SelectedCustomer is not null && !string.IsNullOrWhiteSpace(Title);
+    private bool CanSave() => SelectedCustomer is not null && !string.IsNullOrWhiteSpace(Title) && !IsArchived;
+
+    public const string DeleteRefusedMessage = "Uppdraget kan inte raderas eftersom det har tidrader eller en godkänd offert. Arkivera det i stället.";
+
+    public bool IsArchived => _existing?.Archived == true;
+
+    public bool CanArchive => _existing is not null && !IsArchived;
+
+    public bool CanDelete => _isAdmin && _existing is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DeleteLabel))]
+    public partial bool ConfirmingDelete { get; set; }
+
+    public string DeleteLabel => ConfirmingDelete ? "Radera permanent?" : "Radera";
+
+    [RelayCommand(CanExecute = nameof(CanArchive))]
+    private Task ArchiveAsync() => ChangeAsync(() => _api.ArchiveJobAsync(_existing!.Id, _existing.Version), ConflictMessage);
+
+    [RelayCommand(CanExecute = nameof(IsArchived))]
+    private Task RestoreAsync() => ChangeAsync(() => _api.RestoreJobAsync(_existing!.Id, _existing.Version), ConflictMessage);
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private async Task DeleteAsync()
+    {
+        if (!ConfirmingDelete)
+        {
+            ConfirmingDelete = true;
+            return;
+        }
+
+        ConfirmingDelete = false;
+        await ChangeAsync(() => _api.DeleteJobAsync(_existing!.Id), DeleteRefusedMessage);
+    }
+
+    private async Task ChangeAsync(Func<Task> action, string conflictMessage)
+    {
+        Error = await ErrorMessages.RunAsync(action, status => status == System.Net.HttpStatusCode.Conflict ? conflictMessage : null);
+        if (Error is null) _close(null);
+    }
 }

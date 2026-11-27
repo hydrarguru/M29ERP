@@ -13,7 +13,8 @@ public record JobDto(
     DateOnly? DeliveryDate,
     int ColumnId,
     int Position,
-    int Version);
+    int Version,
+    bool Archived = false);
 
 public record SaveJobRequest(
     int CustomerId,
@@ -27,3 +28,5 @@ public record SaveJobRequest(
 public record UpdateJobRequest(SaveJobRequest Job, int Version);
 
 public record MoveJobRequest(int ColumnId, int Position, int Version);
+
+public record JobVersionRequest(int Version);

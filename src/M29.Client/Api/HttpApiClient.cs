@@ -92,6 +92,16 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
     public Task<JobDto> MoveJobAsync(int id, MoveJobRequest request) =>
         SendAsync(HttpMethod.Post, $"api/jobs/{id}/move", JsonContent.Create(request, Json.MoveJobRequest), Json.JobDto);
 
+    public Task<IReadOnlyList<JobDto>> GetArchivedJobsAsync() => GetAsync("api/jobs?archived=true", Json.IReadOnlyListJobDto);
+
+    public Task<JobDto> ArchiveJobAsync(int id, int version) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{id}/archive", JsonContent.Create(new JobVersionRequest(version), Json.JobVersionRequest), Json.JobDto);
+
+    public Task<JobDto> RestoreJobAsync(int id, int version) =>
+        SendAsync(HttpMethod.Post, $"api/jobs/{id}/restore", JsonContent.Create(new JobVersionRequest(version), Json.JobVersionRequest), Json.JobDto);
+
+    public Task DeleteJobAsync(int id) => SendAsync(HttpMethod.Delete, $"api/jobs/{id}", null);
+
     public Task<IReadOnlyList<OfferDto>> GetOffersAsync(int jobId) => GetAsync($"api/jobs/{jobId}/offers", Json.IReadOnlyListOfferDto);
 
     public Task<OfferDto> CreateOfferAsync(int jobId, CreateOfferRequest request) =>

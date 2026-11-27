@@ -60,6 +60,14 @@ public interface IApiClient
 
     Task<JobDto> MoveJobAsync(int id, MoveJobRequest request);
 
+    Task<IReadOnlyList<JobDto>> GetArchivedJobsAsync();
+
+    Task<JobDto> ArchiveJobAsync(int id, int version);
+
+    Task<JobDto> RestoreJobAsync(int id, int version);
+
+    Task DeleteJobAsync(int id);
+
     Task<IReadOnlyList<OfferDto>> GetOffersAsync(int jobId);
 
     Task<OfferDto> CreateOfferAsync(int jobId, CreateOfferRequest request);

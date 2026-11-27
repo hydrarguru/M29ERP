@@ -119,7 +119,7 @@ public partial class ColumnAdminViewModel(IApiClient api) : ViewModelBase
         Columns.Count == 1
             ? Task.FromResult(Message = "Tavlan måste ha minst en kolumn.")
             : ChangeAsync(() => _api.DeleteColumnAsync(column.Id),
-                status => status == HttpStatusCode.Conflict ? "Kolumnen har uppdrag och kan inte tas bort." : null);
+                status => status == HttpStatusCode.Conflict ? "Kolumnen har uppdrag, även arkiverade, och kan inte tas bort." : null);
 
     private Task MoveAsync(ColumnDto column, int direction)
     {

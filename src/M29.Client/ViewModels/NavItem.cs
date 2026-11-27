@@ -4,6 +4,7 @@ public enum NavSection
 {
     Board,
     Customers,
+    Archive,
     Time,
     Admin,
 }

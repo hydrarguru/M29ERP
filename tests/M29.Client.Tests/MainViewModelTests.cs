@@ -124,7 +124,7 @@ public class MainViewModelTests
     {
         var (main, _) = await LoggedIn();
 
-        Assert.Equal(["Tavla", "Kunder", "Tid"], main.NavItems.Select(i => i.Label));
+        Assert.Equal(["Tavla", "Kunder", "Arkiv", "Tid"], main.NavItems.Select(i => i.Label));
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public class MainViewModelTests
     {
         var (main, _) = await LoggedIn(Roles.Admin);
 
-        Assert.Equal([NavSection.Board, NavSection.Customers, NavSection.Time, NavSection.Admin], main.NavItems.Select(i => i.Section));
+        Assert.Equal([NavSection.Board, NavSection.Customers, NavSection.Archive, NavSection.Time, NavSection.Admin], main.NavItems.Select(i => i.Section));
     }
 
     [Fact]
