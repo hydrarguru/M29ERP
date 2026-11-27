@@ -130,13 +130,25 @@ public static class OfferEndpoints
             await using var connection = await db.OpenAsync();
             try
             {
-                var updated = await DuplicateKey.RetryDeadlockAsync(() => connection.ExecuteAsync(
-                    """
-                    UPDATE offers SET status = @Status, version = version + 1,
-                        sent_at = IF(@Status = 'Sent', COALESCE(sent_at, @Now), sent_at)
-                    WHERE id = @id AND version = @Version
-                    """,
-                    new { id, request.Status, request.Version, Now = time.GetUtcNow().UtcDateTime }));
+                var updated = await DuplicateKey.RetryDeadlockAsync(async () =>
+                {
+                    await using var transaction = await connection.BeginTransactionAsync();
+                    var rows = await connection.ExecuteAsync(
+                        """
+                        UPDATE offers SET status = @Status, version = version + 1,
+                            sent_at = IF(@Status = 'Sent', COALESCE(sent_at, @Now), sent_at)
+                        WHERE id = @id AND version = @Version
+                        """,
+                        new { id, request.Status, request.Version, Now = time.GetUtcNow().UtcDateTime }, transaction);
+                    if (rows > 0 && request.Status == OfferStatus.Approved)
+                    {
+                        var jobId = await connection.ExecuteScalarAsync<int>("SELECT job_id FROM offers WHERE id = @id", new { id }, transaction);
+                        await JobEndpoints.MoveToApprovedColumnAsync(connection, transaction, jobId);
+                    }
+
+                    await transaction.CommitAsync();
+                    return rows;
+                });
                 if (updated == 0) return await ExistsAsync(connection, id) ? Results.Problem("The offer was changed by someone else.", statusCode: 409) : Results.NotFound();
             }
             catch (MySqlException e) when (DuplicateKey.Is(e))

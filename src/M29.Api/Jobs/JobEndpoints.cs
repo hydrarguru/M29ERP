@@ -135,21 +135,40 @@ public static class JobEndpoints
             new { id, request.ColumnId, request.Version }, transaction);
         if (moved == 0) return Results.Problem("The job was changed by someone else.", statusCode: 409);
 
+        await RenumberAfterMoveAsync(connection, transaction, id, sourceColumnId.Value, request.ColumnId, request.Position);
+        await transaction.CommitAsync();
+        return Results.Ok(await FindAsync(connection, id));
+    }
+
+    internal static async Task MoveToApprovedColumnAsync(MySqlConnection connection, MySqlTransaction transaction, int jobId)
+    {
+        var approved = await connection.QuerySingleOrDefaultAsync<(int Id, int Position)?>(
+            "SELECT id, position FROM board_columns WHERE is_approved", transaction: transaction);
+        if (approved is null) return;
+
+        var current = await connection.QuerySingleAsync<(int ColumnId, int Position)>(
+            "SELECT j.column_id, c.position FROM jobs j JOIN board_columns c ON c.id = j.column_id WHERE j.id = @jobId FOR UPDATE", new { jobId }, transaction);
+        if (current.Position >= approved.Value.Position) return;
+
+        await connection.ExecuteAsync("UPDATE jobs SET column_id = @ColumnId, version = version + 1 WHERE id = @jobId",
+            new { jobId, ColumnId = approved.Value.Id }, transaction);
+        await RenumberAfterMoveAsync(connection, transaction, jobId, current.ColumnId, approved.Value.Id, int.MaxValue);
+    }
+
+    private static async Task RenumberAfterMoveAsync(MySqlConnection connection, MySqlTransaction transaction, int id, int sourceColumnId, int targetColumnId, int position)
+    {
         var target = (await connection.QueryAsync<int>(
-            "SELECT id FROM jobs WHERE column_id = @ColumnId AND id <> @id ORDER BY position, id FOR UPDATE",
-            new { id, request.ColumnId }, transaction)).ToList();
-        target.Insert(Math.Clamp(request.Position, 0, target.Count), id);
+            "SELECT id FROM jobs WHERE column_id = @targetColumnId AND id <> @id ORDER BY position, id FOR UPDATE",
+            new { id, targetColumnId }, transaction)).ToList();
+        target.Insert(Math.Clamp(position, 0, target.Count), id);
         await RenumberAsync(connection, transaction, target);
 
-        if (sourceColumnId != request.ColumnId)
+        if (sourceColumnId != targetColumnId)
         {
             var source = await connection.QueryAsync<int>(
                 "SELECT id FROM jobs WHERE column_id = @sourceColumnId ORDER BY position, id FOR UPDATE", new { sourceColumnId }, transaction);
             await RenumberAsync(connection, transaction, source);
         }
-
-        await transaction.CommitAsync();
-        return Results.Ok(await FindAsync(connection, id));
     }
 
     private static Task RenumberAsync(MySqlConnection connection, MySqlTransaction transaction, IEnumerable<int> orderedIds) =>

@@ -389,4 +389,73 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(1, responses.Count(r => r.StatusCode == HttpStatusCode.OK));
         Assert.Equal(5, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
     }
+
+    private async Task<(int Id, int Position)> JobPlacementAsync(HttpClient client, int jobId)
+    {
+        var job = (await client.GetFromJsonAsync<JobDto>($"/api/jobs/{jobId}", Ct))!;
+        return (job.ColumnId, job.Position);
+    }
+
+    private async Task<ColumnDto> ColumnAsync(HttpClient client, string name) =>
+        (await client.GetFromJsonAsync<List<ColumnDto>>("/api/columns", Ct))!.Single(c => c.Name == name);
+
+    [Fact]
+    public async Task Approving_moves_job_to_the_approved_column_below_existing_cards()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+        var approved = await ColumnAsync(admin, "Godkänd");
+        var other = await CreateJobAsync(admin);
+        await admin.PostAsJsonAsync($"/api/jobs/{other.Id}/move", new MoveJobRequest(approved.Id, 0, other.Version), Ct);
+
+        await SetStatusAsync(admin, offer, OfferStatus.Approved);
+
+        Assert.Equal((approved.Id, 1), await JobPlacementAsync(admin, job.Id));
+    }
+
+    [Fact]
+    public async Task Approving_bumps_the_job_version_so_a_stale_board_move_conflicts()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+        var production = await ColumnAsync(admin, "Produktion");
+
+        await SetStatusAsync(admin, offer, OfferStatus.Approved);
+
+        var stale = await admin.PostAsJsonAsync($"/api/jobs/{job.Id}/move", new MoveJobRequest(production.Id, 0, job.Version), Ct);
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+    }
+
+    [Fact]
+    public async Task Approving_leaves_a_job_that_is_already_past_the_approved_column()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+        var production = await ColumnAsync(admin, "Produktion");
+        await admin.PostAsJsonAsync($"/api/jobs/{job.Id}/move", new MoveJobRequest(production.Id, 0, job.Version), Ct);
+
+        await SetStatusAsync(admin, offer, OfferStatus.Approved);
+
+        Assert.Equal((production.Id, 0), await JobPlacementAsync(admin, job.Id));
+    }
+
+    [Fact]
+    public async Task Approving_without_a_flagged_column_leaves_the_job()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+        var before = await JobPlacementAsync(admin, job.Id);
+        await Fixture.ExecuteAsync("UPDATE board_columns SET is_approved = FALSE");
+
+        await SetStatusAsync(admin, offer, OfferStatus.Approved);
+
+        Assert.Equal(before, await JobPlacementAsync(admin, job.Id));
+    }
+
+    [Fact]
+    public async Task Sending_an_offer_does_not_move_the_job()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+        var before = await JobPlacementAsync(admin, job.Id);
+
+        await SetStatusAsync(admin, offer, OfferStatus.Sent);
+
+        Assert.Equal(before, await JobPlacementAsync(admin, job.Id));
+    }
 }
