@@ -57,6 +57,31 @@ public class OfferPdfTests
         Assert.Equal(new CompanyInfo("M29 Kreateam AB", "Gatan 1", null, null, null),
             CompanyInfo.From(SettingsDto.Defaults with { CompanyName = "M29 Kreateam AB", CompanyAddress = "Gatan 1" }));
 
+    private static ExtraWorkDto Extra(string description, decimal hours, decimal amount) =>
+        new(1, 1, description, hours, amount, ExtraWorkStatus.Approved, 1, "Ada", DateTime.UtcNow, 1);
+
+    [Fact]
+    public void Totals_include_approved_extra_work_before_vat()
+    {
+        var offer = Offer(3);
+        var (subtotal, vat, total) = OfferPdf.Totals(offer, [Extra("Extra vägg", 4m, 1000m)]);
+
+        Assert.Equal((offer.Subtotal + 1000m, OfferMath.Round((offer.Subtotal + 1000m) * 0.25m)), (subtotal, vat));
+        Assert.Equal(subtotal + vat, total);
+    }
+
+    [Fact]
+    public void Totals_without_extra_work_equal_the_offer_totals()
+    {
+        var offer = Offer(3);
+
+        Assert.Equal((offer.Subtotal, offer.Vat, offer.Total), OfferPdf.Totals(offer, []));
+    }
+
+    [Fact]
+    public void Render_with_extra_work_returns_pdf_bytes() =>
+        Assert.Equal("%PDF", Header(OfferPdf.Render(Offer(3), Job, Customer, new DateOnly(2026, 11, 25), null, [Extra("Extra vägg åäö", 4m, 1000m)])));
+
     [Theory]
     [InlineData(25, "Moms 25 %")]
     [InlineData(12, "Moms 12 %")]

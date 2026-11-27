@@ -88,6 +88,9 @@ public static class ExtraWorkEndpoints
         _ => null,
     };
 
+    internal static async Task<IReadOnlyList<ExtraWorkDto>> ApprovedAsync(MySqlConnection connection, int jobId) =>
+        (await connection.QueryAsync<ExtraWorkDto>($"{Select} WHERE e.job_id = @jobId AND e.status = @status ORDER BY e.id", new { jobId, status = ExtraWorkStatus.Approved })).ToList();
+
     private static ExtraWorkDto Utc(ExtraWorkDto extra) => extra with { CreatedAt = FollowUpRules.Utc(extra.CreatedAt) };
 
     private static async Task<ExtraWorkDto?> FindAsync(MySqlConnection connection, int id) =>

@@ -33,8 +33,14 @@ public static class OfferPdf
         return lines;
     }
 
-    public static byte[] Render(OfferDto offer, JobDto job, CustomerDto customer, DateOnly date, CompanyInfo? company = null) =>
-        Document.Create(document => document.Page(page =>
+    public static (decimal Subtotal, decimal Vat, decimal Total) Totals(OfferDto offer, IReadOnlyList<ExtraWorkDto> extraWorks) =>
+        OfferMath.Totals(offer.Rows.Select(r => r.Amount).Concat(extraWorks.Select(e => e.Amount)), offer.VatPercent);
+
+    public static byte[] Render(OfferDto offer, JobDto job, CustomerDto customer, DateOnly date, CompanyInfo? company = null, IReadOnlyList<ExtraWorkDto>? approvedExtraWorks = null)
+    {
+        var extraWorks = approvedExtraWorks ?? [];
+        var (subtotal, vat, total) = Totals(offer, extraWorks);
+        return Document.Create(document => document.Page(page =>
         {
             page.Size(PageSizes.A4);
             page.Margin(2, Unit.Centimetre);
@@ -67,11 +73,23 @@ public static class OfferPdf
                 column.Item().Text(job.Title).FontSize(13).SemiBold();
                 if (offer.Note is { } note) column.Item().Text(note);
                 column.Item().Table(table => RowsTable(table, offer));
+                if (extraWorks.Count > 0)
+                {
+                    column.Item().Text("Tilläggsarbeten (ÄTA)").FontSize(11).SemiBold();
+                    column.Item().Table(table => ExtraWorkTable(table, extraWorks));
+                }
+
                 column.Item().AlignRight().Width(240).Column(totals =>
                 {
-                    TotalLine(totals, "Summa exkl. moms", offer.Subtotal, bold: false);
-                    TotalLine(totals, VatLabel(offer.VatPercent), offer.Vat, bold: false);
-                    TotalLine(totals, "Att betala", offer.Total, bold: true);
+                    if (extraWorks.Count > 0)
+                    {
+                        TotalLine(totals, "Summa offert", offer.Subtotal, bold: false);
+                        TotalLine(totals, "Summa ÄTA", extraWorks.Sum(e => e.Amount), bold: false);
+                    }
+
+                    TotalLine(totals, "Summa exkl. moms", subtotal, bold: false);
+                    TotalLine(totals, VatLabel(offer.VatPercent), vat, bold: false);
+                    TotalLine(totals, "Att betala", total, bold: true);
                 });
                 column.Item().Column(terms =>
                 {
@@ -88,6 +106,7 @@ public static class OfferPdf
                 text.TotalPages();
             });
         })).GeneratePdf();
+    }
 
     private static IEnumerable<string> CustomerLines(CustomerDto customer)
     {
@@ -121,6 +140,28 @@ public static class OfferPdf
             BodyCell(table.Cell()).PaddingLeft(8).Text(row.Kind == OfferRowKind.Labour ? "tim" : "st");
             BodyCell(table.Cell()).AlignRight().Text(OfferMath.Sek(row.UnitPrice));
             BodyCell(table.Cell()).AlignRight().Text(OfferMath.Sek(row.Amount));
+        }
+    }
+
+    private static void ExtraWorkTable(TableDescriptor table, IReadOnlyList<ExtraWorkDto> extraWorks)
+    {
+        table.ColumnsDefinition(columns =>
+        {
+            columns.RelativeColumn(6.3f);
+            columns.RelativeColumn(1.3f);
+            columns.RelativeColumn(2);
+        });
+        table.Header(header =>
+        {
+            HeaderCell(header.Cell()).Text("Beskrivning");
+            HeaderCell(header.Cell()).AlignRight().Text("Timmar");
+            HeaderCell(header.Cell()).AlignRight().Text("Belopp");
+        });
+        foreach (var extra in extraWorks)
+        {
+            BodyCell(table.Cell()).Text(extra.Description);
+            BodyCell(table.Cell()).AlignRight().Text(extra.Hours.ToString("#,0.##", OfferMath.SwedishNumbers));
+            BodyCell(table.Cell()).AlignRight().Text(OfferMath.Sek(extra.Amount));
         }
     }
 

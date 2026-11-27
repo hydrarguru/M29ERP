@@ -357,6 +357,20 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Pdf_with_approved_and_proposed_extra_work_renders()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+        var approved = await ExtraWorkTests.AddAsync(admin, job.Id);
+        await ExtraWorkTests.SetStatusAsync(admin, approved, ExtraWorkStatus.Approved);
+        await ExtraWorkTests.AddAsync(admin, job.Id);
+
+        var response = await admin.GetAsync($"/api/offers/{offer.Id}/pdf", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("%PDF"u8.ToArray(), (await response.Content.ReadAsByteArrayAsync(Ct))[..4]);
+    }
+
+    [Fact]
     public async Task Employee_can_download_pdf()
     {
         var (_, job, offer) = await OfferWithRowsAsync();

@@ -4,6 +4,7 @@ using M29.Api.Auth;
 using M29.Api.Customers;
 using M29.Api.Db;
 using M29.Api.Files;
+using M29.Api.FollowUp;
 using M29.Api.Jobs;
 using M29.Api.Settings;
 using M29.Contracts;
@@ -183,7 +184,9 @@ public static class OfferEndpoints
         var job = (await JobEndpoints.FindAsync(connection, offer.JobId))!;
         var customer = (await CustomerEndpoints.FindAsync(connection, job.CustomerId))!;
         var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(offer.SentAt is { } sentAt ? new DateTimeOffset(sentAt) : time.GetUtcNow(), JobNumber.Stockholm).DateTime);
-        return new RenderedPdf(OfferPdf.Render(offer, job, customer, date, CompanyInfo.From(await SettingsStore.GetAsync(connection))), $"Offert {job.Number} v{offer.VersionNo}.pdf", job, customer);
+        var company = CompanyInfo.From(await SettingsStore.GetAsync(connection));
+        var extraWorks = await ExtraWorkEndpoints.ApprovedAsync(connection, offer.JobId);
+        return new RenderedPdf(OfferPdf.Render(offer, job, customer, date, company, extraWorks), $"Offert {job.Number} v{offer.VersionNo}.pdf", job, customer);
     }
 
     private static async Task StorePdfAsync(MySqlConnection connection, int id, TimeProvider time, JobFolders folders, IFileStore store, ILogger logger)
