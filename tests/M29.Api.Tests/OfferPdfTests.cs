@@ -70,6 +70,14 @@ public class OfferPdfTests
         Assert.Equal(subtotal + vat, total);
     }
 
+    [Theory]
+    [InlineData(OfferStatus.Approved, 1)]
+    [InlineData(OfferStatus.Draft, 0)]
+    [InlineData(OfferStatus.Sent, 0)]
+    [InlineData(OfferStatus.Rejected, 0)]
+    public void Extra_work_is_only_shown_on_the_approved_offer(string status, int expected) =>
+        Assert.Equal(expected, OfferPdf.ExtraWorksOn(Offer(3) with { Status = status }, [Extra("Extra vägg", 4m, 1000m)]).Count);
+
     [Fact]
     public void Totals_without_extra_work_equal_the_offer_totals()
     {

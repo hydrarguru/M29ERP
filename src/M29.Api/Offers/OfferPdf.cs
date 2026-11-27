@@ -36,9 +36,12 @@ public static class OfferPdf
     public static (decimal Subtotal, decimal Vat, decimal Total) Totals(OfferDto offer, IReadOnlyList<ExtraWorkDto> extraWorks) =>
         OfferMath.Totals(offer.Rows.Select(r => r.Amount).Concat(extraWorks.Select(e => e.Amount)), offer.VatPercent);
 
+    public static IReadOnlyList<ExtraWorkDto> ExtraWorksOn(OfferDto offer, IReadOnlyList<ExtraWorkDto>? approvedExtraWorks) =>
+        offer.Status == OfferStatus.Approved ? approvedExtraWorks ?? [] : [];
+
     public static byte[] Render(OfferDto offer, JobDto job, CustomerDto customer, DateOnly date, CompanyInfo? company = null, IReadOnlyList<ExtraWorkDto>? approvedExtraWorks = null)
     {
-        var extraWorks = approvedExtraWorks ?? [];
+        var extraWorks = ExtraWorksOn(offer, approvedExtraWorks);
         var (subtotal, vat, total) = Totals(offer, extraWorks);
         return Document.Create(document => document.Page(page =>
         {
