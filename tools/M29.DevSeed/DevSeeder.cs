@@ -67,7 +67,9 @@ public static class DevSeeder
             await JobAsync(angsgarden, "Fönsterbyte i trapphus", "Föreningen vill ha pris på byte av sex fönster.", renovering, null, null, null, Column(0));
 
             var fasad = await JobAsync(oberg, "Målning av fasad", "Skrapning, grundning och två strykningar, panel mot gatan.", maleri, sara, 7, 30, Column(1));
-            await OfferAsync(fasad, [Labour("Skrapning och grundning", 24), Labour("Målning två strykningar", 30), Material("Fasadfärg 10 l", 8, 1_150, 15), Material("Ställningshyra", 1, 6_000, 10)], "Pris gäller i 30 dagar.", [OfferStatus.Sent]);
+            var paint = await SupplierQuoteAsync(fasad, "Alcro Proffs", 8_280m, today.AddDays(20), "Offert fasadfärg, 8 hink.");
+            await SupplierQuoteAsync(fasad, "Bygg-Ole Ställning AB", 5_400m, today.AddDays(-5), "Ställning inkl. frakt, utgången.");
+            await OfferAsync(fasad, [Labour("Skrapning och grundning", 24), Labour("Målning två strykningar", 30), Material("Fasadfärg 10 l", 8, 1_150, 15) with { SupplierQuoteId = paint.Id }, Material("Ställningshyra", 1, 6_000, 10)], "Pris gäller i 30 dagar.", [OfferStatus.Sent]);
 
             var vantrum = await JobAsync(tandvard, "Ombyggnad av väntrum", "Ny disk, akustikplattor och målning.", renovering, jonas, 21, 60, Column(1));
             var first = await OfferAsync(vantrum, [Labour("Snickeri disk", 40), Material("Ek-laminat och skivor", 1, 14_000, 20)], "Första förslaget.", [OfferStatus.Sent, OfferStatus.Rejected]);
@@ -132,6 +134,9 @@ public static class DevSeeder
                 startDays is { } start ? today.AddDays(start) : null, deliveryDays is { } delivery ? today.AddDays(delivery) : null));
             return job.ColumnId == column.Id ? job : await PostAsync<JobDto>($"api/jobs/{job.Id}/move", new MoveJobRequest(column.Id, int.MaxValue, job.Version));
         }
+
+        private Task<SupplierQuoteDto> SupplierQuoteAsync(JobDto job, string supplier, decimal amount, DateOnly validUntil, string note) =>
+            PostAsync<SupplierQuoteDto>($"api/jobs/{job.Id}/supplier-quotes", new SaveSupplierQuoteRequest(supplier, amount, validUntil, null, note));
 
         private async Task<OfferDto> OfferAsync(JobDto job, IReadOnlyList<SaveOfferRowRequest> rows, string? note, string[] statuses, OfferDto? copyFrom = null)
         {
