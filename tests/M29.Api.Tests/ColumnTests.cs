@@ -99,4 +99,50 @@ public class ColumnTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Standard_columns_flag_delivered_as_done_and_approved_as_approved()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+
+        var columns = await admin.GetFromJsonAsync<List<ColumnDto>>("/api/columns", Ct);
+
+        Assert.Equal(["Levererad", "Fakturerad"], columns!.Where(c => c.IsDone).Select(c => c.Name));
+        Assert.Equal(["Godkänd"], columns!.Where(c => c.IsApproved).Select(c => c.Name));
+    }
+
+    [Fact]
+    public async Task Setting_approved_on_a_column_clears_it_on_the_other()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var columns = await admin.GetFromJsonAsync<List<ColumnDto>>("/api/columns", Ct);
+        var production = columns!.Single(c => c.Name == "Produktion");
+
+        var response = await admin.PutAsJsonAsync($"/api/columns/{production.Id}/flags", new SetColumnFlagsRequest(false, true), Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var after = await admin.GetFromJsonAsync<List<ColumnDto>>("/api/columns", Ct);
+        Assert.Equal(["Produktion"], after!.Where(c => c.IsApproved).Select(c => c.Name));
+    }
+
+    [Fact]
+    public async Task Employee_cannot_set_column_flags()
+    {
+        var employee = await Fixture.LoginAsEmployeeAsync();
+        var columns = await employee.GetFromJsonAsync<List<ColumnDto>>("/api/columns", Ct);
+
+        var response = await employee.PutAsJsonAsync($"/api/columns/{columns![0].Id}/flags", new SetColumnFlagsRequest(true, false), Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Setting_flags_on_an_unknown_column_returns_404()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+
+        var response = await admin.PutAsJsonAsync("/api/columns/99999/flags", new SetColumnFlagsRequest(true, false), Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }

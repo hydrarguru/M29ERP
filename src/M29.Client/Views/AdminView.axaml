@@ -157,6 +157,10 @@
                                     <Button DockPanel.Dock="Right" Content="Byt namn" Command="{Binding RenameCommand}" Margin="8,0,0,0" />
                                     <TextBox Text="{Binding EditName}" MaxLength="100" AutomationProperties.Name="Nytt namn på vald kolumn" />
                                 </DockPanel>
+                                <TextBlock Text="Egenskaper för vald kolumn" Classes="label" />
+                                <CheckBox Content="Klar: kort här visas inte som försenade" IsChecked="{Binding EditIsDone}" />
+                                <CheckBox Content="Godkänd: kort flyttas hit när en offert godkänns" IsChecked="{Binding EditIsApproved}" />
+                                <Button Content="Spara egenskaper" Command="{Binding SaveFlagsCommand}" HorizontalAlignment="Left" />
                                 <TextBlock Text="Ny kolumn" Classes="label" />
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Content="Lägg till" Classes="primary" Command="{Binding AddCommand}" Margin="8,0,0,0" />

@@ -86,6 +86,35 @@ public class AdminViewModelTests
     }
 
     [Fact]
+    public async Task Saving_flags_for_the_selected_column_calls_api()
+    {
+        var api = Api();
+        var vm = new ColumnAdminViewModel(api);
+        await vm.LoadAsync();
+        vm.Selected = vm.Columns[1];
+        vm.EditIsDone = true;
+        vm.EditIsApproved = true;
+
+        await vm.SaveFlagsCommand.ExecuteAsync(null);
+
+        Assert.Contains(("set-column-flags", 20, new SetColumnFlagsRequest(true, true)), api.Calls.OfType<(string, int, SetColumnFlagsRequest)>());
+    }
+
+    [Fact]
+    public async Task Selecting_a_column_loads_its_flags()
+    {
+        var api = Api();
+        api.Columns[2] = api.Columns[2] with { IsDone = true };
+        var vm = new ColumnAdminViewModel(api);
+        await vm.LoadAsync();
+
+        vm.Selected = vm.Columns[2];
+
+        Assert.True(vm.EditIsDone);
+        Assert.False(vm.EditIsApproved);
+    }
+
+    [Fact]
     public async Task Delete_category_in_use_shows_message()
     {
         var api = Api();

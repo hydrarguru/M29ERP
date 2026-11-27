@@ -124,13 +124,13 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
         Columns.Clear();
         for (var i = 0; i < _columns.Count; i++)
         {
-            var column = new BoardColumnViewModel(_columns[i].Id, _columns[i].Name, i == 0, i == _columns.Count - 1)
+            var column = new BoardColumnViewModel(_columns[i].Id, _columns[i].Name, i == 0, i == _columns.Count - 1, _columns[i].IsDone)
             {
                 HeaderStep = HeaderStep(i, _columns.Count),
             };
             foreach (var job in _jobs.Where(j => j.ColumnId == column.Id).OrderBy(j => j.Position))
             {
-                column.Cards.Add(new JobCardViewModel(job, column, !column.IsLast && job.DeliveryDate < today, hours.GetValueOrDefault(job.Id))
+                column.Cards.Add(new JobCardViewModel(job, column, !column.IsDone && job.DeliveryDate < today, hours.GetValueOrDefault(job.Id))
                 {
                     ResponsibleName = job.ResponsibleUserId is { } id ? userNames.GetValueOrDefault(id) : null,
                 });
@@ -162,7 +162,7 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
         || job.CustomerName.Contains(term, StringComparison.CurrentCultureIgnoreCase);
 }
 
-public sealed partial class BoardColumnViewModel(int id, string name, bool isFirst, bool isLast) : ObservableObject
+public sealed partial class BoardColumnViewModel(int id, string name, bool isFirst, bool isLast, bool isDone = false) : ObservableObject
 {
     [ObservableProperty]
     public partial int VisibleCount { get; set; }
@@ -171,6 +171,7 @@ public sealed partial class BoardColumnViewModel(int id, string name, bool isFir
     public string Name { get; } = name;
     public bool IsFirst { get; } = isFirst;
     public bool IsLast { get; } = isLast;
+    public bool IsDone { get; } = isDone;
     public int HeaderStep { get; init; }
     public ObservableCollection<JobCardViewModel> Cards { get; } = [];
 }

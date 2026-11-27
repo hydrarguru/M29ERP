@@ -25,9 +25,16 @@ public partial class ColumnAdminViewModel(IApiClient api) : ViewModelBase
     [ObservableProperty] public partial string NewName { get; set; } = "";
     [ObservableProperty] public partial ColumnDto? Selected { get; set; }
     [ObservableProperty] public partial string EditName { get; set; } = "";
+    [ObservableProperty] public partial bool EditIsDone { get; set; }
+    [ObservableProperty] public partial bool EditIsApproved { get; set; }
     [ObservableProperty] public partial string? Message { get; set; }
 
-    partial void OnSelectedChanged(ColumnDto? value) => EditName = value?.Name ?? "";
+    partial void OnSelectedChanged(ColumnDto? value)
+    {
+        EditName = value?.Name ?? "";
+        EditIsDone = value?.IsDone ?? false;
+        EditIsApproved = value?.IsApproved ?? false;
+    }
 
     public async Task LoadAsync() => Message = await ErrorMessages.RunAsync(async () =>
     {
@@ -50,6 +57,12 @@ public partial class ColumnAdminViewModel(IApiClient api) : ViewModelBase
         Selected is null || string.IsNullOrWhiteSpace(EditName)
             ? Task.CompletedTask
             : ChangeAsync(() => _api.SaveColumnAsync(Selected.Id, new SaveNameRequest(EditName.Trim())));
+
+    [RelayCommand]
+    private Task SaveFlagsAsync() =>
+        Selected is null
+            ? Task.CompletedTask
+            : ChangeAsync(() => _api.SetColumnFlagsAsync(Selected.Id, new SetColumnFlagsRequest(EditIsDone, EditIsApproved)));
 
     [RelayCommand(CanExecute = nameof(CanMoveUp))]
     private Task MoveUpAsync(ColumnDto column) => MoveAsync(column, -1);

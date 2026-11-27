@@ -61,6 +61,26 @@ public static class ColumnEndpoints
             return rows > 0 ? Results.Ok((await ListAsync(connection)).Single(c => c.Id == id)) : Results.NotFound();
         });
 
+        admin.MapPut("/{id:int}/flags", async (Database db, int id, SetColumnFlagsRequest request) =>
+        {
+            await using var connection = await db.OpenAsync();
+            await using var transaction = await connection.BeginTransactionAsync();
+            if (request.IsApproved)
+            {
+                await connection.ExecuteAsync("UPDATE board_columns SET is_approved = FALSE WHERE id <> @id", new { id }, transaction);
+            }
+
+            var rows = await connection.ExecuteAsync(
+                "UPDATE board_columns SET is_done = @IsDone, is_approved = @IsApproved WHERE id = @id", new { id, request.IsDone, request.IsApproved }, transaction);
+            if (rows == 0 && !await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM board_columns WHERE id = @id)", new { id }, transaction))
+            {
+                return Results.NotFound();
+            }
+
+            await transaction.CommitAsync();
+            return Results.Ok((await ListAsync(connection)).Single(c => c.Id == id));
+        });
+
         admin.MapDelete("/{id:int}", async (Database db, int id) =>
         {
             await using var connection = await db.OpenAsync();
@@ -82,5 +102,5 @@ public static class ColumnEndpoints
     }
 
     public static async Task<IReadOnlyList<ColumnDto>> ListAsync(MySqlConnection connection, MySqlTransaction? transaction = null) =>
-        (await connection.QueryAsync<ColumnDto>("SELECT id, name, position FROM board_columns ORDER BY position", transaction: transaction)).ToList();
+        (await connection.QueryAsync<ColumnDto>("SELECT id, name, position, is_done AS IsDone, is_approved AS IsApproved FROM board_columns ORDER BY position", transaction: transaction)).ToList();
 }

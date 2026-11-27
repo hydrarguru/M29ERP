@@ -15,7 +15,7 @@ public class BoardViewModelTests
     private static FakeApiClient Api()
     {
         var api = new FakeApiClient();
-        api.Columns.AddRange([new ColumnDto(10, "Förfrågan", 0), new ColumnDto(20, "Produktion", 1), new ColumnDto(30, "Fakturerad", 2)]);
+        api.Columns.AddRange([new ColumnDto(10, "Förfrågan", 0), new ColumnDto(20, "Produktion", 1), new ColumnDto(30, "Fakturerad", 2, IsDone: true)]);
         return api;
     }
 
@@ -172,7 +172,7 @@ public class BoardViewModelTests
     private static List<int> VisibleIds(BoardColumnViewModel column) => column.Cards.Where(c => c.IsVisible).Select(c => c.Id).ToList();
 
     [Fact]
-    public async Task Overdue_only_when_not_in_last_column()
+    public async Task Overdue_only_when_not_in_a_done_column()
     {
         var api = Api();
         var yesterday = new DateOnly(2026, 11, 23);
@@ -186,6 +186,19 @@ public class BoardViewModelTests
 
         var overdue = board.Columns.SelectMany(c => c.Cards).Where(c => c.IsOverdue).Select(c => c.Id);
         Assert.Equal([1], overdue);
+    }
+
+    [Fact]
+    public async Task Last_column_without_done_flag_still_shows_overdue_and_delivered_column_does_not()
+    {
+        var api = new FakeApiClient();
+        api.Columns.AddRange([new ColumnDto(10, "Produktion", 0), new ColumnDto(20, "Levererad", 1, IsDone: true), new ColumnDto(30, "Arkiv", 2)]);
+        var yesterday = new DateOnly(2026, 11, 23);
+        api.Jobs.AddRange([Job(1, 20, 0, delivery: yesterday), Job(2, 30, 0, delivery: yesterday)]);
+
+        var board = await LoadedBoard(api);
+
+        Assert.Equal([2], board.Columns.SelectMany(c => c.Cards).Where(c => c.IsOverdue).Select(c => c.Id));
     }
 
     [Fact]

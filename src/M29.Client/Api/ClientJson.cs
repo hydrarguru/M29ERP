@@ -17,6 +17,7 @@ namespace M29.Client.Api;
 [JsonSerializable(typeof(IReadOnlyList<ColumnDto>))]
 [JsonSerializable(typeof(ReorderRequest))]
 [JsonSerializable(typeof(IReadOnlyList<JobDto>))]
+[JsonSerializable(typeof(SetColumnFlagsRequest))]
 [JsonSerializable(typeof(SaveJobRequest))]
 [JsonSerializable(typeof(UpdateJobRequest))]
 [JsonSerializable(typeof(MoveJobRequest))]

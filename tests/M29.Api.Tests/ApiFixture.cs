@@ -95,6 +95,7 @@ public sealed class ApiFixture : IAsyncLifetime
         await connection.ExecuteAsync(
             "DELETE FROM job_status_images; DELETE FROM job_status_entries; DELETE FROM job_claims; DELETE FROM job_extra_works; DELETE FROM job_links; DELETE FROM job_mails; DELETE FROM time_entries; DELETE FROM offer_rows; DELETE FROM offers; DELETE FROM jobs; DELETE FROM customers; DELETE FROM categories; DELETE FROM board_columns;");
         await connection.ExecuteAsync(Migrator.ReadScript("0002_default_columns.sql"));
+        await connection.ExecuteAsync("UPDATE board_columns SET is_approved = TRUE WHERE name = 'Godkänd'; UPDATE board_columns SET is_done = TRUE WHERE name IN ('Levererad', 'Fakturerad');");
     }
 
     public async Task ExecuteAsync(string sql)

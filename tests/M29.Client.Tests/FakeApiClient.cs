@@ -77,6 +77,9 @@ public sealed class FakeApiClient : IApiClient
     public Task<ColumnDto> SaveColumnAsync(int? id, SaveNameRequest request) =>
         Record(("save-column", id, request), new ColumnDto(id ?? Columns.Count + 1, request.Name, Columns.Count));
 
+    public Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request) =>
+        Record(("set-column-flags", id, request), Columns.Single(c => c.Id == id) with { IsDone = request.IsDone, IsApproved = request.IsApproved });
+
     public Task DeleteColumnAsync(int id) => Record(("delete-column", id), 0);
 
     public Task ReorderColumnsAsync(ReorderRequest request) => Record(request, 0);
