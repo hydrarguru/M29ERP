@@ -458,4 +458,42 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(before, await JobPlacementAsync(admin, job.Id));
     }
+
+    [Fact]
+    public async Task New_offer_has_the_default_terms()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+
+        var offer = await CreateOfferAsync(admin, job.Id);
+
+        Assert.Equal((30, 30), (offer.ValidDays, offer.PaymentDays));
+    }
+
+    [Fact]
+    public async Task Update_saves_terms_and_a_copy_keeps_them()
+    {
+        var (admin, job, offer) = await OfferWithRowsAsync();
+        var update = await admin.PutAsJsonAsync($"/api/offers/{offer.Id}", new UpdateOfferRequest("x", [Wood], offer.Version, 14, 10), Ct);
+        var saved = (await update.Content.ReadFromJsonAsync<OfferDto>(Ct))!;
+
+        var copy = await CreateOfferAsync(admin, job.Id, saved.Id);
+
+        Assert.Equal((14, 10), (saved.ValidDays, saved.PaymentDays));
+        Assert.Equal((14, 10), (copy.ValidDays, copy.PaymentDays));
+    }
+
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(366, 30)]
+    [InlineData(30, 0)]
+    [InlineData(30, 366)]
+    public async Task Update_rejects_terms_out_of_range(int validDays, int paymentDays)
+    {
+        var (admin, _, offer) = await OfferWithRowsAsync();
+
+        var response = await admin.PutAsJsonAsync($"/api/offers/{offer.Id}", new UpdateOfferRequest("x", [Wood], offer.Version, validDays, paymentDays), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }

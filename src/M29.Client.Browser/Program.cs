@@ -9,6 +9,7 @@ internal sealed partial class Program
     {
         var origin = JSHost.GlobalThis.GetPropertyAsJSObject("location")!.GetPropertyAsString("origin");
         App.ApiBaseAddress = new Uri(origin + "/");
+        UnsavedChanges.Changed += hasUnsavedChanges => JSHost.GlobalThis.SetProperty("m29HasUnsavedChanges", hasUnsavedChanges);
         return BuildAvaloniaApp().WithInterFont().StartBrowserAppAsync("out");
     }
 

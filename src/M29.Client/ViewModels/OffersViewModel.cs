@@ -6,11 +6,16 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, Action back, Action<JobTab>? showTab = null) : ViewModelBase, IJobPage
+public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, Action back, Action<JobTab>? showTab = null) : ViewModelBase, IJobPage, IUnsavedGuard
 {
+    public const string NothingToCopyMessage = "Det finns ingen offert att kopiera. Skapa en ny offert först.";
+
     private readonly IApiClient _api = api;
     private readonly bool _isAdmin = isAdmin;
     private readonly Action _back = back;
+    private Func<Task>? _pending;
+    private Action? _cancelled;
+    private bool _ignoreSelection;
 
     public JobDto Job { get; } = job;
 
@@ -24,11 +29,83 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
     public ObservableCollection<OfferDto> Offers { get; } = [];
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(NewVersionCommand))]
     public partial OfferDto? SelectedOffer { get; set; }
 
     [ObservableProperty] public partial OfferEditViewModel? Editor { get; set; }
     [ObservableProperty] public partial string? Notice { get; set; }
+    [ObservableProperty] public partial bool HasUnsavedPrompt { get; set; }
+
+    public bool HasUnsavedChanges => Editor is { IsDirty: true };
+
+    partial void OnEditorChanged(OfferEditViewModel? oldValue, OfferEditViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.PropertyChanged -= PublishUnsaved;
+        if (newValue is not null) newValue.PropertyChanged += PublishUnsaved;
+        UnsavedChanges.Set(HasUnsavedChanges);
+    }
+
+    private void PublishUnsaved(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(OfferEditViewModel.IsDirty)) UnsavedChanges.Set(HasUnsavedChanges);
+    }
+
+    public void ConfirmLeave(Action proceed, Action? cancelled = null)
+    {
+        if (!HasUnsavedChanges)
+        {
+            proceed();
+            return;
+        }
+
+        Prompt(() =>
+        {
+            proceed();
+            return Task.CompletedTask;
+        }, cancelled);
+    }
+
+    private void Prompt(Func<Task> proceed, Action? cancelled)
+    {
+        _pending = proceed;
+        _cancelled = cancelled;
+        HasUnsavedPrompt = true;
+    }
+
+    [RelayCommand]
+    private void CancelPrompt()
+    {
+        var cancelled = _cancelled;
+        (_pending, _cancelled) = (null, null);
+        HasUnsavedPrompt = false;
+        cancelled?.Invoke();
+    }
+
+    [RelayCommand]
+    private async Task DiscardAndContinueAsync()
+    {
+        var pending = _pending;
+        (_pending, _cancelled) = (null, null);
+        HasUnsavedPrompt = false;
+        Editor?.MarkClean();
+        if (pending is not null) await pending();
+    }
+
+    [RelayCommand]
+    private async Task SaveAndContinueAsync()
+    {
+        var pending = _pending;
+        var cancelled = _cancelled;
+        (_pending, _cancelled) = (null, null);
+        HasUnsavedPrompt = false;
+        if (Editor is not null) await Editor.SaveCommand.ExecuteAsync(null);
+        if (HasUnsavedChanges)
+        {
+            cancelled?.Invoke();
+            return;
+        }
+
+        if (pending is not null) await pending();
+    }
 
     public Task LoadAsync() => ReloadAsync(null, null);
 
@@ -37,25 +114,76 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
         var error = await ErrorMessages.RunAsync(async () =>
         {
             var offers = await _api.GetOffersAsync(Job.Id);
-            SelectedOffer = null;
-            Offers.Clear();
-            foreach (var offer in offers) Offers.Add(offer);
-            SelectedOffer = Offers.FirstOrDefault(o => o.Id == selectId) ?? Offers.LastOrDefault();
+            _ignoreSelection = true;
+            try
+            {
+                SelectedOffer = null;
+                Offers.Clear();
+                foreach (var offer in offers) Offers.Add(offer);
+                SelectedOffer = Offers.FirstOrDefault(o => o.Id == selectId) ?? Offers.LastOrDefault();
+            }
+            finally
+            {
+                _ignoreSelection = false;
+            }
+
+            ShowEditorFor(SelectedOffer);
         });
         Notice = error ?? notice;
     }
 
-    partial void OnSelectedOfferChanged(OfferDto? value) =>
-        Editor = value is null
+    partial void OnSelectedOfferChanged(OfferDto? oldValue, OfferDto? newValue)
+    {
+        if (_ignoreSelection) return;
+        if (HasUnsavedChanges && oldValue is not null)
+        {
+            Prompt(() =>
+            {
+                ShowEditorFor(newValue);
+                SelectOffer(newValue);
+                return Task.CompletedTask;
+            }, null);
+            SelectOffer(oldValue);
+            return;
+        }
+
+        ShowEditorFor(newValue);
+    }
+
+    private void SelectOffer(OfferDto? offer)
+    {
+        _ignoreSelection = true;
+        SelectedOffer = offer;
+        _ignoreSelection = false;
+    }
+
+    private void ShowEditorFor(OfferDto? offer) =>
+        Editor = offer is null
             ? null
-            : new OfferEditViewModel(_api, Job, value, _isAdmin,
-                Offers.Any(o => o.Id != value.Id && o.Status == OfferStatus.Approved), ReloadAsync);
+            : new OfferEditViewModel(_api, Job, offer, _isAdmin,
+                Offers.Any(o => o.Id != offer.Id && o.Status == OfferStatus.Approved), ReloadAsync);
 
     [RelayCommand(CanExecute = nameof(CanCreate))]
-    private Task NewOfferAsync() => CreateAsync(new CreateOfferRequest(null));
+    private Task NewOfferAsync() => GuardedAsync(() => CreateAsync(new CreateOfferRequest(null)));
 
     [RelayCommand(CanExecute = nameof(CanCopy))]
-    private Task NewVersionAsync() => CreateAsync(new CreateOfferRequest(SelectedOffer!.Id));
+    private Task NewVersionAsync()
+    {
+        if (SelectedOffer is not { } source)
+        {
+            Notice = NothingToCopyMessage;
+            return Task.CompletedTask;
+        }
+
+        return GuardedAsync(() => CreateAsync(new CreateOfferRequest(source.Id)));
+    }
+
+    private Task GuardedAsync(Func<Task> action)
+    {
+        if (!HasUnsavedChanges) return action();
+        Prompt(action, null);
+        return Task.CompletedTask;
+    }
 
     [RelayCommand]
     private void Back() => _back();
@@ -69,5 +197,5 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
 
     private bool CanCreate() => _isAdmin;
 
-    private bool CanCopy() => _isAdmin && SelectedOffer is not null;
+    private bool CanCopy() => _isAdmin;
 }

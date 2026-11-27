@@ -225,4 +225,281 @@ public class OfferViewModelTests
         Assert.Null(file);
         Assert.Equal(ErrorMessages.Network, editor.Error);
     }
+
+    [Fact]
+    public async Task Save_sends_the_terms()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood));
+        var editor = (await Load(api)).Editor!;
+        editor.ValidDays = 14;
+        editor.PaymentDays = 10;
+
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        var (_, request) = Assert.Single(api.Calls.OfType<(int, UpdateOfferRequest)>());
+        Assert.Equal((14, 10), (request.ValidDays, request.PaymentDays));
+    }
+
+    [Fact]
+    public async Task Terms_start_from_the_offer()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft) with { ValidDays = 45, PaymentDays = 15 });
+
+        var editor = (await Load(api)).Editor!;
+
+        Assert.Equal((45m, 15m), (editor.ValidDays, editor.PaymentDays));
+    }
+
+    [Fact]
+    public async Task MoveRowUp_swaps_the_row_with_the_one_above()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood, Work));
+        var editor = (await Load(api)).Editor!;
+
+        editor.MoveRowUpCommand.Execute(editor.Rows[1]);
+
+        Assert.Equal(["Montering", "Virke"], editor.Rows.Select(r => r.Description));
+    }
+
+    [Fact]
+    public async Task MoveRowDown_swaps_the_row_with_the_one_below()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood, Work));
+        var editor = (await Load(api)).Editor!;
+
+        editor.MoveRowDownCommand.Execute(editor.Rows[0]);
+
+        Assert.Equal(["Montering", "Virke"], editor.Rows.Select(r => r.Description));
+    }
+
+    [Fact]
+    public async Task Move_is_disabled_at_the_ends_and_on_read_only_offers()
+    {
+        var api = new FakeApiClient();
+        api.Offers.AddRange([Offer(1, 1, OfferStatus.Draft, AdminWood, Work), Offer(2, 2, OfferStatus.Sent, AdminWood, Work)]);
+        var vm = await Load(api);
+        var sent = vm.Editor!;
+        vm.SelectedOffer = vm.Offers[0];
+        var draft = vm.Editor!;
+
+        Assert.False(draft.MoveRowUpCommand.CanExecute(draft.Rows[0]));
+        Assert.True(draft.MoveRowDownCommand.CanExecute(draft.Rows[0]));
+        Assert.False(draft.MoveRowDownCommand.CanExecute(draft.Rows[1]));
+        Assert.False(sent.MoveRowDownCommand.CanExecute(sent.Rows[0]));
+    }
+
+    [Fact]
+    public async Task Moving_a_row_changes_the_saved_order()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood, Work));
+        var editor = (await Load(api)).Editor!;
+        editor.MoveRowUpCommand.Execute(editor.Rows[1]);
+
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        var (_, request) = Assert.Single(api.Calls.OfType<(int, UpdateOfferRequest)>());
+        Assert.Equal(["Montering", "Virke"], request.Rows!.Select(r => r.Description));
+    }
+
+    [Fact]
+    public async Task Fresh_editor_is_clean_and_edits_make_it_dirty()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood, Work));
+        var editor = (await Load(api)).Editor!;
+        Assert.False(editor.IsDirty);
+
+        editor.Rows[0].Description = "Annat";
+
+        Assert.True(editor.IsDirty);
+    }
+
+    [Theory]
+    [InlineData("note")]
+    [InlineData("validity")]
+    [InlineData("payment")]
+    [InlineData("add")]
+    [InlineData("remove")]
+    [InlineData("move")]
+    public async Task Every_kind_of_edit_marks_the_editor_dirty(string edit)
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood, Work));
+        var editor = (await Load(api)).Editor!;
+
+        switch (edit)
+        {
+            case "note": editor.Note = "ny"; break;
+            case "validity": editor.ValidDays = 10; break;
+            case "payment": editor.PaymentDays = 10; break;
+            case "add": editor.AddLabourRowCommand.Execute(null); break;
+            case "remove": editor.RemoveRowCommand.Execute(editor.Rows[0]); break;
+            case "move": editor.MoveRowDownCommand.Execute(editor.Rows[0]); break;
+        }
+
+        Assert.True(editor.IsDirty);
+    }
+
+    [Fact]
+    public async Task Switching_offer_with_unsaved_rows_asks_first_and_keeps_the_selection()
+    {
+        var api = new FakeApiClient();
+        api.Offers.AddRange([Offer(1, 1, OfferStatus.Draft, AdminWood), Offer(2, 2, OfferStatus.Draft)]);
+        var vm = await Load(api);
+        vm.SelectedOffer = vm.Offers[0];
+        vm.Editor!.Rows[0].Description = "Ändrad";
+
+        vm.SelectedOffer = vm.Offers[1];
+
+        Assert.True(vm.HasUnsavedPrompt);
+        Assert.Equal(1, vm.SelectedOffer?.Id);
+        Assert.Equal("Ändrad", vm.Editor!.Rows[0].Description);
+    }
+
+    [Fact]
+    public async Task Cancelling_the_prompt_keeps_the_edits()
+    {
+        var api = new FakeApiClient();
+        api.Offers.AddRange([Offer(1, 1, OfferStatus.Draft, AdminWood), Offer(2, 2, OfferStatus.Draft)]);
+        var vm = await Load(api);
+        vm.SelectedOffer = vm.Offers[0];
+        vm.Editor!.Rows[0].Description = "Ändrad";
+        vm.SelectedOffer = vm.Offers[1];
+
+        vm.CancelPromptCommand.Execute(null);
+
+        Assert.False(vm.HasUnsavedPrompt);
+        Assert.Equal(1, vm.SelectedOffer?.Id);
+        Assert.True(vm.Editor!.IsDirty);
+    }
+
+    [Fact]
+    public async Task Discarding_switches_to_the_chosen_offer()
+    {
+        var api = new FakeApiClient();
+        api.Offers.AddRange([Offer(1, 1, OfferStatus.Draft, AdminWood), Offer(2, 2, OfferStatus.Draft)]);
+        var vm = await Load(api);
+        vm.SelectedOffer = vm.Offers[0];
+        vm.Editor!.Rows[0].Description = "Ändrad";
+        vm.SelectedOffer = vm.Offers[1];
+
+        await vm.DiscardAndContinueCommand.ExecuteAsync(null);
+
+        Assert.False(vm.HasUnsavedPrompt);
+        Assert.Equal(2, vm.SelectedOffer?.Id);
+        Assert.False(vm.Editor!.IsDirty);
+        Assert.Empty(api.Calls.OfType<(int, UpdateOfferRequest)>());
+    }
+
+    [Fact]
+    public async Task Saving_then_switches_to_the_chosen_offer()
+    {
+        var api = new FakeApiClient();
+        api.Offers.AddRange([Offer(1, 1, OfferStatus.Draft, AdminWood), Offer(2, 2, OfferStatus.Draft)]);
+        var vm = await Load(api);
+        vm.SelectedOffer = vm.Offers[0];
+        vm.Editor!.Rows[0].Description = "Ändrad";
+        vm.SelectedOffer = vm.Offers[1];
+
+        await vm.SaveAndContinueCommand.ExecuteAsync(null);
+
+        Assert.Single(api.Calls.OfType<(int, UpdateOfferRequest)>());
+        Assert.Equal(2, vm.SelectedOffer?.Id);
+        Assert.False(vm.HasUnsavedPrompt);
+    }
+
+    [Fact]
+    public async Task A_failed_save_keeps_the_user_on_the_edited_offer()
+    {
+        var api = new FakeApiClient();
+        api.Offers.AddRange([Offer(1, 1, OfferStatus.Draft, AdminWood), Offer(2, 2, OfferStatus.Draft)]);
+        var vm = await Load(api);
+        vm.SelectedOffer = vm.Offers[0];
+        vm.Editor!.Rows[0].Description = "Ändrad";
+        vm.SelectedOffer = vm.Offers[1];
+        api.NextError = new ApiException(HttpStatusCode.BadRequest);
+
+        await vm.SaveAndContinueCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, vm.SelectedOffer?.Id);
+        Assert.False(vm.HasUnsavedPrompt);
+        Assert.NotNull(vm.Editor!.Error);
+    }
+
+    [Fact]
+    public async Task Switching_offer_without_edits_does_not_ask()
+    {
+        var api = new FakeApiClient();
+        api.Offers.AddRange([Offer(1, 1, OfferStatus.Draft, AdminWood), Offer(2, 2, OfferStatus.Draft)]);
+        var vm = await Load(api);
+        vm.SelectedOffer = vm.Offers[0];
+
+        vm.SelectedOffer = vm.Offers[1];
+
+        Assert.False(vm.HasUnsavedPrompt);
+        Assert.Equal(2, vm.SelectedOffer?.Id);
+    }
+
+    [Fact]
+    public async Task Leaving_with_unsaved_rows_asks_first_and_discarding_leaves()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood));
+        var vm = await Load(api);
+        vm.Editor!.Rows[0].Description = "Ändrad";
+        var left = false;
+
+        vm.ConfirmLeave(() => left = true);
+
+        Assert.False(left);
+        Assert.True(vm.HasUnsavedPrompt);
+        await vm.DiscardAndContinueCommand.ExecuteAsync(null);
+        Assert.True(left);
+    }
+
+    [Fact]
+    public async Task Leaving_cancelled_calls_the_cancel_callback()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood));
+        var vm = await Load(api);
+        vm.Editor!.Rows[0].Description = "Ändrad";
+        var cancelled = false;
+
+        vm.ConfirmLeave(() => { }, () => cancelled = true);
+        vm.CancelPromptCommand.Execute(null);
+
+        Assert.True(cancelled);
+    }
+
+    [Fact]
+    public async Task Leaving_without_edits_does_not_ask()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, AdminWood));
+        var vm = await Load(api);
+        var left = false;
+
+        vm.ConfirmLeave(() => left = true);
+
+        Assert.True(left);
+        Assert.False(vm.HasUnsavedPrompt);
+    }
+
+    [Fact]
+    public async Task New_version_without_a_selected_offer_explains_why()
+    {
+        var api = new FakeApiClient();
+        var vm = await Load(api);
+
+        await vm.NewVersionCommand.ExecuteAsync(null);
+
+        Assert.Equal(OffersViewModel.NothingToCopyMessage, vm.Notice);
+        Assert.Empty(api.Calls);
+    }
 }

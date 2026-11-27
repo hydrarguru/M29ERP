@@ -209,4 +209,92 @@ public class MainViewModelTests
 
         Assert.Same(board, main.CurrentPage);
     }
+
+    private static async Task<OffersViewModel> OpenDirtyOffers(MainViewModel main, FakeApiClient api)
+    {
+        var form = await OpenBoardJob(main, api);
+        api.Offers.Add(new OfferDto(1, 9, 1, OfferStatus.Draft, null, DateTime.UtcNow, null,
+            [new OfferRowDto(OfferRowKind.Labour, "Montering", 1m, null, null, 650m, 650m)], 0, 0, 0, 1));
+        form.ShowTabCommand.Execute(JobTab.Offers);
+        var offers = Assert.IsType<OffersViewModel>(main.CurrentPage);
+        await offers.LoadAsync();
+        offers.Editor!.Rows[0].Description = "Ändrad";
+        return offers;
+    }
+
+    [Fact]
+    public async Task Leaving_the_offers_page_with_unsaved_rows_asks_and_staying_keeps_the_page()
+    {
+        var (main, api) = await LoggedIn(Roles.Admin);
+        var offers = await OpenDirtyOffers(main, api);
+
+        offers.BackCommand.Execute(null);
+
+        Assert.True(offers.HasUnsavedPrompt);
+        Assert.Same(offers, main.CurrentPage);
+        offers.CancelPromptCommand.Execute(null);
+        Assert.Same(offers, main.CurrentPage);
+    }
+
+    [Fact]
+    public async Task Discarding_unsaved_rows_lets_the_page_close()
+    {
+        var (main, api) = await LoggedIn(Roles.Admin);
+        var board = main.CurrentPage;
+        var offers = await OpenDirtyOffers(main, api);
+        offers.BackCommand.Execute(null);
+
+        await offers.DiscardAndContinueCommand.ExecuteAsync(null);
+
+        Assert.Same(board, main.CurrentPage);
+    }
+
+    [Fact]
+    public async Task Choosing_another_section_with_unsaved_rows_asks_and_cancelling_restores_the_menu_selection()
+    {
+        var (main, api) = await LoggedIn(Roles.Admin);
+        var offers = await OpenDirtyOffers(main, api);
+        var boardNav = main.SelectedNav;
+
+        main.SelectedNav = main.NavItems.Single(i => i.Section == NavSection.Time);
+        Assert.True(offers.HasUnsavedPrompt);
+        offers.CancelPromptCommand.Execute(null);
+
+        Assert.Same(offers, main.CurrentPage);
+        Assert.Same(boardNav, main.SelectedNav);
+    }
+
+    [Fact]
+    public async Task Logging_out_with_unsaved_rows_asks_first()
+    {
+        var (main, api) = await LoggedIn(Roles.Admin);
+        var offers = await OpenDirtyOffers(main, api);
+
+        main.LogoutCommand.Execute(null);
+
+        Assert.True(offers.HasUnsavedPrompt);
+        Assert.NotNull(main.CurrentUser);
+    }
+
+    [Fact]
+    public async Task Unsaved_state_is_published_for_the_browser_close_warning()
+    {
+        var (main, api) = await LoggedIn(Roles.Admin);
+        var states = new List<bool>();
+        void Record(bool value) => states.Add(value);
+        UnsavedChanges.Changed += Record;
+        try
+        {
+            var offers = await OpenDirtyOffers(main, api);
+            offers.BackCommand.Execute(null);
+            await offers.DiscardAndContinueCommand.ExecuteAsync(null);
+        }
+        finally
+        {
+            UnsavedChanges.Changed -= Record;
+        }
+
+        Assert.Contains(true, states);
+        Assert.False(states[^1]);
+    }
 }

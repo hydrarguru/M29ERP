@@ -37,12 +37,14 @@ public record OfferDto(
     decimal Subtotal,
     decimal Vat,
     decimal Total,
-    int Version);
+    int Version,
+    int ValidDays = 30,
+    int PaymentDays = 30);
 
 public record SaveOfferRowRequest(string Kind, string Description, decimal Quantity, decimal Price, decimal MarkupPercent);
 
 public record CreateOfferRequest(int? CopyFromOfferId);
 
-public record UpdateOfferRequest(string? Note, IReadOnlyList<SaveOfferRowRequest>? Rows, int Version);
+public record UpdateOfferRequest(string? Note, IReadOnlyList<SaveOfferRowRequest>? Rows, int Version, int ValidDays = 30, int PaymentDays = 30);
 
 public record SetOfferStatusRequest(string Status, int Version);

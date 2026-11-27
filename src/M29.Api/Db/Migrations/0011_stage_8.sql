@@ -6,3 +6,7 @@ ALTER TABLE board_columns
 
 UPDATE board_columns SET is_approved = TRUE WHERE name = 'Godkänd';
 UPDATE board_columns SET is_done = TRUE WHERE name IN ('Levererad', 'Fakturerad');
+
+ALTER TABLE offers
+    ADD COLUMN valid_days INT NOT NULL DEFAULT 30,
+    ADD COLUMN payment_days INT NOT NULL DEFAULT 30;

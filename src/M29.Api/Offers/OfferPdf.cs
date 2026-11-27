@@ -12,7 +12,26 @@ public static class OfferPdf
 
     static OfferPdf() => QuestPDF.Settings.License = LicenseType.Community;
 
-    public static byte[] Render(OfferDto offer, JobDto job, CustomerDto customer, DateOnly date) =>
+    public static string ValidUntilText(DateOnly date, int validDays) => $"Giltig t.o.m. {date.AddDays(validDays):yyyy-MM-dd}";
+
+    public static string PaymentText(int paymentDays) => $"Betalningsvillkor: {paymentDays} dagar netto";
+
+    public static IReadOnlyList<string> CompanyLines(CompanyInfo company)
+    {
+        var lines = new List<string>();
+        if (!string.IsNullOrWhiteSpace(company.Name)) lines.Add(company.Name.Trim());
+        if (!string.IsNullOrWhiteSpace(company.Address))
+        {
+            lines.AddRange(company.Address.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        }
+
+        if (!string.IsNullOrWhiteSpace(company.OrgNo)) lines.Add($"Org.nr {company.OrgNo.Trim()}");
+        if (!string.IsNullOrWhiteSpace(company.Phone)) lines.Add(company.Phone.Trim());
+        if (!string.IsNullOrWhiteSpace(company.Email)) lines.Add(company.Email.Trim());
+        return lines;
+    }
+
+    public static byte[] Render(OfferDto offer, JobDto job, CustomerDto customer, DateOnly date, CompanyInfo? company = null) =>
         Document.Create(document => document.Page(page =>
         {
             page.Size(PageSizes.A4);
@@ -20,7 +39,14 @@ public static class OfferPdf
             page.DefaultTextStyle(style => style.FontSize(10));
             page.Header().PaddingBottom(20).Row(row =>
             {
-                row.ConstantItem(120).Height(60).AlignLeft().Image(Logo).FitArea();
+                row.RelativeItem().Column(brand =>
+                {
+                    brand.Item().Width(120).Height(60).AlignLeft().Image(Logo).FitArea();
+                    foreach (var line in CompanyLines(company ?? new CompanyInfo(null, null, null, null, null)))
+                    {
+                        brand.Item().Text(line).FontSize(8).FontColor(Muted);
+                    }
+                });
                 row.RelativeItem().AlignRight().Column(column =>
                 {
                     column.Item().AlignRight().Text("Offert").FontSize(20).SemiBold();
@@ -44,6 +70,11 @@ public static class OfferPdf
                     TotalLine(totals, "Summa exkl. moms", offer.Subtotal, bold: false);
                     TotalLine(totals, "Moms 25 %", offer.Vat, bold: false);
                     TotalLine(totals, "Att betala", offer.Total, bold: true);
+                });
+                column.Item().Column(terms =>
+                {
+                    terms.Item().Text(ValidUntilText(date, offer.ValidDays));
+                    terms.Item().Text(PaymentText(offer.PaymentDays));
                 });
             });
             page.Footer().AlignCenter().Text(text =>

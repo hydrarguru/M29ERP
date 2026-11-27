@@ -30,7 +30,15 @@ public partial class OfferEditViewModel : ViewModelBase
         _reload = reload;
         Offer = offer;
         Note = offer.Note;
-        Rows.CollectionChanged += (_, _) => NotifyTotals();
+        ValidDays = offer.ValidDays;
+        PaymentDays = offer.PaymentDays;
+        Rows.CollectionChanged += (_, _) =>
+        {
+            NotifyTotals();
+            IsDirty = true;
+            MoveRowUpCommand.NotifyCanExecuteChanged();
+            MoveRowDownCommand.NotifyCanExecuteChanged();
+        };
         foreach (var row in offer.Rows)
         {
             Add(new OfferRowViewModel(row.Kind)
@@ -41,6 +49,8 @@ public partial class OfferEditViewModel : ViewModelBase
                 MarkupPercent = row.MarkupPercent ?? 0,
             });
         }
+
+        IsDirty = false;
     }
 
     public OfferDto Offer { get; }
@@ -60,7 +70,18 @@ public partial class OfferEditViewModel : ViewModelBase
     public decimal Total => Totals().Total;
 
     [ObservableProperty] public partial string? Note { get; set; }
+    [ObservableProperty] public partial decimal? ValidDays { get; set; }
+    [ObservableProperty] public partial decimal? PaymentDays { get; set; }
     [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty] public partial bool IsDirty { get; set; }
+
+    partial void OnNoteChanged(string? value) => IsDirty = true;
+
+    partial void OnValidDaysChanged(decimal? value) => IsDirty = true;
+
+    partial void OnPaymentDaysChanged(decimal? value) => IsDirty = true;
+
+    public void MarkClean() => IsDirty = false;
 
     [RelayCommand(CanExecute = nameof(IsEditable))]
     private void AddMaterialRow() => Add(new OfferRowViewModel(OfferRowKind.Material));
@@ -75,9 +96,20 @@ public partial class OfferEditViewModel : ViewModelBase
         Rows.Remove(row);
     }
 
+    [RelayCommand(CanExecute = nameof(CanMoveUp))]
+    private void MoveRowUp(OfferRowViewModel row) => Rows.Move(Rows.IndexOf(row), Rows.IndexOf(row) - 1);
+
+    private bool CanMoveUp(OfferRowViewModel? row) => IsEditable && row is not null && Rows.IndexOf(row) > 0;
+
+    [RelayCommand(CanExecute = nameof(CanMoveDown))]
+    private void MoveRowDown(OfferRowViewModel row) => Rows.Move(Rows.IndexOf(row), Rows.IndexOf(row) + 1);
+
+    private bool CanMoveDown(OfferRowViewModel? row) => IsEditable && row is not null && Rows.IndexOf(row) is var i && i >= 0 && i < Rows.Count - 1;
+
     [RelayCommand(CanExecute = nameof(IsEditable))]
     private Task SaveAsync() => SendAsync(async () => (await _api.UpdateOfferAsync(Offer.Id,
-        new UpdateOfferRequest(string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), Rows.Select(r => r.ToRequest()).ToList(), Offer.Version))).Id);
+        new UpdateOfferRequest(string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), Rows.Select(r => r.ToRequest()).ToList(), Offer.Version,
+            (int)(ValidDays ?? 30), (int)(PaymentDays ?? 30)))).Id);
 
     [RelayCommand(CanExecute = nameof(IsEditable))]
     private Task DeleteAsync() => SendAsync(async () =>
@@ -138,6 +170,7 @@ public partial class OfferEditViewModel : ViewModelBase
 
     private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
     {
+        IsDirty = true;
         if (e.PropertyName == nameof(OfferRowViewModel.Amount)) NotifyTotals();
     }
 

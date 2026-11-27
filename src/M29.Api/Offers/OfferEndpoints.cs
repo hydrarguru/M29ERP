@@ -12,6 +12,7 @@ namespace M29.Api.Offers;
 public static class OfferEndpoints
 {
     public const int MaxRows = 200;
+    public const int MaxTermDays = 365;
     public const int MaxDescription = 500;
     public const int MaxNote = 10_000;
     public const decimal MaxMarkupPercent = 1000m;
@@ -21,7 +22,7 @@ public static class OfferEndpoints
     private const string SelectOffers =
         """
         SELECT o.id, o.job_id AS JobId, o.version_no AS VersionNo, o.status, o.note, o.created_at AS CreatedAt,
-               o.sent_at AS SentAt, o.version
+               o.sent_at AS SentAt, o.version, o.valid_days AS ValidDays, o.payment_days AS PaymentDays
         FROM offers o
         """;
 
@@ -40,7 +41,7 @@ public static class OfferEndpoints
             return Results.Ok(await QueryAsync(connection, "o.job_id = @jobId", new { jobId }, ShowCost(user)));
         });
 
-        api.MapPost("/jobs/{jobId:int}/offers", async (Database db, TimeProvider time, int jobId, CreateOfferRequest request) =>
+        api.MapPost("/jobs/{jobId:int}/offers", async (Database db, TimeProvider time, IConfiguration configuration, int jobId, CreateOfferRequest request) =>
         {
             await using var connection = await db.OpenAsync();
             if (!await JobExistsAsync(connection, jobId)) return Results.NotFound();
@@ -52,11 +53,18 @@ public static class OfferEndpoints
                 await using var transaction = await connection.BeginTransactionAsync();
                 var offerId = await connection.ExecuteScalarAsync<int>(
                     """
-                    INSERT INTO offers (job_id, version_no, note, created_at)
-                    SELECT @jobId, COALESCE(MAX(version_no), 0) + 1, @Note, @CreatedAt FROM offers WHERE job_id = @jobId;
+                    INSERT INTO offers (job_id, version_no, note, created_at, valid_days, payment_days)
+                    SELECT @jobId, COALESCE(MAX(version_no), 0) + 1, @Note, @CreatedAt, @ValidDays, @PaymentDays FROM offers WHERE job_id = @jobId;
                     SELECT LAST_INSERT_ID();
                     """,
-                    new { jobId, source?.Note, CreatedAt = time.GetUtcNow().UtcDateTime }, transaction);
+                    new
+                    {
+                        jobId,
+                        source?.Note,
+                        CreatedAt = time.GetUtcNow().UtcDateTime,
+                        ValidDays = source?.ValidDays ?? DefaultDays(configuration, "Offer:ValidDays"),
+                        PaymentDays = source?.PaymentDays ?? DefaultDays(configuration, "Offer:PaymentDays"),
+                    }, transaction);
                 if (source is not null)
                 {
                     await connection.ExecuteAsync(
@@ -84,13 +92,13 @@ public static class OfferEndpoints
         offers.MapPut("/{id:int}", async (Database db, int id, UpdateOfferRequest request) =>
         {
             var rows = request.Rows ?? [];
-            if (Validate(request.Note, rows) is { } error) return Results.Problem(error, statusCode: 400);
+            if (Validate(request.Note, rows, request.ValidDays, request.PaymentDays) is { } error) return Results.Problem(error, statusCode: 400);
 
             await using var connection = await db.OpenAsync();
             await using var transaction = await connection.BeginTransactionAsync();
             var updated = await connection.ExecuteAsync(
-                "UPDATE offers SET note = @Note, version = version + 1 WHERE id = @id AND version = @Version AND status = 'Draft'",
-                new { id, Note = Blank(request.Note), request.Version }, transaction);
+                "UPDATE offers SET note = @Note, valid_days = @ValidDays, payment_days = @PaymentDays, version = version + 1 WHERE id = @id AND version = @Version AND status = 'Draft'",
+                new { id, Note = Blank(request.Note), request.Version, request.ValidDays, request.PaymentDays }, transaction);
             if (updated == 0) return await ExistsAsync(connection, id, transaction) ? DraftConflict() : Results.NotFound();
 
             await connection.ExecuteAsync("DELETE FROM offer_rows WHERE offer_id = @id", new { id }, transaction);
@@ -113,14 +121,14 @@ public static class OfferEndpoints
             return Results.Ok(await FindAsync(connection, id, showCost: true));
         }).RequireAuthorization(AuthSetup.AdminPolicy);
 
-        offers.MapGet("/{id:int}/pdf", async (Database db, TimeProvider time, int id) =>
+        offers.MapGet("/{id:int}/pdf", async (Database db, TimeProvider time, IConfiguration configuration, int id) =>
         {
             await using var connection = await db.OpenAsync();
             if (await FindAsync(connection, id, showCost: false) is not { } offer) return Results.NotFound();
             var job = (await JobEndpoints.FindAsync(connection, offer.JobId))!;
             var customer = (await CustomerEndpoints.FindAsync(connection, job.CustomerId))!;
             var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(offer.SentAt is { } sentAt ? new DateTimeOffset(sentAt) : time.GetUtcNow(), JobNumber.Stockholm).DateTime);
-            return Results.File(OfferPdf.Render(offer, job, customer, date), "application/pdf", $"Offert {job.Number} v{offer.VersionNo}.pdf");
+            return Results.File(OfferPdf.Render(offer, job, customer, date, CompanyInfo.From(configuration)), "application/pdf", $"Offert {job.Number} v{offer.VersionNo}.pdf");
         });
 
         offers.MapPost("/{id:int}/status", async (Database db, TimeProvider time, int id, SetOfferStatusRequest request) =>
@@ -182,7 +190,7 @@ public static class OfferEndpoints
         return new OfferDto(offer.Id, offer.JobId, offer.VersionNo, offer.Status, offer.Note,
             DateTime.SpecifyKind(offer.CreatedAt, DateTimeKind.Utc),
             offer.SentAt is { } sentAt ? DateTime.SpecifyKind(sentAt, DateTimeKind.Utc) : null,
-            dtoRows, subtotal, vat, total, offer.Version);
+            dtoRows, subtotal, vat, total, offer.Version, offer.ValidDays, offer.PaymentDays);
     }
 
     public static async Task<OfferDto?> FindAsync(MySqlConnection connection, int id, bool showCost) =>
@@ -197,8 +205,13 @@ public static class OfferEndpoints
         return offers.Select(o => ToDto(o, rows[o.Id], showCost)).ToList();
     }
 
-    private static string? Validate(string? note, IReadOnlyList<SaveOfferRowRequest> rows)
+    private static int DefaultDays(IConfiguration configuration, string key) =>
+        int.TryParse(configuration[key], out var days) && days is >= 1 and <= MaxTermDays ? days : 30;
+
+    private static string? Validate(string? note, IReadOnlyList<SaveOfferRowRequest> rows, int validDays, int paymentDays)
     {
+        if (validDays is < 1 or > MaxTermDays) return "Validity must be between 1 and 365 days.";
+        if (paymentDays is < 1 or > MaxTermDays) return "Payment terms must be between 1 and 365 days.";
         if (note?.Length > MaxNote) return "The note is too long.";
         if (rows.Count > MaxRows) return "Too many rows.";
         foreach (var row in rows)
@@ -226,7 +239,7 @@ public static class OfferEndpoints
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    public sealed record OfferRecord(int Id, int JobId, int VersionNo, string Status, string? Note, DateTime CreatedAt, DateTime? SentAt, int Version);
+    public sealed record OfferRecord(int Id, int JobId, int VersionNo, string Status, string? Note, DateTime CreatedAt, DateTime? SentAt, int Version, int ValidDays, int PaymentDays);
 
     public sealed record OfferRowRecord(int OfferId, string Kind, string Description, decimal Quantity, decimal Price, decimal MarkupPercent);
 }

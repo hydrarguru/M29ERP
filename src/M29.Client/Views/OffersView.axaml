@@ -7,7 +7,7 @@
              x:DataType="vm:OffersViewModel">
     <UserControl.Resources>
         <DataTemplate x:Key="RowLine" x:DataType="vm:OfferRowViewModel">
-            <Grid ColumnDefinitions="80,*,96,116,86,116,128,44" Margin="0,2">
+            <Grid ColumnDefinitions="80,*,96,Auto,Auto,116,128,Auto" Margin="0,2">
                 <TextBlock Grid.Column="0" Text="{Binding KindText}" VerticalAlignment="Center" />
                 <TextBox Grid.Column="1" Text="{Binding Description}" Margin="0,0,8,0" AutomationProperties.Name="Beskrivning"
                          IsReadOnly="{Binding !$parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}" />
@@ -15,12 +15,12 @@
                                NumberFormat="{x:Static c:OfferMath.SwedishNumbers}" Minimum="0" TextAlignment="Right" Margin="4,0,0,0"
                                IsReadOnly="{Binding !$parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}"
                                AutomationProperties.Name="Antal" />
-                <NumericUpDown Grid.Column="3" Value="{Binding Price}" FormatString="N2" ShowButtonSpinner="False"
+                <NumericUpDown Grid.Column="3" Value="{Binding Price}" FormatString="N2" ShowButtonSpinner="False" Width="112"
                                NumberFormat="{x:Static c:OfferMath.SwedishNumbers}" Minimum="0" TextAlignment="Right" Margin="4,0,0,0"
                                IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).ShowCost}"
                                IsReadOnly="{Binding !$parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}"
                                AutomationProperties.Name="Inköpspris eller timpris" />
-                <NumericUpDown Grid.Column="4" Value="{Binding MarkupPercent}" FormatString="N2" ShowButtonSpinner="False"
+                <NumericUpDown Grid.Column="4" Value="{Binding MarkupPercent}" FormatString="N2" ShowButtonSpinner="False" Width="82"
                                NumberFormat="{x:Static c:OfferMath.SwedishNumbers}" Minimum="0" TextAlignment="Right" Margin="4,0,0,0"
                                IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).ShowCost}"
                                IsEnabled="{Binding IsMaterial}"
@@ -30,12 +30,21 @@
                            Classes="num" TextAlignment="Right" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="6" Text="{Binding Amount, Converter={x:Static v:DisplayText.MoneyConverter}}"
                            Classes="num" TextAlignment="Right" VerticalAlignment="Center" />
-                <Button Grid.Column="7" Classes="icon" HorizontalAlignment="Right" ToolTip.Tip="Ta bort rad"
-                        IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}"
-                        AutomationProperties.Name="Ta bort rad" CommandParameter="{Binding}"
-                        Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).RemoveRowCommand}">
-                    <PathIcon Data="{StaticResource Icon.Delete}" />
-                </Button>
+                <StackPanel Grid.Column="7" Orientation="Horizontal" HorizontalAlignment="Right"
+                            IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}">
+                    <Button Classes="icon" ToolTip.Tip="Flytta rad upp" AutomationProperties.Name="Flytta rad upp" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).MoveRowUpCommand}">
+                        <PathIcon Data="{StaticResource Icon.ChevronUp}" />
+                    </Button>
+                    <Button Classes="icon" ToolTip.Tip="Flytta rad ned" AutomationProperties.Name="Flytta rad ned" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).MoveRowDownCommand}">
+                        <PathIcon Data="{StaticResource Icon.ChevronDown}" />
+                    </Button>
+                    <Button Classes="icon" ToolTip.Tip="Ta bort rad" AutomationProperties.Name="Ta bort rad" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).RemoveRowCommand}">
+                        <PathIcon Data="{StaticResource Icon.Delete}" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </DataTemplate>
 
@@ -43,32 +52,41 @@
             <Border Classes="card" Padding="12" Margin="0,0,0,8">
                 <StackPanel Spacing="6">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Classes="icon" ToolTip.Tip="Ta bort rad"
-                                IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}"
-                                AutomationProperties.Name="Ta bort rad" CommandParameter="{Binding}"
-                                Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).RemoveRowCommand}">
-                            <PathIcon Data="{StaticResource Icon.Delete}" />
-                        </Button>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                                    IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}">
+                            <Button Classes="icon" ToolTip.Tip="Flytta rad upp" AutomationProperties.Name="Flytta rad upp" CommandParameter="{Binding}"
+                                    Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).MoveRowUpCommand}">
+                                <PathIcon Data="{StaticResource Icon.ChevronUp}" />
+                            </Button>
+                            <Button Classes="icon" ToolTip.Tip="Flytta rad ned" AutomationProperties.Name="Flytta rad ned" CommandParameter="{Binding}"
+                                    Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).MoveRowDownCommand}">
+                                <PathIcon Data="{StaticResource Icon.ChevronDown}" />
+                            </Button>
+                            <Button Classes="icon" ToolTip.Tip="Ta bort rad" AutomationProperties.Name="Ta bort rad" CommandParameter="{Binding}"
+                                    Command="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).RemoveRowCommand}">
+                                <PathIcon Data="{StaticResource Icon.Delete}" />
+                            </Button>
+                        </StackPanel>
                         <TextBlock Text="{Binding KindText}" Classes="label" VerticalAlignment="Center" />
                     </DockPanel>
                     <TextBox Text="{Binding Description}" AutomationProperties.Name="Beskrivning"
                              IsReadOnly="{Binding !$parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}" />
-                    <Grid ColumnDefinitions="*,8,*,8,*" RowDefinitions="Auto,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
                         <TextBlock Grid.Column="0" Text="Antal" Classes="label" />
                         <NumericUpDown Grid.Row="1" Grid.Column="0" Value="{Binding Quantity}" FormatString="N2" ShowButtonSpinner="False"
                                        NumberFormat="{x:Static c:OfferMath.SwedishNumbers}" Minimum="0" TextAlignment="Right"
                                        IsReadOnly="{Binding !$parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}"
                                        AutomationProperties.Name="Antal" />
-                        <TextBlock Grid.Column="2" Text="Pris" Classes="label"
+                        <TextBlock Grid.Column="1" Text="Pris" Classes="label" Margin="8,0,0,0"
                                    IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).ShowCost}" />
-                        <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding Price}" FormatString="N2" ShowButtonSpinner="False"
+                        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Price}" FormatString="N2" ShowButtonSpinner="False" Width="110" Margin="8,0,0,0"
                                        NumberFormat="{x:Static c:OfferMath.SwedishNumbers}" Minimum="0" TextAlignment="Right"
                                        IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).ShowCost}"
                                        IsReadOnly="{Binding !$parent[ItemsControl].((vm:OfferEditViewModel)DataContext).IsEditable}"
                                        AutomationProperties.Name="Inköpspris eller timpris" />
-                        <TextBlock Grid.Column="4" Text="Påslag %" Classes="label"
+                        <TextBlock Grid.Column="2" Text="Påslag %" Classes="label" Margin="8,0,0,0"
                                    IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).ShowCost}" />
-                        <NumericUpDown Grid.Row="1" Grid.Column="4" Value="{Binding MarkupPercent}" FormatString="N2" ShowButtonSpinner="False"
+                        <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding MarkupPercent}" FormatString="N2" ShowButtonSpinner="False" Width="90" Margin="8,0,0,0"
                                        NumberFormat="{x:Static c:OfferMath.SwedishNumbers}" Minimum="0" TextAlignment="Right"
                                        IsVisible="{Binding $parent[ItemsControl].((vm:OfferEditViewModel)DataContext).ShowCost}"
                                        IsEnabled="{Binding IsMaterial}"
@@ -133,6 +151,16 @@
                 <v:JobHeader BackCommand="{Binding BackCommand}" />
                 <TextBlock Text="{Binding Notice}" Classes="warning" TextWrapping="Wrap"
                            IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="card" Padding="12" IsVisible="{Binding HasUnsavedPrompt}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Du har osparade ändringar i offerten. Vad vill du göra?" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <WrapPanel ItemSpacing="8" LineSpacing="8">
+                            <Button Content="Spara" Classes="primary" Command="{Binding SaveAndContinueCommand}" />
+                            <Button Content="Kasta ändringar" Classes="danger" Command="{Binding DiscardAndContinueCommand}" />
+                            <Button Content="Avbryt" Command="{Binding CancelPromptCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
                 <DockPanel>
                     <Border x:Name="OfferList" Classes="card" Padding="8">
                         <StackPanel Spacing="8">
@@ -180,15 +208,28 @@
                                         <TextBox Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap" Height="70"
                                                  IsReadOnly="{Binding !IsEditable}" AutomationProperties.Name="Anteckning" />
                                     </StackPanel>
+                                    <WrapPanel ItemSpacing="16" LineSpacing="8">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="Giltighetstid (dagar)" Classes="label" />
+                                            <NumericUpDown Value="{Binding ValidDays}" Minimum="1" Maximum="365" FormatString="0" Width="140"
+                                                           IsReadOnly="{Binding !IsEditable}" AutomationProperties.Name="Giltighetstid i dagar" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="Betalningsvillkor (dagar netto)" Classes="label" />
+                                            <NumericUpDown Value="{Binding PaymentDays}" Minimum="1" Maximum="365" FormatString="0" Width="140"
+                                                           IsReadOnly="{Binding !IsEditable}" AutomationProperties.Name="Betalningsvillkor i dagar netto" />
+                                        </StackPanel>
+                                    </WrapPanel>
                                     <StackPanel Spacing="2">
-                                        <Grid x:Name="RowHeader" ColumnDefinitions="80,*,96,116,86,116,128,44" Margin="0,4,0,4">
+                                        <Grid x:Name="RowHeader" ColumnDefinitions="80,*,96,Auto,Auto,116,128,Auto" Margin="0,4,0,4">
                                             <TextBlock Grid.Column="0" Text="Typ" Classes="colhead" Margin="0" />
                                             <TextBlock Grid.Column="1" Text="Beskrivning" Classes="colhead" Margin="0" />
                                             <TextBlock Grid.Column="2" Text="Antal/Timmar" Classes="colhead" TextAlignment="Right" />
-                                            <TextBlock Grid.Column="3" Text="Inköpspris/Timpris" Classes="colhead" TextAlignment="Right" IsVisible="{Binding ShowCost}" />
-                                            <TextBlock Grid.Column="4" Text="Påslag %" Classes="colhead" TextAlignment="Right" IsVisible="{Binding ShowCost}" />
+                                            <TextBlock Grid.Column="3" Text="Inköpspris/Timpris" Classes="colhead" TextAlignment="Right" Width="112" IsVisible="{Binding ShowCost}" />
+                                            <TextBlock Grid.Column="4" Text="Påslag %" Classes="colhead" TextAlignment="Right" Width="82" IsVisible="{Binding ShowCost}" />
                                             <TextBlock Grid.Column="5" Text="Á-pris" Classes="colhead" TextAlignment="Right" />
                                             <TextBlock Grid.Column="6" Text="Belopp" Classes="colhead" TextAlignment="Right" />
+                                            <Border Grid.Column="7" Width="132" IsVisible="{Binding IsEditable}" />
                                         </Grid>
                                         <ItemsControl x:Name="Rows" ItemsSource="{Binding Rows}" />
                                     </StackPanel>

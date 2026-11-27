@@ -48,10 +48,18 @@ public partial class MainViewModel : ViewModelBase
 
     public string PageTitle => SelectedNav?.Label ?? "";
 
-    partial void OnSelectedNavChanged(NavItem? value)
+    partial void OnSelectedNavChanged(NavItem? oldValue, NavItem? newValue)
     {
-        if (_selectingNav || value is null) return;
-        Open(value.Section);
+        if (_selectingNav || newValue is null) return;
+        Leave(() => Open(newValue.Section), () => Select(oldValue?.Section));
+    }
+
+    partial void OnCurrentPageChanged(ViewModelBase value) => UnsavedChanges.Set(value is IUnsavedGuard { HasUnsavedChanges: true });
+
+    private void Leave(Action proceed, Action? cancelled = null)
+    {
+        if (CurrentPage is IUnsavedGuard guard) guard.ConfirmLeave(proceed, cancelled);
+        else proceed();
     }
 
     private void Open(NavSection section)
@@ -69,7 +77,7 @@ public partial class MainViewModel : ViewModelBase
     private void Navigate(NavItem? item)
     {
         if (item is null || IsSectionRoot(item.Section)) return;
-        Open(item.Section);
+        Leave(() => Open(item.Section));
     }
 
     private bool IsSectionRoot(NavSection section) => (section, CurrentPage) switch
@@ -125,10 +133,13 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void Logout()
     {
-        _api.Logout();
-        Select(null);
-        CurrentUser = null;
-        CurrentPage = new LoginViewModel(_api, OnLoggedIn);
+        Leave(() =>
+        {
+            _api.Logout();
+            Select(null);
+            CurrentUser = null;
+            CurrentPage = new LoginViewModel(_api, OnLoggedIn);
+        });
     }
 
     private ViewModelBase? _jobOrigin;
@@ -148,16 +159,16 @@ public partial class MainViewModel : ViewModelBase
     {
         if (CurrentPage is IJobPage { } page && page.Tab == tab) return;
         Action<JobTab> showTab = next => ShowJobTab(job, next);
-        CurrentPage = tab switch
+        Leave(() => CurrentPage = tab switch
         {
             JobTab.Offers => new OffersViewModel(_api, job, IsAdmin, BackToJobOrigin, showTab),
             JobTab.Files => new FilesViewModel(_api, job, BackToJobOrigin, showTab),
             JobTab.FollowUp => new FollowUpViewModel(_api, job, CurrentUser!, BackToJobOrigin, null, showTab),
             _ => _jobOverview!,
-        };
+        });
     }
 
-    private void BackToJobOrigin() => CurrentPage = _jobOrigin!;
+    private void BackToJobOrigin() => Leave(() => CurrentPage = _jobOrigin!);
 
 
     private void OnLoggedIn(UserDto user)

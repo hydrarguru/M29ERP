@@ -1,6 +1,7 @@
 using System.Text;
 using M29.Api.Offers;
 using M29.Contracts;
+using Microsoft.Extensions.Configuration;
 
 namespace M29.Api.Tests;
 
@@ -27,4 +28,36 @@ public class OfferPdfTests
     [Fact]
     public void Long_offer_spans_pages() =>
         Assert.Equal("%PDF", Header(OfferPdf.Render(Offer(120), Job, Customer, new DateOnly(2026, 11, 25))));
+
+    [Fact]
+    public void Valid_until_adds_the_validity_days_to_the_offer_date() =>
+        Assert.Equal("Giltig t.o.m. 2026-12-25", OfferPdf.ValidUntilText(new DateOnly(2026, 11, 25), 30));
+
+    [Fact]
+    public void Payment_terms_state_net_days() =>
+        Assert.Equal("Betalningsvillkor: 20 dagar netto", OfferPdf.PaymentText(20));
+
+    [Fact]
+    public void Company_lines_skip_empty_values_and_split_the_address()
+    {
+        var company = new CompanyInfo("M29 Kreateam AB", "Verkstadsgatan 1\n123 45 Ort", "556000-0000", null, " ");
+
+        Assert.Equal(["M29 Kreateam AB", "Verkstadsgatan 1", "123 45 Ort", "Org.nr 556000-0000"], OfferPdf.CompanyLines(company));
+    }
+
+    [Fact]
+    public void Render_with_company_details_returns_pdf_bytes() =>
+        Assert.Equal("%PDF", Header(OfferPdf.Render(Offer(3), Job, Customer, new DateOnly(2026, 11, 25), new CompanyInfo("M29 Kreateam AB", "Gatan 1\n123 45 Ort", null, "08-123 45", "info@m29.se"))));
+
+    [Fact]
+    public void Company_info_reads_the_company_section()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Company:Name"] = "M29 Kreateam AB",
+            ["Company:Address"] = "Gatan 1",
+        }).Build();
+
+        Assert.Equal(new CompanyInfo("M29 Kreateam AB", "Gatan 1", null, null, null), CompanyInfo.From(configuration));
+    }
 }
