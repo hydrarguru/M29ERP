@@ -71,6 +71,8 @@
                                     <Border BorderBrush="{DynamicResource M29.Border}" BorderThickness="1" CornerRadius="6" Padding="12">
                                         <StackPanel Spacing="4">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <CheckBox IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=TwoWay}" MinWidth="0"
+                                                          AutomationProperties.Name="Ta med posten i rapporten" />
                                                 <TextBlock Text="{Binding Date, StringFormat='{}{0:yyyy-MM-dd}'}" Classes="num" FontWeight="SemiBold" />
                                                 <TextBlock Text="{Binding AuthorName}" Classes="muted" />
                                             </StackPanel>
@@ -109,7 +111,7 @@
                         </ListBox>
                         <StackPanel Spacing="8">
                             <TextBlock Text="Rapport till kund" Classes="h2" />
-                            <TextBlock Text="Markera poster i listan och skapa en PDF för kunden. PDF:en sparas även i mappen Rapporter." Classes="muted" TextWrapping="Wrap" />
+                            <TextBlock Text="Kryssa i posterna som ska med och skapa en PDF för kunden. PDF:en sparas även i mappen Rapporter." Classes="muted" TextWrapping="Wrap" />
                             <WrapPanel ItemSpacing="8" LineSpacing="8">
                                 <Button Content="Skapa PDF av valda poster" Classes="primary" Click="OnCreateReportClick" />
                                 <Button Click="OnDownloadReportClick">
