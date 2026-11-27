@@ -20,6 +20,11 @@ public static class AdminBootstrap
 
         if (UserStore.ValidateUsername(username) is { } invalid) throw new InvalidOperationException($"Admin:Username is invalid. {invalid}");
 
+        if (password.Length < UserStore.MinPasswordLength)
+        {
+            throw new InvalidOperationException($"Admin:Password must be at least {UserStore.MinPasswordLength} characters.");
+        }
+
         await UserStore.CreateAsync(connection, new CreateUserRequest(username, "Admin", password, Roles.Admin));
     }
 }

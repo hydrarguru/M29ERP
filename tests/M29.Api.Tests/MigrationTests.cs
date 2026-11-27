@@ -80,6 +80,22 @@ public class MigrationTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(0, await connection.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM users"));
     }
 
+    [Fact]
+    public async Task Admin_bootstrap_rejects_a_password_shorter_than_the_minimum()
+    {
+        await using var connection = await DatabaseBeforeUsernamesAsync();
+        await connection.ExecuteAsync(Migrator.ReadScript("0010_username.sql"));
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Admin:Username"] = "admin",
+            ["Admin:Password"] = "short",
+        }).Build();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => AdminBootstrap.EnsureAdminAsync(connection, configuration));
+        Assert.Contains("Admin:Password", error.Message);
+        Assert.Equal(0, await connection.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM users"));
+    }
+
     private static readonly string[] ScriptsBeforeUsernames =
     [
         "0001_core.sql", "0002_default_columns.sql", "0003_offers.sql", "0004_time_entries.sql", "0005_job_mails.sql",
