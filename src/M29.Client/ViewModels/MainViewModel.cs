@@ -21,23 +21,20 @@ public partial class MainViewModel : ViewModelBase
     {
         _api = api;
         _theme = theme ?? new ThemeService(new MemoryThemeStore(), _ => { });
-        _selectedThemeOption = ThemeService.Options.Single(o => o.Choice == _theme.Choice);
         _api.Unauthorized += OnUnauthorized;
         CurrentPage = new LoginViewModel(api, OnLoggedIn);
     }
 
-    public IReadOnlyList<ThemeOption> ThemeOptions => ThemeService.Options;
+    public bool IsDarkTheme => _theme.IsDark;
 
-    private ThemeOption _selectedThemeOption;
+    public string ThemeToggleLabel => IsDarkTheme ? "Byt till ljust tema" : "Byt till mörkt tema";
 
-    public ThemeOption SelectedThemeOption
+    [RelayCommand]
+    private void ToggleTheme()
     {
-        get => _selectedThemeOption;
-        set
-        {
-            if (!SetProperty(ref _selectedThemeOption, value)) return;
-            _theme.Set(value.Choice);
-        }
+        _theme.Toggle();
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(ThemeToggleLabel));
     }
 
     [ObservableProperty]

@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:M29.Client.ViewModels"
              xmlns:v="using:M29.Client.Views"
-             xmlns:th="using:M29.Client.Theme"
              x:Class="M29.Client.Views.MainView"
              x:DataType="vm:MainViewModel">
     <UserControl.Styles>
@@ -47,6 +46,31 @@
             <Setter Property="Foreground" Value="{DynamicResource M29.RailTextSelected}" />
         </Style>
 
+        <Style Selector="Button.themetoggle PathIcon">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.3" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.themetoggle PathIcon.sun">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="RenderTransform" Value="rotate(0deg) scale(1)" />
+        </Style>
+        <Style Selector="Button.themetoggle PathIcon.moon">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="rotate(-90deg) scale(0.4)" />
+        </Style>
+        <Style Selector="Button.themetoggle.dark PathIcon.sun">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="rotate(90deg) scale(0.4)" />
+        </Style>
+        <Style Selector="Button.themetoggle.dark PathIcon.moon">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="RenderTransform" Value="rotate(0deg) scale(1)" />
+        </Style>
+
         <Style Selector="Border#TopBar, Border#BottomBar">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -74,17 +98,17 @@
                             </Border>
                             <TextBlock Text="{Binding CurrentUser.Name}" Classes="caption" Margin="12,0" TextTrimming="CharacterEllipsis"
                                        Foreground="{DynamicResource M29.RailText}" />
-                            <TextBlock Text="Tema" Classes="caption" Margin="12,4,12,0" Foreground="{DynamicResource M29.RailText}" />
-                            <Border Margin="8,0">
-                                <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedThemeOption}" HorizontalAlignment="Stretch"
-                                      AutomationProperties.Name="Tema">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="th:ThemeOption">
-                                        <TextBlock Text="{Binding Label}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            </Border>
+                            <Button Classes="ghost onrail themetoggle" Classes.dark="{Binding IsDarkTheme}" Command="{Binding ToggleThemeCommand}"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTip.Tip="{Binding ThemeToggleLabel}"
+                                    AutomationProperties.Name="{Binding ThemeToggleLabel}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Panel Width="16" Height="16">
+                                        <PathIcon Classes="sun" Data="{StaticResource Icon.Sun}" Width="16" Height="16" />
+                                        <PathIcon Classes="moon" Data="{StaticResource Icon.Moon}" Width="16" Height="16" />
+                                    </Panel>
+                                    <TextBlock Text="Tema" />
+                                </StackPanel>
+                            </Button>
                             <Button Classes="ghost onrail" Command="{Binding LogoutCommand}" HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Left">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -118,15 +142,16 @@
                                 <Flyout Placement="BottomEdgeAlignedRight">
                                     <StackPanel Spacing="8" MinWidth="200">
                                         <TextBlock Text="{Binding CurrentUser.Name}" FontWeight="SemiBold" />
-                                        <TextBlock Text="Tema" Classes="label" />
-                                        <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedThemeOption}" HorizontalAlignment="Stretch"
-                                      AutomationProperties.Name="Tema">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="th:ThemeOption">
-                                        <TextBlock Text="{Binding Label}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
+                                        <Button Classes="themetoggle" Classes.dark="{Binding IsDarkTheme}" Command="{Binding ToggleThemeCommand}" HorizontalAlignment="Stretch"
+                                                AutomationProperties.Name="{Binding ThemeToggleLabel}">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Panel Width="16" Height="16">
+                                                    <PathIcon Classes="sun" Data="{StaticResource Icon.Sun}" Width="16" Height="16" />
+                                                    <PathIcon Classes="moon" Data="{StaticResource Icon.Moon}" Width="16" Height="16" />
+                                                </Panel>
+                                                <TextBlock Text="{Binding ThemeToggleLabel}" />
+                                            </StackPanel>
+                                        </Button>
                                         <Button Command="{Binding LogoutCommand}" HorizontalAlignment="Stretch">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <PathIcon Data="{StaticResource Icon.Logout}" Width="16" Height="16" />

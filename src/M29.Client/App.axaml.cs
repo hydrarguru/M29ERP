@@ -24,7 +24,8 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        var theme = new ThemeService(ThemeStore, variant => RequestedThemeVariant = variant);
+        var theme = new ThemeService(ThemeStore, variant => RequestedThemeVariant = variant,
+            () => PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Dark);
         theme.Load();
         var main = new MainViewModel(new HttpApiClient(new HttpClient { BaseAddress = ApiBaseAddress }), theme);
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

@@ -4,8 +4,6 @@ namespace M29.Client.Theme;
 
 public enum ThemeChoice { System, Light, Dark }
 
-public record ThemeOption(ThemeChoice Choice, string Label);
-
 public interface IThemeStore
 {
     string? Load();
@@ -22,16 +20,18 @@ public sealed class MemoryThemeStore : IThemeStore
     public void Save(string value) => _value = value;
 }
 
-public sealed class ThemeService(IThemeStore store, Action<ThemeVariant> apply)
+public sealed class ThemeService(IThemeStore store, Action<ThemeVariant> apply, Func<bool>? systemIsDark = null)
 {
-    public static IReadOnlyList<ThemeOption> Options { get; } =
-    [
-        new(ThemeChoice.System, "Följ systemet"),
-        new(ThemeChoice.Light, "Ljust"),
-        new(ThemeChoice.Dark, "Mörkt"),
-    ];
-
     public ThemeChoice Choice { get; private set; }
+
+    public bool IsDark => Choice switch
+    {
+        ThemeChoice.Dark => true,
+        ThemeChoice.Light => false,
+        _ => systemIsDark?.Invoke() ?? false,
+    };
+
+    public void Toggle() => Set(IsDark ? ThemeChoice.Light : ThemeChoice.Dark);
 
     public void Load()
     {

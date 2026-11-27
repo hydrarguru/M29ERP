@@ -14,11 +14,11 @@ public class ThemeServiceTests
         public void Save(string value) => Saved = value;
     }
 
-    private static (ThemeService Service, MemoryStore Store, List<ThemeVariant> Applied) Create(string? saved = null)
+    private static (ThemeService Service, MemoryStore Store, List<ThemeVariant> Applied) Create(string? saved = null, bool systemIsDark = false)
     {
         var store = new MemoryStore(saved);
         var applied = new List<ThemeVariant>();
-        return (new ThemeService(store, applied.Add), store, applied);
+        return (new ThemeService(store, applied.Add, () => systemIsDark), store, applied);
     }
 
     [Fact]
@@ -91,7 +91,41 @@ public class ThemeServiceTests
         Assert.Equal(ThemeChoice.Dark, second.Choice);
     }
 
+    [Theory]
+    [InlineData(null, false, false)]
+    [InlineData(null, true, true)]
+    [InlineData("Light", true, false)]
+    [InlineData("Dark", false, true)]
+    public void IsDark_follows_the_choice_or_else_the_system(string? saved, bool systemIsDark, bool expected)
+    {
+        var (service, _, _) = Create(saved, systemIsDark);
+        service.Load();
+
+        Assert.Equal(expected, service.IsDark);
+    }
+
     [Fact]
-    public void Options_have_swedish_labels_in_a_fixed_order() =>
-        Assert.Equal(["Följ systemet", "Ljust", "Mörkt"], ThemeService.Options.Select(o => o.Label));
+    public void Toggling_from_a_dark_system_chooses_light_and_saves_it()
+    {
+        var (service, store, applied) = Create(systemIsDark: true);
+        service.Load();
+
+        service.Toggle();
+
+        Assert.Equal((ThemeChoice.Light, "Light"), (service.Choice, store.Saved));
+        Assert.Equal(ThemeVariant.Light, applied[^1]);
+        Assert.False(service.IsDark);
+    }
+
+    [Fact]
+    public void Toggling_twice_returns_to_the_first_theme()
+    {
+        var (service, _, _) = Create("Light");
+        service.Load();
+
+        service.Toggle();
+        service.Toggle();
+
+        Assert.Equal(ThemeChoice.Light, service.Choice);
+    }
 }
