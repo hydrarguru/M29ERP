@@ -20,6 +20,11 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
     private IReadOnlyList<JobHoursDto> _hours = [];
     private IReadOnlyList<UserDto> _users = [];
     private DateOnly _builtFor;
+    private IBoardLive? _live;
+    private SynchronizationContext? _uiContext;
+    private CancellationTokenSource? _pendingReload;
+
+    internal TimeSpan LiveDebounce { get; set; } = TimeSpan.FromMilliseconds(300);
 
     public ObservableCollection<BoardColumnViewModel> Columns { get; } = [];
 
@@ -64,6 +69,53 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
             (_columns, _jobs, _hours, _users) = (columns, jobs, hours, users);
             Rebuild();
         });
+    }
+
+    public async Task StartLiveAsync()
+    {
+        if (_live is not null) return;
+        var live = _live = _api.CreateBoardLive();
+        _uiContext = SynchronizationContext.Current;
+        live.Changed += OnLiveChanged;
+        try
+        {
+            await live.StartAsync();
+        }
+        catch (Exception e) when (e is HttpRequestException or InvalidOperationException or OperationCanceledException)
+        {
+            // The board still reloads on focus and by hand, so a failed connection is not shown as an error.
+        }
+    }
+
+    public async Task StopLiveAsync()
+    {
+        if (_live is not { } live) return;
+        _live = null;
+        live.Changed -= OnLiveChanged;
+        _pendingReload?.Cancel();
+        await live.DisposeAsync();
+    }
+
+    private void OnLiveChanged()
+    {
+        if (_uiContext is { } context) context.Post(_ => ReloadSoon(), null);
+        else ReloadSoon();
+    }
+
+    private async void ReloadSoon()
+    {
+        _pendingReload?.Cancel();
+        var source = _pendingReload = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(LiveDebounce, source.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await LoadAsync();
     }
 
     public async Task MoveAsync(JobCardViewModel card, int targetColumnId, int targetPosition)

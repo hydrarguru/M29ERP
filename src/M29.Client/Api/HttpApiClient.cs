@@ -54,6 +54,9 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
         SendAsync(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/columns" : $"api/columns/{id}",
             JsonContent.Create(request, Json.SaveNameRequest), Json.ColumnDto);
 
+    public IBoardLive CreateBoardLive() =>
+        new SignalRBoardLive(new Uri(http.BaseAddress!, "api/hubs/board"), () => http.DefaultRequestHeaders.Authorization?.Parameter);
+
     public Task<StorageStatusDto> GetStorageStatusAsync() => GetAsync("api/status/storage", Json.StorageStatusDto);
 
     public Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request) =>

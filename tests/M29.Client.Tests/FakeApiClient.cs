@@ -17,6 +17,8 @@ public sealed class FakeApiClient : IApiClient
     public List<object> Calls { get; } = [];
     public Exception? NextError { get; set; }
     public bool StorageOnline { get; set; } = true;
+    public FakeBoardLive Live { get; } = new();
+    public int ColumnLoads { get; private set; }
 
     public event Action? Unauthorized;
 
@@ -73,7 +75,13 @@ public sealed class FakeApiClient : IApiClient
 
     public Task DeleteCategoryAsync(int id) => Record(("delete-category", id), 0);
 
-    public Task<IReadOnlyList<ColumnDto>> GetColumnsAsync() => Get<IReadOnlyList<ColumnDto>>(Columns.OrderBy(c => c.Position).ToList());
+    public IBoardLive CreateBoardLive() => Live;
+
+    public Task<IReadOnlyList<ColumnDto>> GetColumnsAsync()
+    {
+        ColumnLoads++;
+        return Get<IReadOnlyList<ColumnDto>>(Columns.OrderBy(c => c.Position).ToList());
+    }
 
     public Task<ColumnDto> SaveColumnAsync(int? id, SaveNameRequest request) =>
         Record(("save-column", id, request), new ColumnDto(id ?? Columns.Count + 1, request.Name, Columns.Count));
@@ -303,4 +311,29 @@ public sealed class FakeApiClient : IApiClient
     private JobDto Job(int id, SaveJobRequest r) =>
         new(id, $"1001-2611-{id:D2}", r.CustomerId, Customers.FirstOrDefault(c => c.Id == r.CustomerId)?.Name ?? "", r.Title, r.Description,
             r.CategoryId, r.ResponsibleUserId, r.StartDate, r.DeliveryDate, Columns.FirstOrDefault()?.Id ?? 1, 0, 1);
+}
+
+public sealed class FakeBoardLive : IBoardLive
+{
+    public event Action? Changed;
+
+    public int Starts { get; private set; }
+
+    public Exception? StartError { get; set; }
+
+    public int Disposals { get; private set; }
+
+    public void RaiseChanged() => Changed?.Invoke();
+
+    public Task StartAsync()
+    {
+        Starts++;
+        return StartError is { } error ? Task.FromException(error) : Task.CompletedTask;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Disposals++;
+        return ValueTask.CompletedTask;
+    }
 }

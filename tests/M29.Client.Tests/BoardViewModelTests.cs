@@ -311,6 +311,80 @@ public class BoardViewModelTests
         Assert.Equal(20, board.NarrowColumn?.Id);
         Assert.Same(board.Columns[1], board.NarrowColumn);
     }
+
+    [Fact]
+    public async Task Live_change_reloads_the_board()
+    {
+        var api = Api();
+        api.Jobs.Add(Job(1, 10, 0, "Gammal"));
+        var board = await LoadedBoard(api);
+        board.LiveDebounce = TimeSpan.Zero;
+        await board.StartLiveAsync();
+        api.Jobs[0] = Job(1, 20, 0, "Flyttad");
+
+        api.Live.RaiseChanged();
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Flyttad"], board.Columns[1].Cards.Select(c => c.Title));
+    }
+
+    [Fact]
+    public async Task A_burst_of_live_changes_causes_one_reload()
+    {
+        var api = Api();
+        var board = await LoadedBoard(api);
+        board.LiveDebounce = TimeSpan.FromMilliseconds(80);
+        await board.StartLiveAsync();
+        var loadsBefore = api.ColumnLoads;
+
+        api.Live.RaiseChanged();
+        api.Live.RaiseChanged();
+        api.Live.RaiseChanged();
+        await Task.Delay(400, TestContext.Current.CancellationToken);
+
+        Assert.Equal(loadsBefore + 1, api.ColumnLoads);
+    }
+
+    [Fact]
+    public async Task Starting_live_twice_connects_once()
+    {
+        var api = Api();
+        var board = await LoadedBoard(api);
+
+        await board.StartLiveAsync();
+        await board.StartLiveAsync();
+
+        Assert.Equal(1, api.Live.Starts);
+    }
+
+    [Fact]
+    public async Task Stopping_live_disconnects_and_ignores_later_changes()
+    {
+        var api = Api();
+        var board = await LoadedBoard(api);
+        board.LiveDebounce = TimeSpan.Zero;
+        await board.StartLiveAsync();
+        var loadsBefore = api.ColumnLoads;
+
+        await board.StopLiveAsync();
+        api.Live.RaiseChanged();
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, api.Live.Disposals);
+        Assert.Equal(loadsBefore, api.ColumnLoads);
+    }
+
+    [Fact]
+    public async Task Live_start_failure_leaves_the_board_usable()
+    {
+        var api = Api();
+        var board = await LoadedBoard(api);
+        api.Live.StartError = new HttpRequestException();
+
+        await board.StartLiveAsync();
+
+        Assert.Equal(3, board.Columns.Count);
+    }
 }
 
 public sealed class FixedClock(DateTimeOffset now) : TimeProvider

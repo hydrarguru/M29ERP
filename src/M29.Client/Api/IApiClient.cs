@@ -34,6 +34,8 @@ public interface IApiClient
 
     Task<StorageStatusDto> GetStorageStatusAsync();
 
+    IBoardLive CreateBoardLive();
+
     Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request);
 
     Task DeleteColumnAsync(int id);

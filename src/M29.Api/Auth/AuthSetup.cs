@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Dapper;
 using M29.Api.Db;
+using M29.Api.Realtime;
 using M29.Contracts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -23,7 +24,7 @@ public static class AuthSetup
             .Configure<IConfiguration, TimeProvider>((options, configuration, time) =>
             {
                 options.MapInboundClaims = false;
-                options.Events = new JwtBearerEvents { OnTokenValidated = RejectStaleUserAsync };
+                options.Events = new JwtBearerEvents { OnMessageReceived = ReadHubTokenFromQuery, OnTokenValidated = RejectStaleUserAsync };
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = false,
@@ -59,6 +60,17 @@ public static class AuthSetup
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(AdminPolicy, policy => policy.RequireRole(Roles.Admin));
+    }
+
+    // Browsers cannot set an Authorization header on a WebSocket, so only the hub accepts the token in the query string.
+    private static Task ReadHubTokenFromQuery(MessageReceivedContext context)
+    {
+        if (context.Request.Path.StartsWithSegments(BoardHub.Path) && context.Request.Query["access_token"] is { Count: > 0 } token)
+        {
+            context.Token = token;
+        }
+
+        return Task.CompletedTask;
     }
 
     private static async Task RejectStaleUserAsync(TokenValidatedContext context)

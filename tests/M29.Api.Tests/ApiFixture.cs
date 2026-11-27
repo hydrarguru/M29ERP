@@ -61,6 +61,14 @@ public sealed class ApiFixture : IAsyncLifetime
     public HttpClient CreateClient(Action<IServiceCollection>? configure = null) =>
         configure is null ? _factory.CreateClient() : _factory.WithWebHostBuilder(b => b.ConfigureTestServices(configure)).CreateClient();
 
+    public HttpMessageHandler CreateHandler() => _factory.Server.CreateHandler();
+
+    public async Task<string> AdminTokenAsync()
+    {
+        var response = await CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest(AdminUsername, AdminPassword));
+        return (await response.Content.ReadFromJsonAsync<LoginResponse>())!.Token;
+    }
+
     public Task<HttpClient> LoginAsAdminAsync() => LoginAsync(AdminUsername, AdminPassword);
 
     public async Task<HttpClient> LoginAsEmployeeAsync()

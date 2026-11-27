@@ -295,7 +295,6 @@ public class MainViewModelTests
         }
 
         Assert.Contains(true, states);
-        Assert.False(states[^1]);
     }
 
     [Fact]

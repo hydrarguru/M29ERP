@@ -6,6 +6,7 @@ using M29.Api.Files;
 using M29.Api.FollowUp;
 using M29.Api.Jobs;
 using M29.Api.Offers;
+using M29.Api.Realtime;
 using M29.Api.Status;
 using M29.Api.TimeEntries;
 using M29.Api.Db;
@@ -18,6 +19,7 @@ builder.Services.AddM29Auth();
 builder.Services.AddM29Files(builder.Configuration);
 builder.Services.AddSingleton<JobFolders>();
 builder.Services.AddSingleton<StorageStatus>();
+builder.Services.AddSignalR();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
@@ -40,6 +42,7 @@ if (app.Environment.IsDevelopment())
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseBoardNotifications();
 
 var api = app.MapGroup("/api");
 api.MapGet("/health", () => Results.Json(new { status = "ok" })).AllowAnonymous();
@@ -59,6 +62,7 @@ api.MapClaimEndpoints();
 api.MapStatusEntryEndpoints();
 api.MapStatusReportEndpoints();
 api.MapStatusEndpoints();
+app.MapHub<BoardHub>(BoardHub.Path);
 
 app.Run();
 

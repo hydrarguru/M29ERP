@@ -30,13 +30,18 @@ public partial class BoardView : UserControl
         base.OnAttachedToVisualTree(e);
         _topLevel = TopLevel.GetTopLevel(this);
         if (_topLevel is Window window) window.Activated += OnWindowActivated;
-        if (Board is { } board) await board.LoadAsync();
+        if (Board is { } board)
+        {
+            await board.LoadAsync();
+            await board.StartLiveAsync();
+        }
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override async void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (_topLevel is Window window) window.Activated -= OnWindowActivated;
         base.OnDetachedFromVisualTree(e);
+        if (Board is { } board) await board.StopLiveAsync();
     }
 
     private async void OnWindowActivated(object? sender, EventArgs e)
