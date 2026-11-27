@@ -10,6 +10,15 @@ public sealed class LocalFileStoreTests : FileStoreContract, IDisposable
 
     public void Dispose() => Directory.Delete(_root, true);
 
+    [Fact]
+    public async Task Ping_creates_a_missing_root()
+    {
+        var missing = Path.Combine(_root, "not-yet");
+
+        Assert.True(await new LocalFileStore(missing).PingAsync());
+        Assert.True(Directory.Exists(missing));
+    }
+
     [Theory]
     [InlineData("../x")]
     [InlineData("a/../../x")]
