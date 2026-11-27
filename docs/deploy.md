@@ -39,6 +39,8 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
     | `Jwt__Key` | Minst 32 slumpade byte (`openssl rand -base64 48`). API:t startar inte utan den |
     | `Admin__Username`, `Admin__Password` | Första administratören, används bara när användartabellen är tom |
     | `Nextcloud__Url`, `Nextcloud__User`, `Nextcloud__AppPassword` | Se avsnittet Nextcloud |
+    | `Company__Name`, `Company__Address` (flera rader med `\n`), `Company__OrgNo`, `Company__Phone`, `Company__Email` | M29:s uppgifter överst på offert-PDF:en. Alla valfria |
+    | `Offer__ValidDays`, `Offer__PaymentDays` | Standard för nya offerter, 1–365 dagar (30 om de saknas) |
 
 3. Starta:
 
@@ -116,7 +118,7 @@ Profilen `local-db` lägger till en MariaDB-container (`db`) i Docker Compose, s
 
 3. Stoppa med `docker compose -f deploy/docker-compose.yml --profile local-db down`. Datan ligger kvar i volymen `db_data`. Lägg till `-v` för att tömma databasen, till exempel innan testdatan körs om.
 
-Adminlösenordet i `Admin__Password` används bara när databasen är tom. Byter du det i filen efteråt gäller fortfarande det gamla, tills databasen töms.
+Adminlösenordet i `Admin__Password` (minst 8 tecken, annars startar inte API:t) används bara när databasen är tom. Byter du det i filen efteråt gäller fortfarande det gamla, tills databasen töms.
 
 Användare loggar in med användarnamn. Migrationen `0010_username.sql` ger befintliga användare delen före @ i deras e-postadress som användarnamn och tar bort e-posten. Migrationen stoppas och API:t startar inte om två adresser har samma del före @ (oavsett skiftläge) eller om delen före @ är längre än 50 tecken. Ändra då kolumnen `username` på den raden för hand och starta om API:t. Migrationen fortsätter där den stannade och behåller det ändrade värdet.
 
