@@ -97,6 +97,7 @@ public static class TimeEntryEndpoints
         if (request.Date > Today(time)) return "Time cannot be reported for a future date.";
         if (string.IsNullOrWhiteSpace(request.Activity) || request.Activity.Trim().Length > MaxActivity) return "The activity is required and at most 100 characters.";
         if (request.Comment?.Trim().Length > MaxComment) return "The comment is too long.";
+        if (!await IsAllowedActivityAsync(connection, request.Activity.Trim(), entryId)) return "Unknown activity.";
         if (!await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM jobs WHERE id = @JobId)", new { request.JobId })) return "Unknown job.";
         if (!await connection.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM users WHERE id = @ownerId AND active)", new { ownerId })) return "Unknown or inactive user.";
 
@@ -106,6 +107,14 @@ public static class TimeEntryEndpoints
             new { ownerId, Date = ToDate(request.Date), entryId });
         return dayTotal + request.Hours > MaxHoursPerDay ? "At most 24 hours can be reported per person and day." : null;
     }
+
+    private static Task<bool> IsAllowedActivityAsync(MySqlConnection connection, string activity, int? entryId) =>
+        connection.ExecuteScalarAsync<bool>(
+            """
+            SELECT EXISTS (SELECT 1 FROM activities WHERE name = @activity)
+                OR EXISTS (SELECT 1 FROM time_entries WHERE id = @entryId AND activity = @activity)
+            """,
+            new { activity, entryId });
 
     internal static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time.GetUtcNow(), JobNumber.Stockholm).DateTime);
 

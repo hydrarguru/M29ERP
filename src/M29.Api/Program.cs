@@ -1,3 +1,4 @@
+using M29.Api.Activities;
 using M29.Api.Auth;
 using M29.Api.Categories;
 using M29.Api.Columns;
@@ -51,6 +52,7 @@ api.MapAuthEndpoints();
 api.MapUserEndpoints();
 api.MapCustomerEndpoints();
 api.MapCategoryEndpoints();
+api.MapActivityEndpoints();
 api.MapColumnEndpoints();
 api.MapJobEndpoints();
 api.MapOfferEndpoints();

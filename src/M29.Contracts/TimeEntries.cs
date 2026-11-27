@@ -44,3 +44,5 @@ public record SaveTimeEntryRequest(int? UserId, int JobId, DateOnly Date, decima
 public record UpdateTimeEntryRequest(SaveTimeEntryRequest Entry, int Version);
 
 public record JobHoursDto(int JobId, decimal ReportedHours, decimal? OfferedHours, decimal ExtraHours, decimal? BudgetHours, string Level);
+
+public record ActivityDto(int Id, string Name);
