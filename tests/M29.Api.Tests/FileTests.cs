@@ -105,6 +105,8 @@ public class FileTests(ApiFixture fixture) : ApiTest(fixture)
 
     private sealed class RacingStore(IFileStore inner, string racingFile) : IFileStore
     {
+        public Task<bool> PingAsync() => inner.PingAsync();
+
         private bool _raced;
 
         public async Task<IReadOnlyList<StoredItem>> ListAsync(string folder)

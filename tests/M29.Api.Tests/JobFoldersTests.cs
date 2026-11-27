@@ -61,6 +61,8 @@ public sealed class JobFoldersTests : IDisposable
         public Task<Stream?> OpenReadAsync(string path) => inner.OpenReadAsync(path);
 
         public Task<bool> DeleteAsync(string path) => inner.DeleteAsync(path);
+
+        public Task<bool> PingAsync() => inner.PingAsync();
     }
 
     [Fact]

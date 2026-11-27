@@ -54,6 +54,21 @@ public sealed class NextcloudFileStore : IFileStore
         }
     }
 
+    public async Task<bool> PingAsync()
+    {
+        try
+        {
+            using var request = Request(Propfind, _filesUrl);
+            request.Headers.Add("Depth", "0");
+            using var response = await SendAsync(request);
+            return response.IsSuccessStatusCode;
+        }
+        catch (FileStoreException)
+        {
+            return false;
+        }
+    }
+
     public async Task EnsureFolderAsync(string folder)
     {
         var path = "";

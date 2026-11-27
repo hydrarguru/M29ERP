@@ -17,4 +17,6 @@ public interface IFileStore
     Task<Stream?> OpenReadAsync(string path);
 
     Task<bool> DeleteAsync(string path);
+
+    Task<bool> PingAsync();
 }

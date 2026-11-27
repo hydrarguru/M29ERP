@@ -17,6 +17,8 @@ public sealed class LocalFileStore(string root) : IFileStore
         return Task.FromResult(items);
     }
 
+    public Task<bool> PingAsync() => Task.FromResult(Directory.Exists(_root));
+
     public Task EnsureFolderAsync(string folder)
     {
         Directory.CreateDirectory(Resolve(folder));

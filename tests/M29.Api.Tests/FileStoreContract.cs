@@ -10,6 +10,9 @@ public abstract class FileStoreContract
     private static MemoryStream Bytes(string text) => new(Encoding.UTF8.GetBytes(text));
 
     [Fact]
+    public async Task Ping_is_true_for_a_reachable_store() => Assert.True(await Create().PingAsync());
+
+    [Fact]
     public async Task Missing_folder_lists_empty() => Assert.Empty(await Create().ListAsync("nope/nada"));
 
     [Fact]

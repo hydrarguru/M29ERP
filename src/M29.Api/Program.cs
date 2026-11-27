@@ -6,6 +6,7 @@ using M29.Api.Files;
 using M29.Api.FollowUp;
 using M29.Api.Jobs;
 using M29.Api.Offers;
+using M29.Api.Status;
 using M29.Api.TimeEntries;
 using M29.Api.Db;
 using M29.Api.Users;
@@ -16,6 +17,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddM29Auth();
 builder.Services.AddM29Files(builder.Configuration);
 builder.Services.AddSingleton<JobFolders>();
+builder.Services.AddSingleton<StorageStatus>();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
@@ -56,6 +58,7 @@ api.MapExtraWorkEndpoints();
 api.MapClaimEndpoints();
 api.MapStatusEntryEndpoints();
 api.MapStatusReportEndpoints();
+api.MapStatusEndpoints();
 
 app.Run();
 

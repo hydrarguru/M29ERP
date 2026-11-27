@@ -100,6 +100,36 @@ public class NextcloudFileStoreTests
     }
 
     [Fact]
+    public async Task Ping_is_a_depth_zero_propfind_on_the_root_and_true_on_success()
+    {
+        var (store, handler) = Create(_ => new HttpResponseMessage((HttpStatusCode)207) { Content = new StringContent("<d:multistatus xmlns:d=\"DAV:\"/>") });
+
+        Assert.True(await store.PingAsync());
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(("PROPFIND", "0", "https://cloud.test/remote.php/dav/files/svc"), (request.Method.Method, request.Depth, request.Url));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task Ping_is_false_when_the_server_refuses(HttpStatusCode status)
+    {
+        var (store, _) = Create(_ => Status(status));
+
+        Assert.False(await store.PingAsync());
+    }
+
+    [Fact]
+    public async Task Ping_is_false_when_the_server_does_not_answer()
+    {
+        var store = new NextcloudFileStore(new HttpClient(new HangingHandler()), "https://cloud.test", "svc", Password, TimeSpan.FromMilliseconds(100));
+
+        Assert.False(await store.PingAsync());
+    }
+
+    [Fact]
     public async Task Missing_folder_lists_empty()
     {
         var (store, _) = Create(_ => Status(HttpStatusCode.NotFound));

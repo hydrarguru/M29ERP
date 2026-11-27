@@ -15,4 +15,6 @@ internal sealed class FailingFileStore : IFileStore
     public Task<Stream?> OpenReadAsync(string path) => throw new FileStoreException("down");
 
     public Task<bool> DeleteAsync(string path) => throw new FileStoreException("down");
+
+    public Task<bool> PingAsync() => Task.FromResult(false);
 }

@@ -61,6 +61,8 @@ public class FileHardeningTests(ApiFixture fixture) : ApiTest(fixture)
 
     private sealed class FolderDeletingStore(IFileStore inner, string root) : IFileStore
     {
+        public Task<bool> PingAsync() => inner.PingAsync();
+
         public Task<IReadOnlyList<StoredItem>> ListAsync(string folder) => inner.ListAsync(folder);
 
         public Task EnsureFolderAsync(string folder) => inner.EnsureFolderAsync(folder);

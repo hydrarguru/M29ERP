@@ -200,6 +200,8 @@ public class StatusImageTests(ApiFixture fixture) : ApiTest(fixture)
 
     private sealed class VersionBumpingStore(IFileStore inner, ApiFixture fixture, int entryId) : IFileStore
     {
+        public Task<bool> PingAsync() => inner.PingAsync();
+
         public Task<IReadOnlyList<StoredItem>> ListAsync(string folder) => inner.ListAsync(folder);
 
         public Task EnsureFolderAsync(string folder) => inner.EnsureFolderAsync(folder);
@@ -269,6 +271,8 @@ public class StatusImageTests(ApiFixture fixture) : ApiTest(fixture)
 
     private sealed class CreateFailingStore(IFileStore inner) : IFileStore
     {
+        public Task<bool> PingAsync() => inner.PingAsync();
+
         public Task<IReadOnlyList<StoredItem>> ListAsync(string folder) => inner.ListAsync(folder);
 
         public Task EnsureFolderAsync(string folder) => inner.EnsureFolderAsync(folder);
