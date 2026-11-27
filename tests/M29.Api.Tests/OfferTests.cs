@@ -371,6 +371,57 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Row_keeps_its_supplier_quote_link_and_employee_does_not_see_it()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        var quote = await SupplierQuoteTests.AddAsync(admin, job.Id);
+        var offer = await CreateOfferAsync(admin, job.Id);
+
+        var saved = await (await UpdateAsync(admin, offer, Wood with { SupplierQuoteId = quote.Id }, Work)).Content.ReadFromJsonAsync<OfferDto>(Ct);
+        var employee = await Fixture.LoginAsEmployeeAsync();
+        var seenByEmployee = await employee.GetFromJsonAsync<OfferDto>($"/api/offers/{offer.Id}", Ct);
+
+        Assert.Equal([quote.Id, null], saved!.Rows.Select(r => r.SupplierQuoteId));
+        Assert.All(seenByEmployee!.Rows, r => Assert.Null(r.SupplierQuoteId));
+    }
+
+    [Fact]
+    public async Task Supplier_quote_from_another_job_or_on_a_labour_row_returns_400()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        var other = await CreateJobAsync(admin);
+        var foreign = await SupplierQuoteTests.AddAsync(admin, other.Id);
+        var own = await SupplierQuoteTests.AddAsync(admin, job.Id);
+        var offer = await CreateOfferAsync(admin, job.Id);
+
+        var wrongJob = await UpdateAsync(admin, offer, Wood with { SupplierQuoteId = foreign.Id });
+        var unknown = await UpdateAsync(admin, offer, Wood with { SupplierQuoteId = 999_999 });
+        var labour = await UpdateAsync(admin, offer, Work with { SupplierQuoteId = own.Id });
+
+        Assert.All(new[] { wrongJob, unknown, labour }, r => Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode));
+    }
+
+    [Fact]
+    public async Task Copying_an_offer_keeps_the_links_and_deleting_the_quote_unlinks_the_row()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        var quote = await SupplierQuoteTests.AddAsync(admin, job.Id);
+        var offer = await CreateOfferAsync(admin, job.Id);
+        await UpdateAsync(admin, offer, Wood with { SupplierQuoteId = quote.Id });
+
+        var copy = await CreateOfferAsync(admin, job.Id, offer.Id);
+        var deleted = await admin.DeleteAsync($"/api/supplier-quotes/{quote.Id}?version={quote.Version}", Ct);
+        var afterDelete = await admin.GetFromJsonAsync<OfferDto>($"/api/offers/{copy.Id}", Ct);
+
+        Assert.Equal(quote.Id, Assert.Single(copy.Rows).SupplierQuoteId);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Null(Assert.Single(afterDelete!.Rows).SupplierQuoteId);
+    }
+
+    [Fact]
     public async Task Employee_can_download_pdf()
     {
         var (_, job, offer) = await OfferWithRowsAsync();

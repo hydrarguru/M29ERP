@@ -47,6 +47,7 @@ public static class DevSeeder
             var sara = _workers[2];
             var jonas = _workers[3];
 
+            await ActivitiesAsync();
             var snickeri = await CategoryAsync("Snickeri");
             var maleri = await CategoryAsync("Måleri");
             var renovering = await CategoryAsync("Renovering");
@@ -108,6 +109,12 @@ public static class DevSeeder
         {
             var existing = (await GetAsync<List<UserDto>>("api/users")).FirstOrDefault(u => u.Username == username);
             return existing ?? await PostAsync<UserDto>("api/users", new CreateUserRequest(username, name, password, Roles.Employee));
+        }
+
+        private async Task ActivitiesAsync()
+        {
+            var existing = (await GetAsync<List<ActivityDto>>("api/activities")).Select(a => a.Name).ToHashSet();
+            foreach (var name in Activities.Where(a => !existing.Contains(a))) await PostAsync<ActivityDto>("api/activities", new SaveNameRequest(name));
         }
 
         private async Task<int> CategoryAsync(string name)

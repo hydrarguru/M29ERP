@@ -31,7 +31,7 @@ public static class OfferEndpoints
 
     private const string SelectRows =
         """
-        SELECT r.offer_id AS OfferId, r.kind, r.description, r.quantity, r.price, r.markup_percent AS MarkupPercent
+        SELECT r.offer_id AS OfferId, r.kind, r.description, r.quantity, r.price, r.markup_percent AS MarkupPercent, r.supplier_quote_id AS SupplierQuoteId
         FROM offer_rows r JOIN offers o ON o.id = r.offer_id
         """;
 
@@ -74,8 +74,8 @@ public static class OfferEndpoints
                 {
                     await connection.ExecuteAsync(
                         """
-                        INSERT INTO offer_rows (offer_id, position, kind, description, quantity, price, markup_percent)
-                        SELECT @offerId, position, kind, description, quantity, price, markup_percent FROM offer_rows WHERE offer_id = @sourceId
+                        INSERT INTO offer_rows (offer_id, position, kind, description, quantity, price, markup_percent, supplier_quote_id)
+                        SELECT @offerId, position, kind, description, quantity, price, markup_percent, supplier_quote_id FROM offer_rows WHERE offer_id = @sourceId
                         """,
                         new { offerId, sourceId = source.Id }, transaction);
                 }
@@ -100,6 +100,8 @@ public static class OfferEndpoints
             if (Validate(request.Note, rows, request.ValidDays, request.PaymentDays) is { } error) return Results.Problem(error, statusCode: 400);
 
             await using var connection = await db.OpenAsync();
+            if (!await QuotesBelongToOfferJobAsync(connection, id, rows)) return Results.Problem("Unknown supplier quote.", statusCode: 400);
+
             await using var transaction = await connection.BeginTransactionAsync();
             var updated = await connection.ExecuteAsync(
                 "UPDATE offers SET note = @Note, valid_days = @ValidDays, payment_days = @PaymentDays, version = version + 1 WHERE id = @id AND version = @Version AND status = 'Draft'",
@@ -109,8 +111,8 @@ public static class OfferEndpoints
             await connection.ExecuteAsync("DELETE FROM offer_rows WHERE offer_id = @id", new { id }, transaction);
             await connection.ExecuteAsync(
                 """
-                INSERT INTO offer_rows (offer_id, position, kind, description, quantity, price, markup_percent)
-                VALUES (@OfferId, @Position, @Kind, @Description, @Quantity, @Price, @MarkupPercent)
+                INSERT INTO offer_rows (offer_id, position, kind, description, quantity, price, markup_percent, supplier_quote_id)
+                VALUES (@OfferId, @Position, @Kind, @Description, @Quantity, @Price, @MarkupPercent, @SupplierQuoteId)
                 """,
                 rows.Select((row, position) => new
                 {
@@ -121,6 +123,7 @@ public static class OfferEndpoints
                     row.Quantity,
                     row.Price,
                     MarkupPercent = row.Kind == OfferRowKind.Material ? row.MarkupPercent : 0m,
+                    row.SupplierQuoteId,
                 }), transaction);
             await transaction.CommitAsync();
             return Results.Ok(await FindAsync(connection, id, showCost: true));
@@ -211,7 +214,7 @@ public static class OfferEndpoints
             var showRowCost = showCost && row.Kind == OfferRowKind.Material;
             return new OfferRowDto(row.Kind, row.Description, row.Quantity,
                 showRowCost ? row.Price : null, showRowCost ? row.MarkupPercent : null,
-                unitPrice, OfferMath.Amount(row.Quantity, unitPrice));
+                unitPrice, OfferMath.Amount(row.Quantity, unitPrice), showRowCost ? row.SupplierQuoteId : null);
         }).ToList();
         var (subtotal, vat, total) = OfferMath.Totals(dtoRows.Select(r => r.Amount), offer.VatPercent);
         return new OfferDto(offer.Id, offer.JobId, offer.VersionNo, offer.Status, offer.Note,
@@ -248,9 +251,19 @@ public static class OfferEndpoints
             if (row.MarkupPercent < 0 || row.MarkupPercent > MaxMarkupPercent) return "Markup is out of range.";
             if (new[] { row.Quantity, row.Price, row.MarkupPercent }.Any(v => v != OfferMath.Round(v))) return "Values can have at most two decimals.";
             if (OfferMath.Amount(row.Quantity, OfferMath.UnitPrice(row.Kind, row.Price, row.MarkupPercent)) > MaxAmount) return "Row amount is too large.";
+            if (row.SupplierQuoteId is not null && row.Kind != OfferRowKind.Material) return "Only material rows can have a supplier quote.";
         }
 
         return null;
+    }
+
+    private static async Task<bool> QuotesBelongToOfferJobAsync(MySqlConnection connection, int offerId, IReadOnlyList<SaveOfferRowRequest> rows)
+    {
+        var ids = rows.Where(r => r.SupplierQuoteId is not null).Select(r => r.SupplierQuoteId!.Value).Distinct().ToList();
+        if (ids.Count == 0) return true;
+        var found = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM supplier_quotes WHERE id IN @ids AND job_id = (SELECT job_id FROM offers WHERE id = @offerId)", new { ids, offerId });
+        return found == ids.Count;
     }
 
     private static IResult DraftConflict() => Results.Problem("The offer was changed by someone else or is no longer a draft.", statusCode: 409);
@@ -267,5 +280,5 @@ public static class OfferEndpoints
 
     public sealed record OfferRecord(int Id, int JobId, int VersionNo, string Status, string? Note, DateTime CreatedAt, DateTime? SentAt, int Version, int ValidDays, int PaymentDays, decimal VatPercent);
 
-    public sealed record OfferRowRecord(int OfferId, string Kind, string Description, decimal Quantity, decimal Price, decimal MarkupPercent);
+    public sealed record OfferRowRecord(int OfferId, string Kind, string Description, decimal Quantity, decimal Price, decimal MarkupPercent, int? SupplierQuoteId);
 }
