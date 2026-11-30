@@ -10,7 +10,7 @@ The same Avalonia client also ships as a desktop app (Windows, macOS). Its desig
 
 ## Users
 
-M29 Kreateam's staff. Project leads plan, quote and follow up jobs at a desktop in the office. Craftsmen also open the web app on a phone at the site to report time, read the job and add status notes. Two roles: Admin (sees purchase prices and markup, manages users, columns and categories) and Anställd.
+M29 Kreateam's staff. Project leads plan, quote and follow up jobs at a desktop in the office. Makers and designers also open the web app on a phone, in the workshop or at a customer, to report time, read the job and add status notes. Two roles: Admin (sees purchase prices and markup, manages users, columns and categories) and Anställd.
 
 ## Product Purpose
 
@@ -18,7 +18,7 @@ An internal production and project tool: customers, numbered jobs on a Kanban bo
 
 ## Positioning
 
-Built for one small Swedish building and renovation firm, around its own job numbering (`kundnr-ÅÅMM-löp`), its Nextcloud folder tree and its budget-warning rules. Not a generic ERP.
+Built for one small Swedish studio working in tailoring, carpentry, graphic design and web development, around its own job numbering (`kundnr-ÅÅMM-löp`), its Nextcloud folder tree and its budget-warning rules. Not a generic ERP.
 
 ## Operating Context
 
@@ -41,7 +41,7 @@ Seeded Swedish test data (`tools/M29.DevSeed`). No real customer content or bran
 ## Product Principles
 
 - The board is home: status, delays and budget must read at a glance.
-- Same task, any screen: what a craftsman does on site works on a phone.
+- Same task, any screen: what a maker does in the workshop or at a customer works on a phone.
 - Money and margins are Admin-only, in the UI and the API.
 - Calm and familiar beats clever: staff use it all day.
 
