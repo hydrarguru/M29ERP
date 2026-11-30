@@ -362,7 +362,7 @@ git commit -m "feat: make the offers view responsive and rank its actions"
 
 Empty-state copy (exact), shown when the bound collection's `Count` is 0:
 - Time: "Ingen tid rapporterad den här dagen."
-- Files, Bilder: "Inga bilder än. Ladda upp foton från bygget här."
+- Files, Bilder: "Inga bilder än. Ladda upp bilder här."
 - Files, Mejl: "Inga mejl än. Ladda upp .eml- eller .msg-filer."
 - Files, Leverantörsofferter: "Inga leverantörsofferter än."
 - Files, Länkar: "Inga länkar än."

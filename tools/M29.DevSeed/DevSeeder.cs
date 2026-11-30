@@ -10,7 +10,7 @@ public static class DevSeeder
     private const decimal HourlyRate = 650m;
     private const decimal MaxHoursPerEntry = 8m;
 
-    private static readonly string[] Activities = ["Snickeri", "Rivning", "Målning", "Plattsättning", "Montering", "Transport"];
+    private static readonly string[] Activities = ["Skräddarsyning", "Snickeri", "Grafisk design", "Webbutveckling", "Montering", "Transport"];
 
     public static bool IsLocal(Uri address) => address.IsLoopback;
 
@@ -48,63 +48,63 @@ public static class DevSeeder
             var jonas = _workers[3];
 
             await ActivitiesAsync();
+            var skraddarsyning = await CategoryAsync("Skräddarsyning");
             var snickeri = await CategoryAsync("Snickeri");
-            var maleri = await CategoryAsync("Måleri");
-            var renovering = await CategoryAsync("Renovering");
-            var tak = await CategoryAsync("Tak och fasad");
+            var design = await CategoryAsync("Grafisk design");
+            var webb = await CategoryAsync("Webb");
 
-            var akesson = await CustomerAsync("Åkessons Bygg AB", "556123-4567", "Per Åkesson", "per@akessonsbygg.se", "070-123 45 67", "Ängsvägen 4, 224 56 Lund");
-            var alvstranden = await CustomerAsync("Fastighets AB Älvstranden", "556987-6543", "Maria Ek", "maria.ek@alvstranden.se", "031-55 44 33", "Kajgatan 12, 417 64 Göteborg");
-            var oberg = await CustomerAsync("Öbergs Måleri & Tapet", null, "Göran Öberg", "goran@obergsmaleri.se", "072-987 65 43", "Björkgränd 7, 752 31 Uppsala");
-            var angsgarden = await CustomerAsync("Brf Ängsgården", "769612-3456", "Lena Sjöström", "styrelsen@angsgarden.se", null, "Ängsgårdsvägen 20, 123 45 Farsta");
+            var kostym = await CustomerAsync("Åkessons Kostym AB", "556123-4567", "Per Åkesson", "per@akessonskostym.se", "070-123 45 67", "Ängsvägen 4, 224 56 Lund");
+            var hotell = await CustomerAsync("Älvstranden Hotell AB", "556987-6543", "Maria Ek", "maria.ek@alvstrandenhotell.se", "031-55 44 33", "Kajgatan 12, 417 64 Göteborg");
+            var cafe = await CustomerAsync("Öbergs Café & Bageri", null, "Göran Öberg", "goran@obergscafe.se", "072-987 65 43", "Björkgränd 7, 752 31 Uppsala");
+            var brf = await CustomerAsync("Brf Ängsgården", "769612-3456", "Lena Sjöström", "styrelsen@angsgarden.se", null, "Ängsgårdsvägen 20, 123 45 Farsta");
             var tandvard = await CustomerAsync("Tandvården i Höör", "556444-1122", "Åsa Nyström", "info@tandvardenhoor.se", "0413-200 10", "Storgatan 3, 243 30 Höör");
 
             var columns = (await GetAsync<List<ColumnDto>>("api/columns")).OrderBy(c => c.Position).ToList();
             ColumnDto Column(int index) => columns[Math.Min(index, columns.Count - 1)];
 
-            var altan = await JobAsync(akesson, "Ny altan med trappa", "Tryckimpregnerat virke, cirka 25 m², trappa mot trädgården.", snickeri, erik, 14, 45, Column(0));
-            await OfferAsync(altan, [Labour("Snickeri altan", 32), Material("Tryckimpregnerat virke", 1, 18_500, 15), Material("Beslag och skruv", 1, 2_400, 20)], "Utkast efter platsbesök.", []);
-            await JobAsync(angsgarden, "Fönsterbyte i trapphus", "Föreningen vill ha pris på byte av sex fönster.", renovering, null, null, null, Column(0));
+            var kostymer = await JobAsync(kostym, "Måttsydda kostymer till personalen", "Sex kostymer i ylle, med måttagning och två provningar.", skraddarsyning, erik, 14, 45, Column(0));
+            await OfferAsync(kostymer, [Labour("Måttagning och mönster", 32), Material("Ylletyg", 1, 18_500, 15), Material("Foder och knappar", 1, 2_400, 20)], "Utkast efter måttagning.", []);
+            await JobAsync(brf, "Logotyp och webbplats", "Föreningen vill ha pris på en ny logotyp och en enkel hemsida.", design, null, null, null, Column(0));
 
-            var fasad = await JobAsync(oberg, "Målning av fasad", "Skrapning, grundning och två strykningar, panel mot gatan.", maleri, sara, 7, 30, Column(1));
-            var paint = await SupplierQuoteAsync(fasad, "Alcro Proffs", 8_280m, today.AddDays(20), "Offert fasadfärg, 8 hink.");
-            await SupplierQuoteAsync(fasad, "Bygg-Ole Ställning AB", 5_400m, today.AddDays(-5), "Ställning inkl. frakt, utgången.");
-            await OfferAsync(fasad, [Labour("Skrapning och grundning", 24), Labour("Målning två strykningar", 30), Material("Fasadfärg 10 l", 8, 1_150, 15) with { SupplierQuoteId = paint.Id }, Material("Ställningshyra", 1, 6_000, 10)], "Pris gäller i 30 dagar.", [OfferStatus.Sent]);
+            var meny = await JobAsync(cafe, "Menygrafik och skyltar", "Layout av meny och affischer samt tryck.", design, sara, 7, 30, Column(1));
+            var tryck = await SupplierQuoteAsync(meny, "Tryckeriet i Uppsala", 8_280m, today.AddDays(20), "Offert tryck av menyer, 8 omgångar.");
+            await SupplierQuoteAsync(meny, "Skylt & Ljus AB", 5_400m, today.AddDays(-5), "Ljuslåda inklusive frakt, utgången.");
+            await OfferAsync(meny, [Labour("Layout och original", 24), Labour("Korrektur och tryckfiler", 30), Material("Tryck av menyer", 8, 1_150, 15) with { SupplierQuoteId = tryck.Id }, Material("Ljuslåda till skylt", 1, 6_000, 10)], "Pris gäller i 30 dagar.", [OfferStatus.Sent]);
 
-            var vantrum = await JobAsync(tandvard, "Ombyggnad av väntrum", "Ny disk, akustikplattor och målning.", renovering, jonas, 21, 60, Column(1));
-            var first = await OfferAsync(vantrum, [Labour("Snickeri disk", 40), Material("Ek-laminat och skivor", 1, 14_000, 20)], "Första förslaget.", [OfferStatus.Sent, OfferStatus.Rejected]);
-            await OfferAsync(vantrum, [Labour("Snickeri disk", 32), Material("Björklaminat och skivor", 1, 9_800, 20)], "Billigare material efter samtal med Åsa.", [OfferStatus.Sent], first);
+            var disk = await JobAsync(tandvard, "Ny receptionsdisk", "Ny disk i ek till väntrummet, med plats för skärm.", snickeri, jonas, 21, 60, Column(1));
+            var first = await OfferAsync(disk, [Labour("Snickeri disk", 40), Material("Ek-laminat och skivor", 1, 14_000, 20)], "Första förslaget.", [OfferStatus.Sent, OfferStatus.Rejected]);
+            await OfferAsync(disk, [Labour("Snickeri disk", 32), Material("Björklaminat och skivor", 1, 9_800, 20)], "Billigare material efter samtal med Åsa.", [OfferStatus.Sent], first);
 
-            var kok = await JobAsync(alvstranden, "Köksrenovering Kajgatan 12", "Lägenhet 1203: rivning, nya skåp och bänkskiva.", renovering, erik, -3, 40, Column(2));
-            await OfferAsync(kok, [Labour("Rivning", 12), Labour("Montering kök", 48), Material("Köksskåp", 1, 42_000, 15), Material("Bänkskiva i ek", 1, 8_900, 15)], null, [OfferStatus.Sent, OfferStatus.Approved]);
-            await TimeAsync(kok, 12);
-            await LinkAsync(kok, "https://www.ikea.com/se/sv/", "Köksplanering från kunden");
+            var gardiner = await JobAsync(hotell, "Gardiner och stoppning till lobbyn", "Måttsydda gardiner och omklädda fåtöljer i hotellobbyn.", skraddarsyning, erik, -3, 40, Column(2));
+            await OfferAsync(gardiner, [Labour("Måttagning och mönster", 12), Labour("Sömnad och montering", 48), Material("Gardintyg", 1, 42_000, 15), Material("Stoppning och klädsel", 1, 8_900, 15)], null, [OfferStatus.Sent, OfferStatus.Approved]);
+            await TimeAsync(gardiner, 12);
+            await LinkAsync(gardiner, "https://example.com/inspiration", "Inspirationsbilder från kunden");
 
-            var badrum = await JobAsync(alvstranden, "Badrumsrenovering lgh 1102", "Totalrenovering med nytt tätskikt och klinker.", renovering, sara, -25, -2, Column(3));
-            await OfferAsync(badrum, [Labour("Rivning och tätskikt", 16), Labour("Plattsättning", 24), Material("Klinker och kakel", 1, 11_200, 15), Material("Tätskiktssystem", 1, 3_800, 15)], null, [OfferStatus.Sent, OfferStatus.Approved]);
-            await TimeAsync(badrum, 34);
-            await ExtraWorkAsync(badrum, "Byte av golvbrunn som var trasig", 3, 4_200, ExtraWorkStatus.Proposed);
-            await ClaimAsync(badrum, "Spricka i en klinkerplatta vid duschen", "Plattan skadades vid montering av duschvägg.", "Plattan byts nästa vecka.", 650);
-            await StatusAsync(badrum, -20, "Rivningen är klar. Golvbrunnen var i sämre skick än väntat.");
-            await StatusAsync(badrum, -10, "Tätskiktet är lagt och godkänt av besiktningen.");
-            await StatusAsync(badrum, -3, "Plattsättningen pågår, väggarna är klara.");
-            await LinkAsync(badrum, "https://www.sakervatten.se/", "Branschregler Säker Vatten");
+            var hotellwebb = await JobAsync(hotell, "Ny webbplats med bokning", "Responsiv webbplats med bokningsmodul och två språk.", webb, sara, -25, -2, Column(3));
+            await OfferAsync(hotellwebb, [Labour("Design och prototyp", 16), Labour("Utveckling", 24), Material("Bokningsmodul, licens", 1, 11_200, 15), Material("Domän och webbhotell, första året", 1, 3_800, 15)], null, [OfferStatus.Sent, OfferStatus.Approved]);
+            await TimeAsync(hotellwebb, 34);
+            await ExtraWorkAsync(hotellwebb, "Extra språkversion på engelska", 3, 4_200, ExtraWorkStatus.Proposed);
+            await ClaimAsync(hotellwebb, "Bokningsformuläret tappade telefonnummer", "Fältet sparades inte efter en uppdatering av modulen.", "Rättat och publicerat.", 650);
+            await StatusAsync(hotellwebb, -20, "Design och prototyp är godkända. Bokningsmodulen kräver mer anpassning än väntat.");
+            await StatusAsync(hotellwebb, -10, "Sidorna är byggda och texterna inlagda.");
+            await StatusAsync(hotellwebb, -3, "Bokningen testas, resten är klart.");
+            await LinkAsync(hotellwebb, "https://www.w3.org/WAI/standards-guidelines/wcag/", "Riktlinjer för tillgänglighet (WCAG)");
 
-            var garage = await JobAsync(akesson, "Takomläggning garage", "Ny råspont, underlagspapp och plåt.", tak, jonas, -30, -5, Column(3));
-            await OfferAsync(garage, [Labour("Rivning av gammalt tak", 6), Labour("Läggning råspont och plåt", 14), Material("Takplåt", 1, 9_500, 15)], null, [OfferStatus.Sent, OfferStatus.Approved]);
-            await ExtraWorkAsync(garage, "Byte av ruttna takstolar", 4, 5_600, ExtraWorkStatus.Approved);
-            await ExtraWorkAsync(garage, "Ny hängränna", 2, 2_900, ExtraWorkStatus.Declined);
-            await TimeAsync(garage, 27);
-            await StatusAsync(garage, -12, "Gamla taket är rivet. Två takstolar var ruttna och byts som ÄTA.");
+            var uniformer = await JobAsync(kostym, "Uniformer till butikspersonal", "Sex uniformer i bomullstwill.", skraddarsyning, jonas, -30, -5, Column(3));
+            await OfferAsync(uniformer, [Labour("Ommätning och mönster", 6), Labour("Sömnad", 14), Material("Bomullstwill", 1, 9_500, 15)], null, [OfferStatus.Sent, OfferStatus.Approved]);
+            await ExtraWorkAsync(uniformer, "Extra provning för två personer", 4, 5_600, ExtraWorkStatus.Approved);
+            await ExtraWorkAsync(uniformer, "Broderad logotyp på ärmen", 2, 2_900, ExtraWorkStatus.Declined);
+            await TimeAsync(uniformer, 27);
+            await StatusAsync(uniformer, -12, "Tyget är klippt. Två personer behöver en extra provning, som läggs som ÄTA.");
 
-            var hylla = await JobAsync(oberg, "Platsbyggd bokhylla", "Bokhylla från golv till tak i vardagsrummet.", snickeri, erik, -40, -8, Column(4));
-            await OfferAsync(hylla, [Labour("Snickeri", 16), Material("MDF och lack", 1, 4_600, 20)], null, [OfferStatus.Sent, OfferStatus.Approved]);
-            await TimeAsync(hylla, 15.5m);
-            await ClaimAsync(hylla, "Hyllplan böjer sig", "För tunt material på de bredaste facken.", null, 0);
+            var bakdisk = await JobAsync(cafe, "Bakdisk i björk", "Platsbyggd bakdisk med hyllor i björkfaner.", snickeri, erik, -40, -8, Column(4));
+            await OfferAsync(bakdisk, [Labour("Snickeri", 16), Material("Björkfaner och lack", 1, 4_600, 20)], null, [OfferStatus.Sent, OfferStatus.Approved]);
+            await TimeAsync(bakdisk, 15.5m);
+            await ClaimAsync(bakdisk, "Hyllplan böjer sig", "För tunt material på de bredaste facken.", null, 0);
 
-            var dorr = await JobAsync(angsgarden, "Byte av entrédörr", "Ny säkerhetsdörr i port A.", snickeri, sara, -60, -45, Column(5));
-            await OfferAsync(dorr, [Labour("Montering dörr", 8), Material("Säkerhetsdörr", 1, 16_500, 15)], null, [OfferStatus.Sent, OfferStatus.Approved]);
-            await TimeAsync(dorr, 6);
+            var tavla = await JobAsync(brf, "Anslagstavla i ek", "Ny anslagstavla med låsbart glasskåp i porten.", snickeri, sara, -60, -45, Column(5));
+            await OfferAsync(tavla, [Labour("Montering", 8), Material("Glasskåp i ek", 1, 16_500, 15)], null, [OfferStatus.Sent, OfferStatus.Approved]);
+            await TimeAsync(tavla, 6);
         }
 
         private async Task<UserDto> UserAsync(string username, string name, string password)

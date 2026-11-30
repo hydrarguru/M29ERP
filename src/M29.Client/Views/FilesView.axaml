@@ -66,7 +66,7 @@
                         </Button>
                         <Button x:Name="ImagesDelete" Classes="danger" Content="Ta bort" Tag="images" Click="OnDeleteClick" />
                     </WrapPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Inga bilder än. Ladda upp foton från bygget här." Classes="muted" Margin="0,0,0,8" IsVisible="{Binding !Images.Count}" />
+                    <TextBlock DockPanel.Dock="Top" Text="Inga bilder än. Ladda upp bilder här." Classes="muted" Margin="0,0,0,8" IsVisible="{Binding !Images.Count}" />
                         <Image x:Name="Preview" MaxHeight="320" VerticalAlignment="Top" HorizontalAlignment="Left" />
                         <ListBox x:Name="ImagesList" ItemsSource="{Binding Images}" ItemTemplate="{StaticResource FileTemplate}"
                                  SelectionChanged="OnImageSelected" AutomationProperties.Name="Bilder" />
