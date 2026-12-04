@@ -12,8 +12,6 @@ public class BoardViewModelTests
     private static JobDto Job(int id, int columnId, int position, string title = "Jobb", string customer = "Kund AB", DateOnly? delivery = null) =>
         new(id, $"1001-2611-{id:D2}", 1, customer, title, null, null, null, null, delivery, columnId, position, 1);
 
-    private const int CurrentUserId = 1;
-
     private static FakeApiClient Api()
     {
         var api = new FakeApiClient();
@@ -23,7 +21,7 @@ public class BoardViewModelTests
 
     private static async Task<BoardViewModel> LoadedBoard(FakeApiClient api)
     {
-        var board = new BoardViewModel(api, new FixedClock(Now), _ => { }, api.Live, CurrentUserId);
+        var board = new BoardViewModel(api, new FixedClock(Now), _ => { }, api.Live);
         await board.LoadAsync();
         return board;
     }
@@ -399,7 +397,7 @@ public class BoardViewModelTests
     {
         var (board, api) = await AttachedBoard();
 
-        api.Live.RaisePresence(Presence([new JobViewer(1, 7, "Anna"), new JobViewer(1, 8, "Bo")]));
+        api.Live.RaisePresence(Presence([new JobViewer(1, "Anna", "c7"), new JobViewer(1, "Bo", "c8")]));
         await SettleAsync();
 
         Assert.Equal("Visas av Anna, Bo", board.Columns[0].Cards[0].ViewersText);
@@ -411,7 +409,7 @@ public class BoardViewModelTests
     {
         var (board, api) = await AttachedBoard();
 
-        api.Live.RaisePresence(Presence([new JobViewer(1, CurrentUserId, "Jag"), new JobViewer(1, 7, "Anna")]));
+        api.Live.RaisePresence(Presence([new JobViewer(1, "Jag", "me"), new JobViewer(1, "Anna", "c7")]));
         await SettleAsync();
 
         Assert.Equal("Visas av Anna", board.Columns[0].Cards[0].ViewersText);
@@ -422,7 +420,7 @@ public class BoardViewModelTests
     {
         var (board, api) = await AttachedBoard();
 
-        api.Live.RaisePresence(Presence(drags: [new JobDrag(2, 7, "Anna", 20)]));
+        api.Live.RaisePresence(Presence(drags: [new JobDrag(2, "Anna", 20, "c7")]));
         await SettleAsync();
 
         var card = board.Columns[0].Cards[1];
@@ -435,7 +433,7 @@ public class BoardViewModelTests
     {
         var (board, api) = await AttachedBoard();
 
-        api.Live.RaisePresence(Presence(drags: [new JobDrag(2, CurrentUserId, "Jag", 20)]));
+        api.Live.RaisePresence(Presence(drags: [new JobDrag(2, "Jag", 20, "me")]));
         await SettleAsync();
 
         Assert.False(board.Columns[0].Cards[1].IsBeingMoved);
@@ -445,7 +443,7 @@ public class BoardViewModelTests
     public async Task Presence_is_cleared_when_nobody_is_viewing_or_moving()
     {
         var (board, api) = await AttachedBoard();
-        api.Live.RaisePresence(Presence([new JobViewer(1, 7, "Anna")], [new JobDrag(2, 7, "Anna", 20)]));
+        api.Live.RaisePresence(Presence([new JobViewer(1, "Anna", "c7")], [new JobDrag(2, "Anna", 20, "c7")]));
         await SettleAsync();
 
         api.Live.RaisePresence(Presence());
@@ -462,7 +460,7 @@ public class BoardViewModelTests
     public async Task Presence_survives_a_reload_of_the_board()
     {
         var (board, api) = await AttachedBoard();
-        api.Live.RaisePresence(Presence([new JobViewer(1, 7, "Anna")]));
+        api.Live.RaisePresence(Presence([new JobViewer(1, "Anna", "c7")]));
         await SettleAsync();
 
         api.Jobs[0] = Job(1, 10, 0, "Ändrad");

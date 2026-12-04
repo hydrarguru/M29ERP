@@ -10,8 +10,7 @@ public sealed class BoardHub(PresenceTracker presence) : Hub
 
     public override async Task OnConnectedAsync()
     {
-        var user = Context.User!;
-        presence.Connect(Context.ConnectionId, int.Parse(user.FindFirst("sub")!.Value), user.FindFirst("name")!.Value);
+        presence.Connect(Context.ConnectionId, Context.User!.FindFirst("name")!.Value);
         await BroadcastAsync();
         await base.OnConnectedAsync();
     }

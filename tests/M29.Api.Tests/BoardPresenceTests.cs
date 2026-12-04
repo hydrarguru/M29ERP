@@ -107,7 +107,7 @@ public class BoardPresenceTests(ApiFixture fixture) : ApiTest(fixture)
         var moved = await watcher.NextMatchingAsync(p => p.Drags is [{ ColumnId: 30 }]);
         await mover.Connection.SendAsync("EndDrag", Ct);
 
-        Assert.Equal(new JobDrag(7, dragging.Drags[0].UserId, "Admin", 20), dragging.Drags[0]);
+        Assert.Equal(new JobDrag(7, "Admin", 20, mover.Connection.ConnectionId!), dragging.Drags[0]);
         Assert.Equal(30, moved.Drags[0].ColumnId);
         await watcher.NextMatchingAsync(p => p.Drags.Count == 0);
     }

@@ -1,5 +1,6 @@
 using M29.Contracts;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace M29.Client.Api;
 
@@ -14,6 +15,7 @@ public sealed class SignalRBoardLive : IBoardLive
     {
         _connection = new HubConnectionBuilder()
             .WithUrl(hubUrl, options => options.AccessTokenProvider = () => Task.FromResult(token()))
+            .AddJsonProtocol(options => options.PayloadSerializerOptions.TypeInfoResolver = ClientJson.Default)
             .WithAutomaticReconnect(new KeepRetrying())
             .Build();
         _connection.On(BoardChanged, () => Changed?.Invoke());
@@ -28,6 +30,8 @@ public sealed class SignalRBoardLive : IBoardLive
     public event Action? Changed;
 
     public event Action<BoardPresence>? PresenceChanged;
+
+    public string? ConnectionId => _connection.ConnectionId;
 
     public async Task StartAsync()
     {

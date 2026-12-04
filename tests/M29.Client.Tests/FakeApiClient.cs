@@ -366,6 +366,8 @@ public sealed class FakeBoardLive : IBoardLive
 
     public event Action<BoardPresence>? PresenceChanged;
 
+    public string? ConnectionId { get; set; } = "me";
+
     public int Starts { get; private set; }
 
     public int Disposals { get; private set; }
