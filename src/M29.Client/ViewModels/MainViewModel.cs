@@ -24,6 +24,7 @@ public partial class MainViewModel : ViewModelBase
         _theme = theme ?? new ThemeService(new MemoryThemeStore(), _ => { });
         _api.Unauthorized += OnUnauthorized;
         CurrentPage = new LoginViewModel(api, OnLoggedIn);
+        if (api.RestoreSession() is { } user) OnLoggedIn(user);
     }
 
     public bool IsDarkTheme => _theme.IsDark;

@@ -2,12 +2,13 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using M29.Contracts;
 
 namespace M29.Client.Api;
 
-public sealed class HttpApiClient(HttpClient http) : IApiClient
+public sealed class HttpApiClient(HttpClient http, ISessionStore? sessionStore = null) : IApiClient
 {
     private static ClientJson Json => ClientJson.Default;
 
@@ -19,10 +20,32 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
         if (!response.IsSuccessStatusCode) throw new ApiException(response.StatusCode);
         var login = (await response.Content.ReadFromJsonAsync(Json.LoginResponse))!;
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
+        sessionStore?.Save(JsonSerializer.Serialize(login, Json.LoginResponse));
         return login;
     }
 
-    public void Logout() => http.DefaultRequestHeaders.Authorization = null;
+    public UserDto? RestoreSession()
+    {
+        if (sessionStore?.Load() is not { } saved) return null;
+        try
+        {
+            var login = JsonSerializer.Deserialize(saved, Json.LoginResponse);
+            if (login is null) return null;
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
+            return login.User;
+        }
+        catch (JsonException)
+        {
+            sessionStore.Clear();
+            return null;
+        }
+    }
+
+    public void Logout()
+    {
+        http.DefaultRequestHeaders.Authorization = null;
+        sessionStore?.Clear();
+    }
 
     public async Task<bool> IsServerReachableAsync()
     {
@@ -237,7 +260,11 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
     {
         using var request = new HttpRequestMessage(method, path) { Content = content };
         var response = await http.SendAsync(request);
-        if (response.StatusCode == HttpStatusCode.Unauthorized) Unauthorized?.Invoke();
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            sessionStore?.Clear();
+            Unauthorized?.Invoke();
+        }
         if (!response.IsSuccessStatusCode) throw new ApiException(response.StatusCode);
         return response;
     }

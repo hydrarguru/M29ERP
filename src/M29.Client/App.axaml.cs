@@ -12,6 +12,8 @@ public partial class App : Application
 {
     public static IThemeStore ThemeStore { get; set; } = new MemoryThemeStore();
 
+    public static ISessionStore? SessionStore { get; set; }
+
     public static Uri ApiBaseAddress { get; set; } = new("http://localhost:5080/");
 
     public override void Initialize()
@@ -27,7 +29,7 @@ public partial class App : Application
         var theme = new ThemeService(ThemeStore, variant => RequestedThemeVariant = variant,
             () => PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Dark);
         theme.Load();
-        var main = new MainViewModel(new HttpApiClient(new HttpClient { BaseAddress = ApiBaseAddress }), theme);
+        var main = new MainViewModel(new HttpApiClient(new HttpClient { BaseAddress = ApiBaseAddress }, SessionStore), theme);
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow

@@ -8,6 +8,8 @@ public interface IApiClient
 
     Task<LoginResponse> LoginAsync(LoginRequest request);
 
+    UserDto? RestoreSession();
+
     void Logout();
 
     Task<bool> IsServerReachableAsync();

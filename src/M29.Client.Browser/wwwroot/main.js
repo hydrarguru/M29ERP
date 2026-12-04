@@ -10,6 +10,16 @@ globalThis.m29SetTheme = value => {
     try { localStorage.setItem("m29.theme", value); } catch { }
 };
 
+globalThis.m29GetSession = () => {
+    try { return sessionStorage.getItem("m29.session"); } catch { return null; }
+};
+globalThis.m29SetSession = value => {
+    try { sessionStorage.setItem("m29.session", value); } catch { }
+};
+globalThis.m29ClearSession = () => {
+    try { sessionStorage.removeItem("m29.session"); } catch { }
+};
+
 window.addEventListener("beforeunload", event => {
     if (globalThis.m29HasUnsavedChanges) event.preventDefault();
 });

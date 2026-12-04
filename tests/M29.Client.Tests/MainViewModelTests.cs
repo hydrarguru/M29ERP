@@ -17,6 +17,25 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public void Restored_session_skips_login_and_opens_board()
+    {
+        var api = new FakeApiClient { RestoredUser = new UserDto(1, "anna", "A", Roles.Employee, true) };
+
+        var main = new MainViewModel(api);
+
+        Assert.IsType<BoardViewModel>(main.CurrentPage);
+        Assert.Equal("anna", main.CurrentUser!.Username);
+    }
+
+    [Fact]
+    public void Without_restored_session_starts_on_login()
+    {
+        var main = new MainViewModel(new FakeApiClient());
+
+        Assert.IsType<LoginViewModel>(main.CurrentPage);
+    }
+
+    [Fact]
     public async Task Show_time_opens_time_report()
     {
         var (main, _) = await LoggedIn();
