@@ -48,6 +48,10 @@ public sealed class FakeApiClient : IApiClient
 
     public Task<LoginResponse> LoginAsync(LoginRequest request) => Login(request);
 
+    public UserDto? RestoredUser { get; set; }
+
+    public UserDto? RestoreSession() => RestoredUser;
+
     public bool LoggedOut { get; private set; }
 
     public void Logout() => LoggedOut = true;
