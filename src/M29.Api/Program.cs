@@ -23,6 +23,7 @@ builder.Services.AddM29Files(builder.Configuration);
 builder.Services.AddSingleton<JobFolders>();
 builder.Services.AddSingleton<StorageStatus>();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<PresenceTracker>();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();

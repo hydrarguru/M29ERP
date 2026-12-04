@@ -7,11 +7,13 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<JobDto?> openJob) : ViewModelBase
+public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<JobDto?> openJob, IBoardLive live, int currentUserId = 0) : ViewModelBase
 {
     private readonly IApiClient _api = api;
     private readonly TimeProvider _time = time;
     private readonly Action<JobDto?> _openJob = openJob;
+    private readonly IBoardLive _live = live;
+    private readonly int _currentUserId = currentUserId;
 
     public const string ConflictNotice = "Kortet har ändrats av någon annan. Tavlan har laddats om.";
 
@@ -20,7 +22,9 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
     private IReadOnlyList<JobHoursDto> _hours = [];
     private IReadOnlyList<UserDto> _users = [];
     private DateOnly _builtFor;
-    private IBoardLive? _live;
+    private bool _liveAttached;
+    private BoardPresence _presence = new([], []);
+    private int? _draggedOverColumnId;
     private SynchronizationContext? _uiContext;
     private CancellationTokenSource? _pendingReload;
 
@@ -71,36 +75,69 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
         });
     }
 
-    public async Task StartLiveAsync()
+    public async Task AttachLiveAsync()
     {
-        if (_live is not null) return;
-        var live = _live = _api.CreateBoardLive();
-        _uiContext = SynchronizationContext.Current;
-        live.Changed += OnLiveChanged;
-        try
+        if (!_liveAttached)
         {
-            await live.StartAsync();
+            _liveAttached = true;
+            _uiContext = SynchronizationContext.Current;
+            _live.Changed += OnLiveChanged;
+            _live.PresenceChanged += OnPresenceChanged;
         }
-        catch (Exception e) when (e is HttpRequestException or InvalidOperationException or OperationCanceledException or ObjectDisposedException)
-        {
-            // The board still reloads on focus and by hand, so a failed connection is not shown as an error; the next start retries.
-            await StopLiveAsync();
-        }
+
+        await _live.StartAsync();
     }
 
-    public async Task StopLiveAsync()
+    public void DetachLive()
     {
-        if (_live is not { } live) return;
-        _live = null;
-        live.Changed -= OnLiveChanged;
+        if (!_liveAttached) return;
+        _liveAttached = false;
+        _live.Changed -= OnLiveChanged;
+        _live.PresenceChanged -= OnPresenceChanged;
         _pendingReload?.Cancel();
-        await live.DisposeAsync();
     }
 
-    private void OnLiveChanged()
+    private void OnLiveChanged() => OnUiThread(ReloadSoon);
+
+    private void OnPresenceChanged(BoardPresence presence) => OnUiThread(() =>
     {
-        if (_uiContext is { } context) context.Post(_ => ReloadSoon(), null);
-        else ReloadSoon();
+        _presence = presence;
+        ApplyPresence();
+    });
+
+    private void OnUiThread(Action action)
+    {
+        if (_uiContext is { } context) context.Post(_ => action(), null);
+        else action();
+    }
+
+    public async Task DragOverAsync(JobCardViewModel card, int columnId)
+    {
+        if (_draggedOverColumnId == columnId) return;
+        _draggedOverColumnId = columnId;
+        await _live.DragAsync(card.Id, columnId);
+    }
+
+    public async Task EndDragAsync()
+    {
+        if (_draggedOverColumnId is null) return;
+        _draggedOverColumnId = null;
+        await _live.EndDragAsync();
+    }
+
+    private void ApplyPresence()
+    {
+        var viewers = _presence.Viewers.Where(v => v.UserId != _currentUserId).ToLookup(v => v.JobId, v => v.Name);
+        var drags = _presence.Drags.Where(d => d.UserId != _currentUserId).ToDictionary(d => d.JobId);
+        var columnNames = _columns.ToDictionary(c => c.Id, c => c.Name);
+        foreach (var card in Columns.SelectMany(c => c.Cards))
+        {
+            var names = viewers[card.Id].Distinct().ToList();
+            card.ViewersText = names.Count == 0 ? null : $"Visas av {string.Join(", ", names)}";
+            card.DragText = drags.TryGetValue(card.Id, out var drag)
+                ? $"{drag.Name} flyttar till {columnNames.GetValueOrDefault(drag.ColumnId, "en annan kolumn")}"
+                : null;
+        }
     }
 
     private async void ReloadSoon()
@@ -194,6 +231,7 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
 
         NarrowColumn = Columns.FirstOrDefault(c => c.Id == narrowId) ?? Columns.FirstOrDefault();
         ApplyFilter();
+        ApplyPresence();
     }
 
     private DateOnly Today() => DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
@@ -233,6 +271,15 @@ public sealed partial class JobCardViewModel(JobDto job, BoardColumnViewModel co
 {
     [ObservableProperty]
     public partial bool IsVisible { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string? ViewersText { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBeingMoved))]
+    public partial string? DragText { get; set; }
+
+    public bool IsBeingMoved => DragText is not null;
 
     public JobDto Job { get; } = job;
     public BoardColumnViewModel Column { get; } = column;
