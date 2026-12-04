@@ -7,13 +7,12 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<JobDto?> openJob, IBoardLive live, int currentUserId = 0) : ViewModelBase
+public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<JobDto?> openJob, IBoardLive live) : ViewModelBase
 {
     private readonly IApiClient _api = api;
     private readonly TimeProvider _time = time;
     private readonly Action<JobDto?> _openJob = openJob;
     private readonly IBoardLive _live = live;
-    private readonly int _currentUserId = currentUserId;
 
     public const string ConflictNotice = "Kortet har ändrats av någon annan. Tavlan har laddats om.";
 
@@ -127,8 +126,8 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
 
     private void ApplyPresence()
     {
-        var viewers = _presence.Viewers.Where(v => v.UserId != _currentUserId).ToLookup(v => v.JobId, v => v.Name);
-        var drags = _presence.Drags.Where(d => d.UserId != _currentUserId).ToDictionary(d => d.JobId);
+        var viewers = _presence.Viewers.Where(v => v.ConnectionId != _live.ConnectionId).ToLookup(v => v.JobId, v => v.Name);
+        var drags = _presence.Drags.Where(d => d.ConnectionId != _live.ConnectionId).ToDictionary(d => d.JobId);
         var columnNames = _columns.ToDictionary(c => c.Id, c => c.Name);
         foreach (var card in Columns.SelectMany(c => c.Cards))
         {
