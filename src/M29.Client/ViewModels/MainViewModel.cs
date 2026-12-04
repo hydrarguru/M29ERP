@@ -178,7 +178,7 @@ public partial class MainViewModel : ViewModelBase
     private void ShowBoard()
     {
         Select(NavSection.Board);
-        CurrentPage = new BoardViewModel(_api, TimeProvider.System, OpenJobFrom, _live!, CurrentUser!.Id);
+        CurrentPage = new BoardViewModel(_api, TimeProvider.System, OpenJobFrom, _live!);
     }
 
     [RelayCommand]

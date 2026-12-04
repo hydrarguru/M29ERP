@@ -8,6 +8,8 @@ public interface IBoardLive : IAsyncDisposable
 
     event Action<BoardPresence>? PresenceChanged;
 
+    string? ConnectionId { get; }
+
     Task StartAsync();
 
     Task ViewAsync(int? jobId);
