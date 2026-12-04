@@ -28,6 +28,29 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
     [ObservableProperty]
     public partial string? Error { get; set; } = message;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConnectionText), nameof(IsConnected), nameof(IsOffline), nameof(IsChecking))]
+    public partial bool? IsOnline { get; set; }
+
+    public bool IsConnected => IsOnline == true;
+
+    public bool IsOffline => IsOnline == false;
+
+    public bool IsChecking => IsOnline is null;
+
+    public string ConnectionText => IsOnline switch
+    {
+        null => "Ansluter till servern…",
+        true => "Ansluten till servern",
+        false => "Servern kan inte nås",
+    };
+
+    [RelayCommand]
+    private async Task CheckConnectionAsync()
+    {
+        IsOnline = await _api.IsServerReachableAsync();
+    }
+
     [RelayCommand(CanExecute = nameof(CanLogin))]
     private async Task LoginAsync()
     {

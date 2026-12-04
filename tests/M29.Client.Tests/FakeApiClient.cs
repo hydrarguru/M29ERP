@@ -18,6 +18,7 @@ public sealed class FakeApiClient : IApiClient
     public List<object> Calls { get; } = [];
     public Exception? NextError { get; set; }
     public bool StorageOnline { get; set; } = true;
+    public bool ServerReachable { get; set; } = true;
     public FakeBoardLive Live { get; } = new();
     public int ColumnLoads { get; private set; }
     public SettingsDto Settings { get; set; } = SettingsDto.Defaults;
@@ -101,6 +102,8 @@ public sealed class FakeApiClient : IApiClient
 
     public Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request) =>
         Record(("set-column-flags", id, request), Columns.Single(c => c.Id == id) with { IsDone = request.IsDone, IsApproved = request.IsApproved });
+
+    public Task<bool> IsServerReachableAsync() => Task.FromResult(ServerReachable);
 
     public Task<StorageStatusDto> GetStorageStatusAsync() => Get(new StorageStatusDto(StorageOnline));
 
