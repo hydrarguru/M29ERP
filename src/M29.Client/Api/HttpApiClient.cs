@@ -24,6 +24,20 @@ public sealed class HttpApiClient(HttpClient http) : IApiClient
 
     public void Logout() => http.DefaultRequestHeaders.Authorization = null;
 
+    public async Task<bool> IsServerReachableAsync()
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using var response = await http.GetAsync("api/health", timeout.Token);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
     public Task<IReadOnlyList<UserDto>> GetUsersAsync(bool activeOnly) => GetAsync($"api/users?activeOnly={activeOnly}", Json.IReadOnlyListUserDto);
 
     public Task<UserDto> CreateUserAsync(CreateUserRequest request) =>

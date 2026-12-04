@@ -4,6 +4,17 @@
              x:Class="M29.Client.Views.LoginView"
              x:DataType="vm:LoginViewModel"
              Background="{DynamicResource M29.Ground}">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.pulse">
+            <Style.Animations>
+                <Animation Duration="0:0:1.8" IterationCount="Infinite" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.3" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </UserControl.Styles>
     <ScrollViewer>
         <Border Classes="card" Padding="24" MaxWidth="360" Margin="16" HorizontalAlignment="Stretch" VerticalAlignment="Center">
             <StackPanel Spacing="6">
@@ -18,8 +29,12 @@
                     <PathIcon Data="{StaticResource Icon.Over}" Width="16" Height="16" Foreground="{DynamicResource M29.DangerText}" VerticalAlignment="Top" />
                     <TextBlock Text="{Binding Error}" Classes="danger" TextWrapping="Wrap" MaxWidth="280" />
                 </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,12,0,0">
+                    <TextBlock Text="●" Classes="pulse" Classes.success="{Binding IsConnected}" Classes.danger="{Binding IsOffline}" Classes.warning="{Binding IsChecking}" />
+                    <TextBlock Text="{Binding ConnectionText}" Classes="muted" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
                 <Button Content="Logga in" Classes="primary" Command="{Binding LoginCommand}" IsDefault="True"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,12,0,0" />
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6,0,0" />
                 <Button Content="Snabbinloggning (utveckling)" Classes="ghost" Command="{Binding DevLoginCommand}" IsVisible="{Binding HasDevLogin}"
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
             </StackPanel>

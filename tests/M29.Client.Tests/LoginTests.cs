@@ -9,6 +9,19 @@ public class LoginTests
 {
     private static readonly UserDto Admin = new(1, "admin", "Admin", Roles.Admin, true);
 
+    [Theory]
+    [InlineData(true, "Ansluten till servern")]
+    [InlineData(false, "Servern kan inte nås")]
+    public async Task Connection_check_reports_server_reachability(bool reachable, string expected)
+    {
+        var vm = new LoginViewModel(new FakeApiClient { ServerReachable = reachable }, _ => { });
+
+        var before = vm.ConnectionText;
+        await vm.CheckConnectionCommand.ExecuteAsync(null);
+
+        Assert.Equal(("Ansluter till servern…", expected), (before, vm.ConnectionText));
+    }
+
     [Fact]
     public void Dev_login_hidden_without_credentials()
     {

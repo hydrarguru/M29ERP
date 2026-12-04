@@ -10,6 +10,8 @@ public interface IApiClient
 
     void Logout();
 
+    Task<bool> IsServerReachableAsync();
+
     Task<IReadOnlyList<UserDto>> GetUsersAsync(bool activeOnly);
 
     Task<UserDto> CreateUserAsync(CreateUserRequest request);

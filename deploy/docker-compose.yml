@@ -1,3 +1,4 @@
+name: m29erp
 services:
   api:
     build:
