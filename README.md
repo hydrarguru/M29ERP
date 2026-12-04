@@ -25,33 +25,42 @@ Internal production and project tool for M29 Kreateam, a small Swedish creative 
 
 ## Run locally
 
-Requires the .NET SDK from `global.json` and Docker.
+Requires the .NET SDK from `global.json` and Docker. 5 steps.
 
-1. Create the env file and fill in `Jwt__Key`, `Admin__Username`, `Admin__Password`, `LOCAL_DB_PASSWORD` and a matching `ConnectionStrings__Default`. Leave the Nextcloud variables empty and set `Files__Root` for local disk storage.
+1. Create the env file.
 
     ```bash
     cp deploy/.env.example deploy/.env
     ```
 
-2. Start the API with a local MariaDB.
+2. Edit `deploy/.env`:
+
+    - `DOMAIN=http://localhost`
+    - `Jwt__Key`: generate with `openssl rand -base64 48`
+    - `Admin__Username` and `Admin__Password` (at least 8 characters, used only while the database is empty)
+    - `LOCAL_DB_PASSWORD` and the same password in `ConnectionStrings__Default=Server=db;Port=3306;Database=m29erp;User ID=m29erp;Password=<password>`
+    - Leave the `Nextcloud__*` variables empty and set `Files__Root` to a folder for local file storage
+
+3. Start MariaDB, the API and Caddy. The API waits for the database.
 
     ```bash
     docker compose -f deploy/docker-compose.yml --profile local-db up -d --build
     ```
 
-3. Seed test data, using the admin from `deploy/.env`.
+4. Seed test data into the empty database through the API at `http://localhost/`. Use the admin from `deploy/.env`.
 
     ```bash
-    M29_DEV_USERNAME=<admin> M29_DEV_PASSWORD=<password> dotnet run --project tools/M29.DevSeed
+    export M29_DEV_USERNAME=<Admin__Username> M29_DEV_PASSWORD=<Admin__Password> M29_API_URL=http://localhost/
+    dotnet run --project tools/M29.DevSeed
     ```
 
-4. Start the desktop client.
+5. Start the desktop client in the same terminal. In Debug it signs in as the admin from step 4.
 
     ```bash
     dotnet run --project src/M29.Client.Desktop
     ```
 
-The seeder targets `http://localhost:5080/` by default. Override it with `M29_API_URL`.
+Stop with `docker compose -f deploy/docker-compose.yml --profile local-db down`. Add `-v` to wipe the database before seeding again. Without Docker, `dotnet run --project src/M29.Api` listens on `http://localhost:5080`, the default for both the seeder and the client. See [docs/deploy.md](docs/deploy.md) for details.
 
 ## Test
 
