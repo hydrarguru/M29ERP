@@ -361,18 +361,44 @@ public sealed class FakeBoardLive : IBoardLive
 {
     public event Action? Changed;
 
-    public int Starts { get; private set; }
+    public event Action<BoardPresence>? PresenceChanged;
 
-    public Exception? StartError { get; set; }
+    public int Starts { get; private set; }
 
     public int Disposals { get; private set; }
 
+    public List<int?> Views { get; } = [];
+
+    public List<(int JobId, int ColumnId)> Drags { get; } = [];
+
+    public int DragEnds { get; private set; }
+
     public void RaiseChanged() => Changed?.Invoke();
+
+    public void RaisePresence(BoardPresence presence) => PresenceChanged?.Invoke(presence);
 
     public Task StartAsync()
     {
         Starts++;
-        return StartError is { } error ? Task.FromException(error) : Task.CompletedTask;
+        return Task.CompletedTask;
+    }
+
+    public Task ViewAsync(int? jobId)
+    {
+        Views.Add(jobId);
+        return Task.CompletedTask;
+    }
+
+    public Task DragAsync(int jobId, int columnId)
+    {
+        Drags.Add((jobId, columnId));
+        return Task.CompletedTask;
+    }
+
+    public Task EndDragAsync()
+    {
+        DragEnds++;
+        return Task.CompletedTask;
     }
 
     public ValueTask DisposeAsync()

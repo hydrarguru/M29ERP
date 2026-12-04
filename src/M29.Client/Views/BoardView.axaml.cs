@@ -34,16 +34,16 @@ public partial class BoardView : UserControl
         if (Board is { } board)
         {
             _liveBoard = board;
-            await board.StartLiveAsync();
+            await board.AttachLiveAsync();
             await board.LoadAsync();
         }
     }
 
-    protected override async void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (_topLevel is Window window) window.Activated -= OnWindowActivated;
         base.OnDetachedFromVisualTree(e);
-        if (_liveBoard is { } board) await board.StopLiveAsync();
+        _liveBoard?.DetachLive();
         _liveBoard = null;
     }
 
@@ -52,7 +52,7 @@ public partial class BoardView : UserControl
         if (Board is { } board)
         {
             await board.LoadAsync();
-            await board.StartLiveAsync();
+            await board.AttachLiveAsync();
         }
     }
 
@@ -84,6 +84,11 @@ public partial class BoardView : UserControl
             StartDrag(card);
         }
 
+        if (Board is { } board && TaggedAncestor<BoardColumnViewModel>(this.InputHitTest(point) as Visual) is { } over)
+        {
+            _ = board.DragOverAsync((JobCardViewModel)card.Tag!, over.Id);
+        }
+
         Canvas.SetLeft(DragGhost, point.X - _grabOffset.X);
         Canvas.SetTop(DragGhost, point.Y - _grabOffset.Y);
     }
@@ -93,6 +98,7 @@ public partial class BoardView : UserControl
         if (_pressedCard is not { Tag: JobCardViewModel card } || sender != _pressedCard) return;
 
         var wasDragging = _dragging;
+        if (wasDragging && Board is { } dragBoard) _ = dragBoard.EndDragAsync();
         var target = this.InputHitTest(e.GetPosition(this)) as Visual;
         e.Pointer.Capture(null);
         EndDrag();
@@ -104,7 +110,11 @@ public partial class BoardView : UserControl
         }
     }
 
-    private void OnCardPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e) => EndDrag();
+    private void OnCardPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (_dragging && Board is { } board) _ = board.EndDragAsync();
+        EndDrag();
+    }
 
     private void StartDrag(Border card)
     {

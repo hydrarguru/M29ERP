@@ -377,4 +377,41 @@ public class MainViewModelTests
 
         public void Save(string value) => saved = value;
     }
+
+    private static JobDto Job(int id) => new(id, $"1001-2611-{id:D2}", 1, "Kund AB", "Jobb", null, null, null, null, null, 10, 0, 1);
+
+    [Fact]
+    public async Task Logging_in_connects_live_once_for_the_whole_session()
+    {
+        var (_, api) = await LoggedIn();
+
+        Assert.Equal(1, api.Live.Starts);
+    }
+
+    [Fact]
+    public async Task Opening_a_job_tells_live_which_card_is_viewed_and_leaving_clears_it()
+    {
+        var (main, api) = await LoggedIn();
+        api.Columns.Add(new ColumnDto(10, "Förfrågan", 0));
+        api.Jobs.Add(Job(5));
+        var board = (BoardViewModel)main.CurrentPage;
+        await board.LoadAsync();
+        api.Live.Views.Clear();
+
+        board.OpenJobCommand.Execute(board.Columns[0].Cards[0]);
+        var form = (JobEditViewModel)main.CurrentPage;
+        form.CancelCommand.Execute(null);
+
+        Assert.Equal([5, null], api.Live.Views);
+    }
+
+    [Fact]
+    public async Task Logging_out_disconnects_live()
+    {
+        var (main, api) = await LoggedIn();
+
+        main.LogoutCommand.Execute(null);
+
+        Assert.Equal(1, api.Live.Disposals);
+    }
 }

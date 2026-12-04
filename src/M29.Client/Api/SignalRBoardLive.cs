@@ -1,3 +1,4 @@
+using M29.Contracts;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace M29.Client.Api;
@@ -5,7 +6,9 @@ namespace M29.Client.Api;
 public sealed class SignalRBoardLive : IBoardLive
 {
     private const string BoardChanged = "BoardChanged";
+    private const string PresenceChangedMethod = "PresenceChanged";
     private readonly HubConnection _connection;
+    private int? _viewing;
 
     public SignalRBoardLive(Uri hubUrl, Func<string?> token)
     {
@@ -14,16 +17,60 @@ public sealed class SignalRBoardLive : IBoardLive
             .WithAutomaticReconnect(new KeepRetrying())
             .Build();
         _connection.On(BoardChanged, () => Changed?.Invoke());
-        _connection.Reconnected += _ =>
+        _connection.On<BoardPresence>(PresenceChangedMethod, presence => PresenceChanged?.Invoke(presence));
+        _connection.Reconnected += async _ =>
         {
             Changed?.Invoke();
-            return Task.CompletedTask;
+            await AnnounceViewAsync();
         };
     }
 
     public event Action? Changed;
 
-    public Task StartAsync() => _connection.StartAsync();
+    public event Action<BoardPresence>? PresenceChanged;
+
+    public async Task StartAsync()
+    {
+        if (_connection.State != HubConnectionState.Disconnected) return;
+        try
+        {
+            await _connection.StartAsync();
+        }
+        catch (Exception e) when (e is HttpRequestException or InvalidOperationException or OperationCanceledException or ObjectDisposedException)
+        {
+            // The board still reloads on focus and by hand, so a failed connection is not an error; the next start retries.
+            return;
+        }
+
+        await AnnounceViewAsync();
+    }
+
+    public Task ViewAsync(int? jobId)
+    {
+        if (_viewing == jobId) return Task.CompletedTask;
+        _viewing = jobId;
+        return SendAsync("View", jobId);
+    }
+
+    public Task DragAsync(int jobId, int columnId) => SendAsync("Drag", jobId, columnId);
+
+    public Task EndDragAsync() => SendAsync("EndDrag");
+
+    // The server forgets a client's view when its connection drops, so it is sent again after every (re)connect.
+    private Task AnnounceViewAsync() => _viewing is null ? Task.CompletedTask : SendAsync("View", _viewing);
+
+    private async Task SendAsync(string method, params object?[] args)
+    {
+        if (_connection.State != HubConnectionState.Connected) return;
+        try
+        {
+            await _connection.SendCoreAsync(method, args);
+        }
+        catch (Exception e) when (e is InvalidOperationException or OperationCanceledException or ObjectDisposedException)
+        {
+            // Presence is best effort: the connection is already reconnecting and the view is sent again then.
+        }
+    }
 
     public ValueTask DisposeAsync() => _connection.DisposeAsync();
 

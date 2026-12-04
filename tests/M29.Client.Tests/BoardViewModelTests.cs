@@ -12,6 +12,8 @@ public class BoardViewModelTests
     private static JobDto Job(int id, int columnId, int position, string title = "Jobb", string customer = "Kund AB", DateOnly? delivery = null) =>
         new(id, $"1001-2611-{id:D2}", 1, customer, title, null, null, null, null, delivery, columnId, position, 1);
 
+    private const int CurrentUserId = 1;
+
     private static FakeApiClient Api()
     {
         var api = new FakeApiClient();
@@ -21,7 +23,7 @@ public class BoardViewModelTests
 
     private static async Task<BoardViewModel> LoadedBoard(FakeApiClient api)
     {
-        var board = new BoardViewModel(api, new FixedClock(Now), _ => { });
+        var board = new BoardViewModel(api, new FixedClock(Now), _ => { }, api.Live, CurrentUserId);
         await board.LoadAsync();
         return board;
     }
@@ -207,7 +209,7 @@ public class BoardViewModelTests
         var api = Api();
         api.Jobs.Add(Job(1, 10, 0));
         var opened = new List<JobDto?>();
-        var board = new BoardViewModel(api, new FixedClock(Now), opened.Add);
+        var board = new BoardViewModel(api, new FixedClock(Now), opened.Add, api.Live);
         await board.LoadAsync();
 
         board.OpenJobCommand.Execute(board.Columns[0].Cards[0]);
@@ -319,7 +321,7 @@ public class BoardViewModelTests
         api.Jobs.Add(Job(1, 10, 0, "Gammal"));
         var board = await LoadedBoard(api);
         board.LiveDebounce = TimeSpan.Zero;
-        await board.StartLiveAsync();
+        await board.AttachLiveAsync();
         api.Jobs[0] = Job(1, 20, 0, "Flyttad");
 
         api.Live.RaiseChanged();
@@ -334,7 +336,7 @@ public class BoardViewModelTests
         var api = Api();
         var board = await LoadedBoard(api);
         board.LiveDebounce = TimeSpan.FromMilliseconds(80);
-        await board.StartLiveAsync();
+        await board.AttachLiveAsync();
         var loadsBefore = api.ColumnLoads;
 
         api.Live.RaiseChanged();
@@ -346,47 +348,154 @@ public class BoardViewModelTests
     }
 
     [Fact]
-    public async Task Starting_live_twice_connects_once()
-    {
-        var api = Api();
-        var board = await LoadedBoard(api);
-
-        await board.StartLiveAsync();
-        await board.StartLiveAsync();
-
-        Assert.Equal(1, api.Live.Starts);
-    }
-
-    [Fact]
-    public async Task Stopping_live_disconnects_and_ignores_later_changes()
+    public async Task Attaching_live_twice_reloads_once_per_change()
     {
         var api = Api();
         var board = await LoadedBoard(api);
         board.LiveDebounce = TimeSpan.Zero;
-        await board.StartLiveAsync();
+        await board.AttachLiveAsync();
+        await board.AttachLiveAsync();
         var loadsBefore = api.ColumnLoads;
 
-        await board.StopLiveAsync();
         api.Live.RaiseChanged();
         await Task.Delay(100, TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, api.Live.Disposals);
-        Assert.Equal(loadsBefore, api.ColumnLoads);
+        Assert.Equal(loadsBefore + 1, api.ColumnLoads);
     }
 
     [Fact]
-    public async Task Live_start_failure_leaves_the_board_usable()
+    public async Task Detaching_live_ignores_later_changes_and_leaves_the_connection_open()
     {
         var api = Api();
         var board = await LoadedBoard(api);
-        api.Live.StartError = new HttpRequestException();
+        board.LiveDebounce = TimeSpan.Zero;
+        await board.AttachLiveAsync();
+        var loadsBefore = api.ColumnLoads;
 
-        await board.StartLiveAsync();
-        api.Live.StartError = null;
-        await board.StartLiveAsync();
+        board.DetachLive();
+        api.Live.RaiseChanged();
+        await Task.Delay(100, TestContext.Current.CancellationToken);
 
-        Assert.Equal(3, board.Columns.Count);
-        Assert.Equal(2, api.Live.Starts);
+        Assert.Equal(0, api.Live.Disposals);
+        Assert.Equal(loadsBefore, api.ColumnLoads);
+    }
+
+    private static BoardPresence Presence(JobViewer[]? viewers = null, JobDrag[]? drags = null) => new(viewers ?? [], drags ?? []);
+
+    private static async Task<(BoardViewModel Board, FakeApiClient Api)> AttachedBoard()
+    {
+        var api = Api();
+        api.Jobs.Add(Job(1, 10, 0, "Första"));
+        api.Jobs.Add(Job(2, 10, 1, "Andra"));
+        var board = await LoadedBoard(api);
+        await board.AttachLiveAsync();
+        return (board, api);
+    }
+
+    private static Task SettleAsync() => Task.Delay(50, TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task A_card_shows_who_else_is_viewing_it()
+    {
+        var (board, api) = await AttachedBoard();
+
+        api.Live.RaisePresence(Presence([new JobViewer(1, 7, "Anna"), new JobViewer(1, 8, "Bo")]));
+        await SettleAsync();
+
+        Assert.Equal("Visas av Anna, Bo", board.Columns[0].Cards[0].ViewersText);
+        Assert.Null(board.Columns[0].Cards[1].ViewersText);
+    }
+
+    [Fact]
+    public async Task The_current_user_is_not_shown_as_a_viewer_of_their_own_card()
+    {
+        var (board, api) = await AttachedBoard();
+
+        api.Live.RaisePresence(Presence([new JobViewer(1, CurrentUserId, "Jag"), new JobViewer(1, 7, "Anna")]));
+        await SettleAsync();
+
+        Assert.Equal("Visas av Anna", board.Columns[0].Cards[0].ViewersText);
+    }
+
+    [Fact]
+    public async Task A_card_being_moved_by_someone_else_names_them_and_the_target_column()
+    {
+        var (board, api) = await AttachedBoard();
+
+        api.Live.RaisePresence(Presence(drags: [new JobDrag(2, 7, "Anna", 20)]));
+        await SettleAsync();
+
+        var card = board.Columns[0].Cards[1];
+        Assert.Equal("Anna flyttar till Produktion", card.DragText);
+        Assert.True(card.IsBeingMoved);
+    }
+
+    [Fact]
+    public async Task Your_own_drag_is_not_shown_on_the_card()
+    {
+        var (board, api) = await AttachedBoard();
+
+        api.Live.RaisePresence(Presence(drags: [new JobDrag(2, CurrentUserId, "Jag", 20)]));
+        await SettleAsync();
+
+        Assert.False(board.Columns[0].Cards[1].IsBeingMoved);
+    }
+
+    [Fact]
+    public async Task Presence_is_cleared_when_nobody_is_viewing_or_moving()
+    {
+        var (board, api) = await AttachedBoard();
+        api.Live.RaisePresence(Presence([new JobViewer(1, 7, "Anna")], [new JobDrag(2, 7, "Anna", 20)]));
+        await SettleAsync();
+
+        api.Live.RaisePresence(Presence());
+        await SettleAsync();
+
+        Assert.All(board.Columns[0].Cards, card =>
+        {
+            Assert.Null(card.ViewersText);
+            Assert.False(card.IsBeingMoved);
+        });
+    }
+
+    [Fact]
+    public async Task Presence_survives_a_reload_of_the_board()
+    {
+        var (board, api) = await AttachedBoard();
+        api.Live.RaisePresence(Presence([new JobViewer(1, 7, "Anna")]));
+        await SettleAsync();
+
+        api.Jobs[0] = Job(1, 10, 0, "Ändrad");
+        await board.LoadAsync();
+
+        Assert.Equal("Visas av Anna", board.Columns[0].Cards[0].ViewersText);
+    }
+
+    [Fact]
+    public async Task Dragging_over_a_column_tells_the_server_once_per_column_change()
+    {
+        var (board, api) = await AttachedBoard();
+        var card = board.Columns[0].Cards[0];
+
+        await board.DragOverAsync(card, 20);
+        await board.DragOverAsync(card, 20);
+        await board.DragOverAsync(card, 30);
+
+        Assert.Equal([(1, 20), (1, 30)], api.Live.Drags);
+    }
+
+    [Fact]
+    public async Task Ending_a_drag_tells_the_server_and_allows_the_same_column_to_be_announced_again()
+    {
+        var (board, api) = await AttachedBoard();
+        var card = board.Columns[0].Cards[0];
+        await board.DragOverAsync(card, 20);
+
+        await board.EndDragAsync();
+        await board.DragOverAsync(card, 20);
+
+        Assert.Equal(1, api.Live.DragEnds);
+        Assert.Equal([(1, 20), (1, 20)], api.Live.Drags);
     }
 }
 

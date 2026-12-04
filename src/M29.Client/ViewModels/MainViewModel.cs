@@ -14,6 +14,7 @@ public partial class MainViewModel : ViewModelBase
 
     private readonly IApiClient _api;
     private CancellationTokenSource? _storagePolling;
+    private IBoardLive? _live;
 
     private readonly ThemeService _theme;
 
@@ -123,7 +124,11 @@ public partial class MainViewModel : ViewModelBase
         Leave(() => Open(newValue.Section), () => Select(oldValue?.Section));
     }
 
-    partial void OnCurrentPageChanged(ViewModelBase value) => UnsavedChanges.Set(value is IUnsavedGuard { HasUnsavedChanges: true });
+    partial void OnCurrentPageChanged(ViewModelBase value)
+    {
+        UnsavedChanges.Set(value is IUnsavedGuard { HasUnsavedChanges: true });
+        _ = _live?.ViewAsync(value is IJobPage { Job: { } job } ? job.Id : null);
+    }
 
     private void Leave(Action proceed, Action? cancelled = null)
     {
@@ -173,7 +178,7 @@ public partial class MainViewModel : ViewModelBase
     private void ShowBoard()
     {
         Select(NavSection.Board);
-        CurrentPage = new BoardViewModel(_api, TimeProvider.System, OpenJobFrom);
+        CurrentPage = new BoardViewModel(_api, TimeProvider.System, OpenJobFrom, _live!, CurrentUser!.Id);
     }
 
     [RelayCommand]
@@ -215,6 +220,7 @@ public partial class MainViewModel : ViewModelBase
         {
             _api.Logout();
             StopStoragePolling();
+            StopLive();
             Select(null);
             CurrentUser = null;
             CurrentPage = new LoginViewModel(_api, OnLoggedIn);
@@ -254,12 +260,26 @@ public partial class MainViewModel : ViewModelBase
     {
         CurrentUser = user;
         StartStoragePolling();
+        StartLive();
         ShowBoard();
+    }
+
+    private void StartLive()
+    {
+        _live = _api.CreateBoardLive();
+        _ = _live.StartAsync();
+    }
+
+    private void StopLive()
+    {
+        _ = _live?.DisposeAsync();
+        _live = null;
     }
 
     private void OnUnauthorized()
     {
         StopStoragePolling();
+        StopLive();
         Select(null);
         CurrentUser = null;
         CurrentPage = new LoginViewModel(_api, OnLoggedIn, LoggedOutMessage);
