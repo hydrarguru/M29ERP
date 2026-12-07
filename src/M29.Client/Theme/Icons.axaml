@@ -11,6 +11,7 @@
     <StreamGeometry x:Key="Icon.Add">M10 2.5c.28 0 .5.22.5.5v6.5H17a.5.5 0 0 1 0 1h-6.5V17a.5.5 0 0 1-1 0v-6.5H3a.5.5 0 0 1 0-1h6.5V3c0-.28.22-.5.5-.5</StreamGeometry>
     <StreamGeometry x:Key="Icon.ArrowLeft">M9.16 16.87a.5.5 0 1 0 .67-.74L3.67 10.5H17.5a.5.5 0 0 0 0-1H3.67l6.16-5.63a.5.5 0 0 0-.67-.74L2.24 9.44a.75.75 0 0 0 0 1.11z</StreamGeometry>
     <StreamGeometry x:Key="Icon.ArrowRight">M10.84 3.13a.5.5 0 0 0-.68.74l6.17 5.63H2.5a.5.5 0 0 0 0 1h13.83l-6.17 5.63a.5.5 0 0 0 .68.74l6.91-6.32a.75.75 0 0 0 0-1.1z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Menu">M3 5h14v1.5H3zM3 9.25h14v1.5H3zM3 13.5h14V15H3z</StreamGeometry>
     <StreamGeometry x:Key="Icon.ChevronLeft">M12.35 15.85a.5.5 0 0 1-.7 0L6.16 10.4a.55.55 0 0 1 0-.78l5.49-5.46a.5.5 0 1 1 .7.7L7.2 10l5.16 5.15c.2.2.2.5 0 .7</StreamGeometry>
     <StreamGeometry x:Key="Icon.Sun">M10 6.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z M16.40 10.50 L18.80 10.50 L18.80 9.50 L16.40 9.50Z M14.17 14.88 L15.87 16.58 L16.58 15.87 L14.88 14.17Z M9.50 16.40 L9.50 18.80 L10.50 18.80 L10.50 16.40Z M5.12 14.17 L3.42 15.87 L4.13 16.58 L5.83 14.88Z M3.60 9.50 L1.20 9.50 L1.20 10.50 L3.60 10.50Z M5.83 5.12 L4.13 3.42 L3.42 4.13 L5.12 5.83Z M10.50 3.60 L10.50 1.20 L9.50 1.20 L9.50 3.60Z M14.88 5.83 L16.58 4.13 L15.87 3.42 L14.17 5.12Z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Moon">M8.6 2.6A7.6 7.6 0 1 0 17.4 11.4 6 6 0 0 1 8.6 2.6Z</StreamGeometry>
