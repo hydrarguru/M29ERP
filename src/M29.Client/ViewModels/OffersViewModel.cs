@@ -227,7 +227,7 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
 
         if (next is null) return;
         (_jobToMove, _moveTarget) = (current, next);
-        MovePrompt = $"Offerten är skickad. Flytta ärendet till \"{next.Name}\"?";
+        MovePrompt = $"Vill du flytta ärendet till \"{next.Name}\"?";
     }
 
     [RelayCommand]

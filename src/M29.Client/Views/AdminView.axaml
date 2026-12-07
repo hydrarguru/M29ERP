@@ -225,6 +225,19 @@
                                 <TextBlock Text="Betalningsvillkor (dagar netto)" Classes="label" />
                                 <NumericUpDown Value="{Binding PaymentDays}" Minimum="1" Maximum="365" FormatString="0" AutomationProperties.Name="Betalningsvillkor i dagar netto" />
                                 <TextBlock Text="M29 på offert-PDF:en" Classes="h2" Margin="0,8,0,0" />
+                                <TextBlock Text="Logga" Classes="label" />
+                                <Border Classes="card" Padding="12" HorizontalAlignment="Left">
+                                    <StackPanel Spacing="8">
+                                        <Image Source="{Binding Logo, Converter={x:Static v:LogoBitmapConverter.Instance}}" Width="240" Height="120" Stretch="Uniform"
+                                               IsVisible="{Binding HasLogo}" AutomationProperties.Name="Uppladdad logga" />
+                                        <TextBlock Text="Ingen logga uppladdad. Standardloggan används." Classes="muted" IsVisible="{Binding !HasLogo}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Content="Välj logga…" Click="OnChooseLogoClick" />
+                                            <Button Content="Ta bort" Classes="danger" Command="{Binding RemoveLogoCommand}" />
+                                        </StackPanel>
+                                        <TextBlock Text="PNG eller JPEG, högst 1 MB." Classes="muted" />
+                                    </StackPanel>
+                                </Border>
                                 <TextBlock Text="Namn" Classes="label" />
                                 <TextBox Text="{Binding CompanyName}" MaxLength="200" AutomationProperties.Name="Företagsnamn" />
                                 <TextBlock Text="Adress" Classes="label" />

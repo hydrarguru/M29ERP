@@ -49,25 +49,47 @@ public partial class MainViewModel : ViewModelBase
     public partial UserDto? CurrentUser { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StorageStatusText), nameof(IsStorageOnline), nameof(IsStorageOffline))]
+    [NotifyPropertyChangedFor(nameof(StorageStateText), nameof(StorageStatusText), nameof(StorageStatusTooltip), nameof(IsStorageOnline), nameof(IsStorageOffline), nameof(IsStorageUnknown))]
     public partial bool? StorageOnline { get; set; }
 
-    public string StorageStatusText => StorageOnline switch
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StorageStatusTooltip))]
+    public partial DateTime? StorageCheckedAt { get; set; }
+
+    public string StorageStateText => StorageOnline switch
     {
-        true => "Nextcloud: online",
-        false => "Nextcloud: offline",
-        _ => "Nextcloud: okänd",
+        true => "Uppkopplad",
+        false => "Ej uppkopplad",
+        _ => "Okänd",
     };
+
+    public string StorageStatusText => $"Nextcloud: {StorageStateText.ToLowerInvariant()}";
+
+    public string StorageStatusTooltip => string.Join('\n',
+        "Nextcloud (filservern)",
+        $"Status: {StorageStateText}",
+        StorageOnline switch
+        {
+            true => "Filer kan öppnas och sparas.",
+            false => "Filer kan inte öppnas eller sparas just nu.",
+            _ => "Det går inte att avgöra uppkopplingen just nu.",
+        },
+        StorageCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu",
+        $"Kontrolleras var {StorageStatusInterval.TotalSeconds:0}:e sekund");
 
     public bool IsStorageOnline => StorageOnline == true;
 
     public bool IsStorageOffline => StorageOnline == false;
 
+    public bool IsStorageUnknown => StorageOnline is null;
+
     public async Task RefreshStorageStatusAsync(CancellationToken token = default)
     {
         bool? online = null;
         await ErrorMessages.RunAsync(async () => online = (await _api.GetStorageStatusAsync()).Online);
-        if (!token.IsCancellationRequested) StorageOnline = online;
+        if (token.IsCancellationRequested) return;
+        StorageOnline = online;
+        StorageCheckedAt = DateTime.Now;
     }
 
     private void StartStoragePolling()
@@ -82,6 +104,7 @@ public partial class MainViewModel : ViewModelBase
         _storagePolling?.Cancel();
         _storagePolling = null;
         StorageOnline = null;
+        StorageCheckedAt = null;
     }
 
     private async Task PollStorageAsync(CancellationToken token)

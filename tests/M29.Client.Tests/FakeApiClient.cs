@@ -93,6 +93,22 @@ public sealed class FakeApiClient : IApiClient
 
     public Task<SettingsDto> SaveSettingsAsync(SettingsDto settings) => Record(settings, settings);
 
+    public byte[]? Logo { get; set; }
+
+    public Task<byte[]?> GetLogoAsync() => Get(Logo);
+
+    public async Task UploadLogoAsync(byte[] content)
+    {
+        await Record(("upload-logo", content.Length), 0);
+        Logo = content;
+    }
+
+    public async Task DeleteLogoAsync()
+    {
+        await Record("delete-logo", 0);
+        Logo = null;
+    }
+
     public IBoardLive CreateBoardLive() => Live;
 
     public Task<IReadOnlyList<ColumnDto>> GetColumnsAsync()

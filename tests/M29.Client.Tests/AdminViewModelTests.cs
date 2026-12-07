@@ -218,6 +218,59 @@ public class AdminViewModelTests
     }
 
     [Fact]
+    public async Task Logo_loads_with_the_settings()
+    {
+        var api = new FakeApiClient { Logo = [1, 2, 3] };
+        var vm = new SettingsAdminViewModel(api);
+
+        await vm.LoadAsync();
+
+        Assert.True(vm.HasLogo);
+        Assert.Equal<byte>([1, 2, 3], vm.Logo!);
+    }
+
+    [Fact]
+    public async Task Uploading_a_logo_sends_it_and_shows_it()
+    {
+        var api = new FakeApiClient();
+        var vm = new SettingsAdminViewModel(api);
+
+        await vm.UploadLogoAsync([9, 9]);
+
+        Assert.Equal<byte>([9, 9], api.Logo!);
+        Assert.Equal<byte>([9, 9], vm.Logo!);
+        Assert.Equal(SettingsAdminViewModel.LogoSavedMessage, vm.Message);
+    }
+
+    [Fact]
+    public async Task Rejected_logo_shows_the_invalid_message_and_keeps_the_old_one()
+    {
+        var api = new FakeApiClient { Logo = [1] };
+        var vm = new SettingsAdminViewModel(api);
+        await vm.LoadAsync();
+        api.NextError = new ApiException(HttpStatusCode.BadRequest);
+
+        await vm.UploadLogoAsync([9]);
+
+        Assert.Equal(SettingsAdminViewModel.LogoInvalidMessage, vm.Message);
+        Assert.Equal<byte>([1], vm.Logo!);
+    }
+
+    [Fact]
+    public async Task Removing_the_logo_clears_it()
+    {
+        var api = new FakeApiClient { Logo = [1] };
+        var vm = new SettingsAdminViewModel(api);
+        await vm.LoadAsync();
+
+        await vm.RemoveLogoCommand.ExecuteAsync(null);
+
+        Assert.Null(api.Logo);
+        Assert.False(vm.HasLogo);
+        Assert.False(vm.RemoveLogoCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task Settings_load_into_the_form()
     {
         var api = new FakeApiClient { Settings = SettingsDto.Defaults with { VatPercent = 12m, CompanyName = "M29 Kreateam AB" } };

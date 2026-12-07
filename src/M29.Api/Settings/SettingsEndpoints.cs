@@ -24,6 +24,33 @@ public static class SettingsEndpoints
             await SettingsStore.SaveAsync(connection, request);
             return Results.Ok(await SettingsStore.GetAsync(connection));
         }).RequireAuthorization(AuthSetup.AdminPolicy);
+
+        api.MapGet("/settings/logo", async (Database db) =>
+        {
+            await using var connection = await db.OpenAsync();
+            return await LogoStore.GetAsync(connection) is { } logo ? Results.File(logo.Content, logo.ContentType) : Results.NotFound();
+        });
+
+        api.MapPut("/settings/logo", async (Database db, HttpRequest request) =>
+        {
+            var content = new byte[LogoStore.MaxBytes + 1];
+            var read = await request.Body.ReadAtLeastAsync(content, content.Length, throwOnEndOfStream: false);
+            if (read > LogoStore.MaxBytes) return Results.Problem("The logo is larger than 1 MB.", statusCode: 400);
+
+            content = content[..read];
+            if (LogoStore.ContentTypeOf(content) is not { } contentType || !LogoStore.Decodes(content)) return Results.Problem("The logo must be a PNG or JPEG image.", statusCode: 400);
+
+            await using var connection = await db.OpenAsync();
+            await LogoStore.SaveAsync(connection, new LogoStore.Logo(contentType, content));
+            return Results.NoContent();
+        }).RequireAuthorization(AuthSetup.AdminPolicy);
+
+        api.MapDelete("/settings/logo", async (Database db) =>
+        {
+            await using var connection = await db.OpenAsync();
+            await LogoStore.DeleteAsync(connection);
+            return Results.NoContent();
+        }).RequireAuthorization(AuthSetup.AdminPolicy);
     }
 
     private static string? Validate(SettingsDto s)

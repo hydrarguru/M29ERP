@@ -104,6 +104,22 @@ public sealed class HttpApiClient(HttpClient http, ISessionStore? sessionStore =
     public Task<SettingsDto> SaveSettingsAsync(SettingsDto settings) =>
         SendAsync(HttpMethod.Put, "api/settings", JsonContent.Create(settings, Json.SettingsDto), Json.SettingsDto);
 
+    public async Task<byte[]?> GetLogoAsync()
+    {
+        try
+        {
+            return await (await SendAsync(HttpMethod.Get, "api/settings/logo", null)).Content.ReadAsByteArrayAsync();
+        }
+        catch (ApiException e) when (e.Status == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    public Task UploadLogoAsync(byte[] content) => SendAsync(HttpMethod.Put, "api/settings/logo", new ByteArrayContent(content));
+
+    public Task DeleteLogoAsync() => SendAsync(HttpMethod.Delete, "api/settings/logo", null);
+
     public IBoardLive CreateBoardLive() =>
         new SignalRBoardLive(new Uri(http.BaseAddress!, "api/hubs/board"), () => http.DefaultRequestHeaders.Authorization?.Parameter);
 

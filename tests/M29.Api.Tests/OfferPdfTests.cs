@@ -45,6 +45,11 @@ public class OfferPdfTests
     }
 
     [Fact]
+    public void Pdf_renders_with_an_uploaded_logo() =>
+        Assert.Equal("%PDF", Header(OfferPdf.Render(Offer(1), Job, Customer, new DateOnly(2026, 11, 25),
+            new CompanyInfo(null, null, null, null, null, Convert.FromHexString("89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082")))));
+
+    [Fact]
     public void Company_address_accepts_a_literal_backslash_n_from_an_env_file() =>
         Assert.Equal(["Gatan 1", "123 45 Ort"], OfferPdf.CompanyLines(new CompanyInfo(null, "Gatan 1\\n123 45 Ort", null, null, null)));
 

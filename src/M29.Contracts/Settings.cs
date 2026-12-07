@@ -12,6 +12,7 @@ public record SettingsDto(
 {
     public const decimal DefaultVatPercent = 25m;
     public const int DefaultDays = 30;
+    public const int MaxLogoBytes = 1_048_576;
 
     public static SettingsDto Defaults { get; } = new(DefaultVatPercent, DefaultDays, DefaultDays, null, null, null, null, null);
 }

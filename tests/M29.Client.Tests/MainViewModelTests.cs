@@ -322,7 +322,8 @@ public class MainViewModelTests
         var (main, _) = await LoggedIn();
 
         Assert.True(main.StorageOnline);
-        Assert.Equal("Nextcloud: online", main.StorageStatusText);
+        Assert.Equal("Nextcloud: uppkopplad", main.StorageStatusText);
+        Assert.Contains("Senast kontrollerad:", main.StorageStatusTooltip);
     }
 
     [Fact]
@@ -334,7 +335,8 @@ public class MainViewModelTests
         await main.RefreshStorageStatusAsync(TestContext.Current.CancellationToken);
 
         Assert.False(main.StorageOnline);
-        Assert.Equal("Nextcloud: offline", main.StorageStatusText);
+        Assert.Equal("Nextcloud: ej uppkopplad", main.StorageStatusText);
+        Assert.True(main.IsStorageOffline);
     }
 
     [Fact]
@@ -347,6 +349,7 @@ public class MainViewModelTests
 
         Assert.Null(main.StorageOnline);
         Assert.Equal("Nextcloud: okänd", main.StorageStatusText);
+        Assert.True(main.IsStorageUnknown);
     }
 
     [Fact]
