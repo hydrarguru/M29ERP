@@ -61,11 +61,13 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 1: Migrering, kontrakt och ÄTA
 
 **Files:**
+
 - Create: `src/M29.Api/Db/Migrations/0007_follow_up.sql`, `src/M29.Contracts/FollowUp.cs`, `src/M29.Api/FollowUp/ExtraWorkEndpoints.cs`
 - Modify: `src/M29.Api/Program.cs` (`api.MapExtraWorkEndpoints()`), `tests/M29.Api.Tests/ApiFixture.cs` (`ResetAsync` tömmer de fyra nya tabellerna före `jobs`)
 - Test: `tests/M29.Api.Tests/ExtraWorkTests.cs`, `tests/M29.Api.Tests/MigrationTests.cs`
 
 **Interfaces:**
+
 - Produces migrering: `job_extra_works(id, job_id FK, description VARCHAR(500), hours DECIMAL(6,2), amount DECIMAL(12,2), status VARCHAR(20) DEFAULT 'Proposed', created_by FK users, created_at DATETIME(6), version INT DEFAULT 1)`; `job_claims(id, job_id FK, description VARCHAR(500), cause VARCHAR(500), action VARCHAR(500) NULL, cost DECIMAL(12,2), created_by FK users, created_at DATETIME(6), version INT DEFAULT 1)`; `job_status_entries(id, job_id FK, entry_date DATE, text TEXT, created_by FK users, created_at DATETIME(6), version INT DEFAULT 1)`; `job_status_images(id, entry_id FK, file_name VARCHAR(255), UNIQUE (entry_id, file_name))`. Index på `job_id`, charset som tidigare migreringar (`utf8mb4_swedish_ci`).
 - Produces i `M29.Contracts`:
   - `static class ExtraWorkStatus { Proposed, Approved, Declined; IReadOnlyList<string> All }`
@@ -82,9 +84,11 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 2: Godkända ÄTA-timmar i tidbudgeten
 
 **Files:**
+
 - Modify: `src/M29.Api/TimeEntries/JobHoursEndpoints.cs` (ta bort konstanten och kommentaren), `tests/M29.Api.Tests/JobHoursTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 1 (`job_extra_works`).
 - Produces: `JobHoursDto.ExtraHours` = summan av `hours` för `Approved` ÄTA på uppdraget (0 om inga); `BudgetHours = TimeBudget.Budget(OfferedHours, ExtraHours)` är oförändrad.
 
@@ -97,11 +101,13 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 3: Reklamationer
 
 **Files:**
+
 - Create: `src/M29.Api/FollowUp/ClaimEndpoints.cs`
 - Modify: `src/M29.Contracts/FollowUp.cs`, `src/M29.Api/Program.cs`
 - Test: `tests/M29.Api.Tests/ClaimTests.cs`
 
 **Interfaces:**
+
 - Produces: `ClaimDto(int Id, int JobId, string Description, string Cause, string? Action, decimal Cost, int CreatedBy, string CreatedByName, DateTime CreatedAt, int Version)`, `SaveClaimRequest(string Description, string Cause, string? Action, decimal Cost)`, `UpdateClaimRequest(SaveClaimRequest Claim, int Version)`.
 - Produces endpoints: `GET/POST /api/jobs/{jobId}/claims`, `PUT /api/claims/{id}`, `DELETE /api/claims/{id}?version=` (alla inloggade).
 
@@ -114,11 +120,13 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 4: Lägesrapportens poster
 
 **Files:**
+
 - Create: `src/M29.Api/FollowUp/StatusEntryEndpoints.cs`
 - Modify: `src/M29.Contracts/FollowUp.cs`, `src/M29.Api/Program.cs`
 - Test: `tests/M29.Api.Tests/StatusEntryTests.cs`
 
 **Interfaces:**
+
 - Produces: `StatusEntryDto(int Id, int JobId, DateOnly Date, string Text, int AuthorId, string AuthorName, IReadOnlyList<string> Images, DateTime CreatedAt, int Version)`, `SaveStatusEntryRequest(DateOnly Date, string Text)`, `UpdateStatusEntryRequest(SaveStatusEntryRequest Entry, int Version)`.
 - Produces endpoints: `GET /api/jobs/{jobId}/status-entries` (nyast datum först, sedan id), `POST` (201), `PUT /api/status-entries/{id}`, `DELETE /api/status-entries/{id}?version=`. `Images` är filnamnen i ordning (tom lista tills Task 5). Klockan hämtas från `TimeProvider`.
 
@@ -131,10 +139,12 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 5: Bilder på lägesrapportposter
 
 **Files:**
+
 - Modify: `src/M29.Api/FollowUp/StatusEntryEndpoints.cs`, `src/M29.Api/Files/JobFolders.cs` (ny `EnsureSubfolderAsync(customerNumber, customerName, jobNumber, jobTitle, folderKey, string subfolder)` som `EnsureAsync` men med ett extra led)
 - Test: `tests/M29.Api.Tests/StatusImageTests.cs`, `tests/M29.Api.Tests/JobFoldersTests.cs`, `tests/M29.Api.Tests/FailingFileStore.cs` (återanvänds)
 
 **Interfaces:**
+
 - Consumes: `JobFolders`, `IFileStore`, `FileRules.SafeName/Validate/Unique`, `FileFolder.Reports` (`FolderNames.Sub` → `Rapporter`).
 - Produces endpoints: `POST /api/status-entries/{id}/images` (multipart `file`, 201 med filnamnet), `GET /api/status-entries/{id}/images/{name}` (nedladdning), `DELETE` på samma väg. Bilden ligger som `Rapporter/Bilder/<postId>-<namn>` och kopplas i `job_status_images`. Radering av en post tar först bort bildfilerna, sedan raden.
 
@@ -147,11 +157,13 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 6: Extern PDF-rapport
 
 **Files:**
+
 - Create: `src/M29.Api/FollowUp/StatusReportPdf.cs`
 - Modify: `src/M29.Api/FollowUp/StatusEntryEndpoints.cs` (endpointen), `src/M29.Contracts/FollowUp.cs`
 - Test: `tests/M29.Api.Tests/StatusReportPdfTests.cs`
 
 **Interfaces:**
+
 - Produces: `StatusReportRequest(IReadOnlyList<int> EntryIds)`; `POST /api/jobs/{jobId}/status-reports/pdf` returnerar PDF:en (`application/pdf`, filnamn `Lägesrapport <uppdragsnr> <datum>.pdf`) och sparar samma bytes i `Rapporter`.
 - Produces: `static class StatusReportPdf { static byte[] Render(JobDto job, CustomerDto customer, IReadOnlyList<ReportEntry> entries, DateOnly date) }` med `record ReportEntry(DateOnly Date, string AuthorName, string Text, IReadOnlyList<byte[]> Images)`. Samma sidlayout, logga (`Offers/logo.png` via samma resurs som `OfferPdf`) och sidfot som `OfferPdf`; rubrik "Lägesrapport", uppdragsnummer, titel, kund, därefter posterna i datumordning (äldst först) med datum, författare, text och bilder (`FitWidth`). Bild som inte går att avkoda ersätts med raden "(Bilden kunde inte visas)".
 
@@ -164,11 +176,13 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 7: Klientens API och ÄTA-/reklamationslistor
 
 **Files:**
+
 - Modify: `src/M29.Client/Api/IApiClient.cs`, `HttpApiClient.cs`, `ClientJson.cs` (nya typer i serialiseringskontexten), `tests/M29.Client.Tests/FakeApiClient.cs`
 - Create: `src/M29.Client/ViewModels/FollowUpViewModel.cs`
 - Test: `tests/M29.Client.Tests/FollowUpViewModelTests.cs`
 
 **Interfaces:**
+
 - Produces i `IApiClient` (en metod per endpoint i Task 1, 3, 4, 5, 6): `GetExtraWorksAsync(int jobId)`, `CreateExtraWorkAsync(int jobId, SaveExtraWorkRequest)`, `UpdateExtraWorkAsync(int id, UpdateExtraWorkRequest)`, `SetExtraWorkStatusAsync(int id, SetExtraWorkStatusRequest)`, `DeleteExtraWorkAsync(int id, int version)`; samma set för `Claim` och `StatusEntry`; `UploadStatusImageAsync(int entryId, string fileName, byte[] content)`, `DownloadStatusImageAsync(int entryId, string name)`, `DeleteStatusImageAsync(int entryId, string name)`, `CreateStatusReportAsync(int jobId, StatusReportRequest)` → `byte[]`.
 - Produces: `FollowUpViewModel(IApiClient api, JobDto job, bool isAdmin, Action close)` med `Hours` (`JobHoursDto?`, återanvänd textraderna från `JobEditViewModel.HoursText` genom att flytta dem till en delad hjälpare, så att uppdragssidan och uppföljningen visar samma text), `ExtraWorks`, `Claims`, `Entries` (`ObservableCollection`), `Error`, `LoadAsync()`, och kommandon: `AddExtraWork`/`SaveExtraWork`, `ApproveExtraWork`/`DeclineExtraWork` (bara `isAdmin`), `DeleteExtraWork`, samma för reklamation. Felmeddelanden på svenska via `ErrorMessages.RunAsync`; 409 ⇒ "Någon annan har ändrat posten. Ladda om och försök igen."; 403 ⇒ "Du har inte behörighet till det här."
 
@@ -181,10 +195,12 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 8: Lägesrapport i klienten
 
 **Files:**
+
 - Modify: `src/M29.Client/ViewModels/FollowUpViewModel.cs`
 - Test: `tests/M29.Client.Tests/FollowUpViewModelTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 7.
 - Produces: `NewEntryDate` (standard idag, svensk tid), `NewEntryText`, `AddEntryCommand`, `SaveEntry`/`DeleteEntry` (bara egna poster eller `isAdmin`), `AttachImageAsync(StatusEntryDto entry, string fileName, byte[] content)` (avvisar över 25 MB utan anrop, som `FilesViewModel.UploadAsync`), `DownloadImageAsync`, `DeleteImageAsync`, `SelectedForReport` (markerade poster) och `CreateReportAsync()` → `byte[]?` (inget anrop om inget är valt; meddelandet "Välj minst en post till rapporten."), `Reports` (`FileDto`-lista från `GetFilesAsync(job, FileFolder.Reports)`) och `DownloadReportAsync(FileDto)`.
 
@@ -197,11 +213,13 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 9: Vy och navigering
 
 **Files:**
+
 - Create: `src/M29.Client/Views/FollowUpView.axaml`, `FollowUpView.axaml.cs`
 - Modify: `src/M29.Client/ViewLocator.cs`, `src/M29.Client/ViewModels/JobEditViewModel.cs` (`openFollowUp`-callback och `OpenFollowUpCommand`, som `OpenFiles`), `src/M29.Client/Views/JobEditView.axaml` (knappen "Uppföljning" bredvid "Filer och länkar"), `src/M29.Client/ViewModels/MainViewModel.cs` (`OpenFollowUp`; `isAdmin` från inloggad användare, som övriga vyer)
 - Test: `tests/M29.Client.Tests/JobEditViewModelTests.cs`, `tests/M29.Client.Tests/MainViewModelTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 7–8, mönster från `FilesView.axaml.cs` (filväljare, nedladdning, bekräftad borttagning, `ReadLimitedAsync`).
 - Produces: `FollowUpView` med överkant som visar budgetraden (färgad gul/röd efter `Level`) och en sammanfattning "ÄTA: n, Reklamationer: n, Tid: …", och `TabControl` med Lägesrapport (postlista med bilder, formulär, kryssrutor, "Skapa PDF" som sparar via `SaveFilePickerAsync`, lista över tidigare PDF:er med "Ladda ner"), ÄTA (lista, formulär, Godkänn/Avböj för Admin) och Reklamationer.
 
@@ -214,6 +232,7 @@ tests/M29.Client.Tests/FollowUpViewModelTests.cs
 ### Task 10: Dokumentation och slutkontroll
 
 **Files:**
+
 - Modify: `docs/design.md` (ÄTA/reklamation-behörigheter, bildplats `Rapporter/Bilder`, PDF-namn, budgeten med ÄTA, tio bilder per post), `TODO.md`, `docs/deploy.md` (en rad om att `Rapporter` nu fylls)
 
 - [ ] **Step 1:** `TODO.md`: stryk raden om att spara lägesrapporter i `Rapporter`. Lägg till: kostnad mot budget som avvikelse (kräver timkostnad), mejla lägesrapporten från appen, ÄTA och reklamation på offert-PDF eller som egen PDF, bilagor på ÄTA och reklamation, miniatyrer av rapportbilder.

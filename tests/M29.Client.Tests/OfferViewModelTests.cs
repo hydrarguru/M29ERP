@@ -565,14 +565,81 @@ public class OfferViewModelTests
     }
 
     [Fact]
-    public async Task Totals_use_the_offers_vat_percent()
+    public async Task Totals_tax_each_row_at_its_own_vat_percent()
     {
         var api = new FakeApiClient();
-        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, Work) with { VatPercent = 12m });
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft, Work with { VatPercent = 12m }, Work));
         var editor = (await Load(api)).Editor!;
 
-        Assert.Equal((5200m, 624m, 5824m), (editor.Subtotal, editor.Vat, editor.Total));
-        Assert.Equal("Moms 12 %", editor.VatLabel);
+        Assert.Equal((10400m, 1924m, 12324m), (editor.Subtotal, editor.Vat, editor.Total));
+        Assert.Equal([("Moms 12 %", 624m), ("Moms 25 %", 1300m)], editor.VatLines.Select(l => (l.Label, l.Amount)));
+    }
+
+    [Fact]
+    public async Task New_rows_start_at_the_offers_vat_percent_and_send_the_edited_value()
+    {
+        var api = new FakeApiClient();
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft) with { VatPercent = 12m });
+        var editor = (await Load(api)).Editor!;
+
+        editor.AddLabourRowCommand.Execute(null);
+        editor.Rows[0].VatPercent = 6m;
+
+        Assert.Equal(6m, editor.Rows[0].ToRequest().VatPercent);
+        editor.AddMaterialRowCommand.Execute(null);
+        Assert.Equal(12m, editor.Rows[1].VatPercent);
+    }
+
+    private static readonly ColumnDto Inquiry = new(10, "Förfrågan", 0);
+    private static readonly ColumnDto OfferSent = new(11, "Offert skickad", 1);
+
+    private static async Task<(FakeApiClient Api, OffersViewModel Vm)> SendOfferAsync(int jobColumnId)
+    {
+        var api = new FakeApiClient();
+        api.Columns.AddRange([Inquiry, OfferSent]);
+        api.Jobs.Add(Job with { ColumnId = jobColumnId, Version = 7 });
+        api.Offers.Add(Offer(1, 1, OfferStatus.Draft));
+        var vm = await Load(api);
+        await vm.Editor!.SetStatusCommand.ExecuteAsync(OfferStatus.Sent);
+        return (api, vm);
+    }
+
+    [Fact]
+    public async Task Marking_sent_while_job_is_in_the_first_column_offers_to_move_it()
+    {
+        var (_, vm) = await SendOfferAsync(Inquiry.Id);
+
+        Assert.Contains("Offert skickad", vm.MovePrompt);
+    }
+
+    [Fact]
+    public async Task Accepting_the_prompt_moves_the_job_to_the_next_column()
+    {
+        var (api, vm) = await SendOfferAsync(Inquiry.Id);
+
+        await vm.AcceptMoveCommand.ExecuteAsync(null);
+
+        Assert.Equal((Job.Id, new MoveJobRequest(OfferSent.Id, int.MaxValue, 7)), Assert.Single(api.Calls.OfType<(int, MoveJobRequest)>()));
+        Assert.Null(vm.MovePrompt);
+    }
+
+    [Fact]
+    public async Task Declining_the_prompt_leaves_the_job_where_it_is()
+    {
+        var (api, vm) = await SendOfferAsync(Inquiry.Id);
+
+        vm.DeclineMoveCommand.Execute(null);
+
+        Assert.Empty(api.Calls.OfType<(int, MoveJobRequest)>());
+        Assert.Null(vm.MovePrompt);
+    }
+
+    [Fact]
+    public async Task Marking_sent_while_job_is_past_the_first_column_does_not_prompt()
+    {
+        var (_, vm) = await SendOfferAsync(OfferSent.Id);
+
+        Assert.Null(vm.MovePrompt);
     }
 
     private static readonly SupplierQuoteDto Quote = new(5, Job.Id, "Beijer", 1000m, null, null, null, 1);

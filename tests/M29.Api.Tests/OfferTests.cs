@@ -651,20 +651,48 @@ public class OfferTests(ApiFixture fixture) : ApiTest(fixture)
         var reread = await admin.GetFromJsonAsync<OfferDto>($"/api/offers/{offer.Id}", Ct);
 
         Assert.Equal(25m, reread!.VatPercent);
-        Assert.Equal(OfferMath.Totals(reread.Rows.Select(r => r.Amount), 25m).Vat, reread.Vat);
+        Assert.Equal(OfferMath.Totals(reread.Rows.Select(r => (r.Amount, r.VatPercent))).Vat, reread.Vat);
     }
 
     [Fact]
-    public async Task Offer_totals_use_the_offers_own_vat()
+    public async Task Offer_totals_tax_each_row_at_its_own_vat()
     {
         var admin = await Fixture.LoginAsAdminAsync();
-        await admin.PutAsJsonAsync("/api/settings", SettingsDto.Defaults with { VatPercent = 12m }, Ct);
         var job = await CreateJobAsync(admin);
         var offer = await CreateOfferAsync(admin, job.Id);
 
-        var saved = await (await UpdateAsync(admin, offer, Work)).Content.ReadFromJsonAsync<OfferDto>(Ct);
+        var saved = await (await UpdateAsync(admin, offer, Work with { VatPercent = 12m }, Work)).Content.ReadFromJsonAsync<OfferDto>(Ct);
 
-        Assert.Equal((5200m, 624m, 5824m), (saved!.Subtotal, saved.Vat, saved.Total));
+        Assert.Equal([12m, 25m], saved!.Rows.Select(r => r.VatPercent));
+        Assert.Equal((10400m, 1924m, 12324m), (saved.Subtotal, saved.Vat, saved.Total));
+    }
+
+    [Fact]
+    public async Task Row_vat_is_kept_when_copying_an_offer()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        var offer = await CreateOfferAsync(admin, job.Id);
+        await UpdateAsync(admin, offer, Work with { VatPercent = 6m });
+
+        var copy = await (await admin.PostAsJsonAsync($"/api/jobs/{job.Id}/offers", new CreateOfferRequest(offer.Id), Ct)).Content.ReadFromJsonAsync<OfferDto>(Ct);
+
+        Assert.Equal(6m, Assert.Single(copy!.Rows).VatPercent);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(100.01)]
+    [InlineData(12.345)]
+    public async Task Row_vat_out_of_range_is_rejected(double vat)
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        var job = await CreateJobAsync(admin);
+        var offer = await CreateOfferAsync(admin, job.Id);
+
+        var response = await UpdateAsync(admin, offer, Work with { VatPercent = (decimal)vat });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

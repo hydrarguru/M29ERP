@@ -4,21 +4,21 @@ Körd 2026-11-25 mot lokal Docker-stack (`docker compose up --build` med `Files_
 
 ## Resultat per vy
 
-| Vy | Roll | Resultat |
-|---|---|---|
-| Inloggning, utloggning | Admin, Anställd | OK. Rollerna ger rätt flikar (Anställd saknar Admin) |
-| Tavla: pilar, dra-och-släpp mellan kolumner, dra inom kolumn (upp och ned) | Anställd | OK. Ordningen finns kvar efter omladdning |
-| Tavla: budgetmärke på kort | Båda | OK. Visar 3/40 h och 3/50 h efter godkänd ÄTA |
-| Uppdragsformulär | Admin | Hittat: en titel över 200 tecken gav "Något gick fel". Rättat med `MaxLength` på fälten (och 400 från servern) |
-| Offerter: rad, summa, spara, godkänn | Admin | OK. Första klicket på Godkänn direkt efter Spara ignorerades |
-| Offerter | Anställd | OK. Inköpspris och påslag syns inte |
-| Tid: rad, summa, budget på uppdraget | Admin | OK. Timfältet tog inte emot tangenttryck från webbläsarpanelen (verktygsbegränsning, inte bekräftat fel) |
-| Filer: Bilder, Mejl (metadata), Leverantörsofferter, Länkar | Admin | OK. Länkformulärets fält är mycket smala i 800 px bredd |
-| Uppföljning: lägesrapport, bild, PDF-rapport skapas och listas | Admin | OK |
-| Uppföljning: ÄTA godkänns och budgeten höjs | Admin | OK |
-| Uppföljning: beslutad ÄTA | Anställd | OK. Ändra är avstängd, Godkänn/Avböj/Ta bort dolda |
-| Kunder, Admin (användare) | Admin | OK |
-| API: subfolder-DELETE, felaktig filtyp, PDF-hämtning | Admin | 404, 400 och `application/pdf` som väntat |
+| Vy                                                                         | Roll            | Resultat                                                                                                       |
+| -------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
+| Inloggning, utloggning                                                     | Admin, Anställd | OK. Rollerna ger rätt flikar (Anställd saknar Admin)                                                           |
+| Tavla: pilar, dra-och-släpp mellan kolumner, dra inom kolumn (upp och ned) | Anställd        | OK. Ordningen finns kvar efter omladdning                                                                      |
+| Tavla: budgetmärke på kort                                                 | Båda            | OK. Visar 3/40 h och 3/50 h efter godkänd ÄTA                                                                  |
+| Uppdragsformulär                                                           | Admin           | Hittat: en titel över 200 tecken gav "Något gick fel". Rättat med `MaxLength` på fälten (och 400 från servern) |
+| Offerter: rad, summa, spara, godkänn                                       | Admin           | OK. Första klicket på Godkänn direkt efter Spara ignorerades                                                   |
+| Offerter                                                                   | Anställd        | OK. Inköpspris och påslag syns inte                                                                            |
+| Tid: rad, summa, budget på uppdraget                                       | Admin           | OK. Timfältet tog inte emot tangenttryck från webbläsarpanelen (verktygsbegränsning, inte bekräftat fel)       |
+| Filer: Bilder, Mejl (metadata), Leverantörsofferter, Länkar                | Admin           | OK. Länkformulärets fält är mycket smala i 800 px bredd                                                        |
+| Uppföljning: lägesrapport, bild, PDF-rapport skapas och listas             | Admin           | OK                                                                                                             |
+| Uppföljning: ÄTA godkänns och budgeten höjs                                | Admin           | OK                                                                                                             |
+| Uppföljning: beslutad ÄTA                                                  | Anställd        | OK. Ändra är avstängd, Godkänn/Avböj/Ta bort dolda                                                             |
+| Kunder, Admin (användare)                                                  | Admin           | OK                                                                                                             |
+| API: subfolder-DELETE, felaktig filtyp, PDF-hämtning                       | Admin           | 404, 400 och `application/pdf` som väntat                                                                      |
 
 ## Driftkontroller
 

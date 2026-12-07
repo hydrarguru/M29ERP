@@ -20,9 +20,11 @@ public partial class OfferEditViewModel : ViewModelBase
     private readonly bool _isAdmin;
     private readonly bool _otherApproved;
     private readonly Func<int?, string?, Task> _reload;
+    private readonly Func<Task>? _offerSent;
 
-    public OfferEditViewModel(IApiClient api, JobDto job, OfferDto offer, bool isAdmin, bool otherApproved, Func<int?, string?, Task> reload, IReadOnlyList<SupplierQuoteDto>? supplierQuotes = null)
+    public OfferEditViewModel(IApiClient api, JobDto job, OfferDto offer, bool isAdmin, bool otherApproved, Func<int?, string?, Task> reload, IReadOnlyList<SupplierQuoteDto>? supplierQuotes = null, Func<Task>? offerSent = null)
     {
+        _offerSent = offerSent;
         SupplierQuoteOptions = supplierQuotes ?? [];
         _api = api;
         _job = job;
@@ -47,6 +49,7 @@ public partial class OfferEditViewModel : ViewModelBase
             materialRow.Quantity = row.Quantity;
             materialRow.Price = row.PurchasePrice ?? row.UnitPrice;
             materialRow.MarkupPercent = row.MarkupPercent ?? 0;
+            materialRow.VatPercent = row.VatPercent;
             materialRow.SupplierQuote = SupplierQuoteOptions.FirstOrDefault(q => q.Id == row.SupplierQuoteId);
             materialRow.UnresolvedSupplierQuoteId = materialRow.SupplierQuote is null ? row.SupplierQuoteId : null;
             Add(materialRow);
@@ -59,7 +62,7 @@ public partial class OfferEditViewModel : ViewModelBase
 
     public IReadOnlyList<SupplierQuoteDto> SupplierQuoteOptions { get; }
 
-    private OfferRowViewModel NewRow(string kind) => new(kind) { HasSupplierQuoteChoice = _isAdmin && kind == OfferRowKind.Material && SupplierQuoteOptions.Count > 0 };
+    private OfferRowViewModel NewRow(string kind) => new(kind) { VatPercent = Offer.VatPercent, HasSupplierQuoteChoice = _isAdmin && kind == OfferRowKind.Material && SupplierQuoteOptions.Count > 0 };
 
     public ObservableCollection<OfferRowViewModel> Rows { get; } = [];
 
@@ -69,7 +72,7 @@ public partial class OfferEditViewModel : ViewModelBase
 
     public bool IsEditable => _isAdmin && Offer.Status == OfferStatus.Draft;
 
-    public string VatLabel => $"Moms {Offer.VatPercent.ToString("0.##", OfferMath.SwedishNumbers)} %";
+    public IReadOnlyList<VatLine> VatLines => OfferMath.VatByRate(VatInputs()).Select(rate => new VatLine($"Moms {rate.VatPercent.ToString("0.##", OfferMath.SwedishNumbers)} %", rate.Vat)).ToList();
 
     public decimal Subtotal => Totals().Subtotal;
 
@@ -131,15 +134,16 @@ public partial class OfferEditViewModel : ViewModelBase
     });
 
     [RelayCommand(CanExecute = nameof(CanSetStatus))]
-    private Task SetStatusAsync(string status)
+    private async Task SetStatusAsync(string status)
     {
         if (status == OfferStatus.Approved && _otherApproved)
         {
             Error = AnotherApprovedMessage;
-            return Task.CompletedTask;
+            return;
         }
 
-        return SendAsync(async () => (await _api.SetOfferStatusAsync(Offer.Id, new SetOfferStatusRequest(status, Offer.Version))).Id);
+        await SendAsync(async () => (await _api.SetOfferStatusAsync(Offer.Id, new SetOfferStatusRequest(status, Offer.Version))).Id);
+        if (status == OfferStatus.Sent && Saved && _offerSent is not null) await _offerSent();
     }
 
     public async Task<(string FileName, byte[] Content)?> DownloadPdfAsync()
@@ -154,6 +158,7 @@ public partial class OfferEditViewModel : ViewModelBase
     private async Task SendAsync(Func<Task<int?>> send)
     {
         Error = null;
+        Saved = false;
         try
         {
             await _reload(await send(), null);
@@ -179,18 +184,21 @@ public partial class OfferEditViewModel : ViewModelBase
         Rows.Add(row);
     }
 
-    private (decimal Subtotal, decimal Vat, decimal Total) Totals() => OfferMath.Totals(Rows.Select(r => r.Amount), Offer.VatPercent);
+    private IEnumerable<(decimal Amount, decimal VatPercent)> VatInputs() => Rows.Select(r => (r.Amount, r.VatPercent ?? 0m));
+
+    private (decimal Subtotal, decimal Vat, decimal Total) Totals() => OfferMath.Totals(VatInputs());
 
     private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
     {
         IsDirty = true;
-        if (e.PropertyName == nameof(OfferRowViewModel.Amount)) NotifyTotals();
+        if (e.PropertyName is nameof(OfferRowViewModel.Amount) or nameof(OfferRowViewModel.VatPercent)) NotifyTotals();
     }
 
     private void NotifyTotals()
     {
         OnPropertyChanged(nameof(Subtotal));
         OnPropertyChanged(nameof(Vat));
+        OnPropertyChanged(nameof(VatLines));
         OnPropertyChanged(nameof(Total));
     }
 }
@@ -240,6 +248,8 @@ public partial class OfferRowViewModel(string kind) : ObservableObject
     [NotifyPropertyChangedFor(nameof(UnitPrice), nameof(Amount))]
     public partial decimal? MarkupPercent { get; set; } = 0m;
 
+    [ObservableProperty] public partial decimal? VatPercent { get; set; } = SettingsDto.DefaultVatPercent;
+
     public decimal UnitPrice => OfferMath.UnitPrice(Kind, Price ?? 0, MarkupPercent ?? 0);
 
     public decimal Amount => OfferMath.Amount(Quantity ?? 0, UnitPrice);
@@ -250,8 +260,12 @@ public partial class OfferRowViewModel(string kind) : ObservableObject
 
     partial void OnMarkupPercentChanged(decimal? value) => MarkupPercent = RoundOrNull(value);
 
+    partial void OnVatPercentChanged(decimal? value) => VatPercent = RoundOrNull(value);
+
     private static decimal? RoundOrNull(decimal? value) => value is { } v ? OfferMath.Round(v) : null;
 
     public SaveOfferRowRequest ToRequest() =>
-        new(Kind, Description.Trim(), Quantity ?? 0, Price ?? 0, IsMaterial ? MarkupPercent ?? 0 : 0, IsMaterial ? SupplierQuote?.Id ?? UnresolvedSupplierQuoteId : null);
+        new(Kind, Description.Trim(), Quantity ?? 0, Price ?? 0, IsMaterial ? MarkupPercent ?? 0 : 0, IsMaterial ? SupplierQuote?.Id ?? UnresolvedSupplierQuoteId : null, VatPercent ?? 0);
 }
+
+public record VatLine(string Label, decimal Amount);

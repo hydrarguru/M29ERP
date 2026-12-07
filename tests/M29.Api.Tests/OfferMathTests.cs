@@ -18,15 +18,15 @@ public class OfferMathTests
 
     [Fact]
     public void Vat_is_25_percent_rounded_away_from_zero() =>
-        Assert.Equal((0.10m, 0.03m, 0.13m), OfferMath.Totals([0.10m], 25m));
+        Assert.Equal((0.10m, 0.03m, 0.13m), OfferMath.Totals([(0.10m, 25m)]));
 
     [Fact]
     public void Totals_sum_rows_then_add_vat() =>
-        Assert.Equal((2294.97m, 573.74m, 2868.71m), OfferMath.Totals([344.97m, 1950m], 25m));
+        Assert.Equal((2294.97m, 573.74m, 2868.71m), OfferMath.Totals([(344.97m, 25m), (1950m, 25m)]));
 
     [Fact]
     public void Empty_offer_totals_zero() =>
-        Assert.Equal((0m, 0m, 0m), OfferMath.Totals([], 25m));
+        Assert.Equal((0m, 0m, 0m), OfferMath.Totals([]));
 
     [Fact]
     public void Sek_formats_swedish()
@@ -37,9 +37,17 @@ public class OfferMathTests
 
     [Fact]
     public void Totals_use_the_given_vat_percent() =>
-        Assert.Equal((1000m, 120m, 1120m), OfferMath.Totals([1000m], 12m));
+        Assert.Equal((1000m, 120m, 1120m), OfferMath.Totals([(1000m, 12m)]));
 
     [Fact]
     public void Zero_vat_gives_no_vat() =>
-        Assert.Equal((1000m, 0m, 1000m), OfferMath.Totals([1000m], 0m));
+        Assert.Equal((1000m, 0m, 1000m), OfferMath.Totals([(1000m, 0m)]));
+
+    [Fact]
+    public void Rows_with_different_vat_rates_are_taxed_separately() =>
+        Assert.Equal((2000m, 370m, 2370m), OfferMath.Totals([(1000m, 25m), (1000m, 12m)]));
+
+    [Fact]
+    public void Vat_by_rate_lists_each_rate_once_in_ascending_order() =>
+        Assert.Equal([(6m, 60m), (25m, 275m)], OfferMath.VatByRate([(1000m, 25m), (1000m, 6m), (100m, 25m)]));
 }

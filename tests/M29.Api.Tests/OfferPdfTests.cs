@@ -14,7 +14,7 @@ public class OfferPdfTests
         var rows = Enumerable.Range(1, rowCount).Select(i => i % 2 == 0
             ? new OfferRowDto(OfferRowKind.Labour, $"Montering dag {i}", 8m, null, null, 650m, 5200m)
             : new OfferRowDto(OfferRowKind.Material, $"Skivor, målade ä/ö {i}", 3m, null, null, 114.99m, 344.97m)).ToList();
-        var (subtotal, vat, total) = OfferMath.Totals(rows.Select(r => r.Amount), 25m);
+        var (subtotal, vat, total) = OfferMath.Totals(rows.Select(r => (r.Amount, r.VatPercent)));
         return new OfferDto(7, 1, 2, OfferStatus.Sent, "Pris enligt ritning från 2026-11-20.", DateTime.UtcNow, null, rows, subtotal, vat, total, 3);
     }
 

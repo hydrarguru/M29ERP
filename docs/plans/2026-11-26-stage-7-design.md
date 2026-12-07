@@ -24,31 +24,31 @@
 
 ### Design tokens (exact values)
 
-| Key (`M29.` prefix) | Light | Dark | Use |
-|---|---|---|---|
-| `Ground` | `#FBFCFD` | `#151B22` | page background |
-| `Card` | `#FFFFFF` | `#1F2832` | cards, inputs, panels |
-| `Rail` | `#2E3A46` | `#10151B` | nav rail and bottom bar |
-| `RailSelected` | `#3D4B59` | `#1F2832` | selected nav item |
-| `RailText` | `#D6DEE6` | `#A9B6C3` | nav text |
-| `RailTextSelected` | `#FFFFFF` | `#FFFFFF` | selected nav text and its 3 px marker |
-| `Border` | `#D5DCE3` | `#2C3844` | hairlines |
-| `BorderStrong` | `#C3CDD7` | `#3E4D5C` | input borders |
-| `Text` | `#18212B` | `#E3E9EF` | body |
-| `TextMuted` | `#5B6B7A` | `#8C9BAA` | numbers, meta |
-| `Primary` | `#2E3A46` | `#C9D4DF` | primary button fill |
-| `OnPrimary` | `#FFFFFF` | `#10151B` | text on primary |
-| `Warning` | `#D99A00` | `#F2C46B` | budget bar fill, stripe |
-| `WarningText` | `#7A4A00` | `#F2C46B` | warning text |
-| `Danger` | `#C0392B` | `#FF6B5E` | over-budget edge, danger button fill |
-| `DangerText` | `#9B1C12` | `#FF8F85` | danger text |
-| `OnDanger` | `#FFFFFF` | `#10151B` | text on danger fill |
-| `SuccessText` | `#1E6B3A` | `#7BD39A` | approved status |
-| `Focus` | `#2F6FB5` | `#8FB8E8` | focus ring |
-| `BarTrack` | `#E4E9EE` | `#2C3844` | budget bar track |
-| `BarFill` | `#4A6A88` | `#8FA9C2` | budget bar under 80 % |
-| `Header0`…`Header4` | `#E4E9EE` `#C3CFDB` `#8A9BAD` `#5E7389` `#2E3A46` | `#2C3844` `#3A4A5A` `#4E6378` `#6F8AA5` `#A9BCCF` | board column header ramp |
-| `HeaderText0`…`HeaderText4` | `#18212B` ×3, `#FFFFFF` ×2 | `#E3E9EF` ×3, `#10151B` ×2 | header text |
+| Key (`M29.` prefix)         | Light                                             | Dark                                              | Use                                   |
+| --------------------------- | ------------------------------------------------- | ------------------------------------------------- | ------------------------------------- |
+| `Ground`                    | `#FBFCFD`                                         | `#151B22`                                         | page background                       |
+| `Card`                      | `#FFFFFF`                                         | `#1F2832`                                         | cards, inputs, panels                 |
+| `Rail`                      | `#2E3A46`                                         | `#10151B`                                         | nav rail and bottom bar               |
+| `RailSelected`              | `#3D4B59`                                         | `#1F2832`                                         | selected nav item                     |
+| `RailText`                  | `#D6DEE6`                                         | `#A9B6C3`                                         | nav text                              |
+| `RailTextSelected`          | `#FFFFFF`                                         | `#FFFFFF`                                         | selected nav text and its 3 px marker |
+| `Border`                    | `#D5DCE3`                                         | `#2C3844`                                         | hairlines                             |
+| `BorderStrong`              | `#C3CDD7`                                         | `#3E4D5C`                                         | input borders                         |
+| `Text`                      | `#18212B`                                         | `#E3E9EF`                                         | body                                  |
+| `TextMuted`                 | `#5B6B7A`                                         | `#8C9BAA`                                         | numbers, meta                         |
+| `Primary`                   | `#2E3A46`                                         | `#C9D4DF`                                         | primary button fill                   |
+| `OnPrimary`                 | `#FFFFFF`                                         | `#10151B`                                         | text on primary                       |
+| `Warning`                   | `#D99A00`                                         | `#F2C46B`                                         | budget bar fill, stripe               |
+| `WarningText`               | `#7A4A00`                                         | `#F2C46B`                                         | warning text                          |
+| `Danger`                    | `#C0392B`                                         | `#FF6B5E`                                         | over-budget edge, danger button fill  |
+| `DangerText`                | `#9B1C12`                                         | `#FF8F85`                                         | danger text                           |
+| `OnDanger`                  | `#FFFFFF`                                         | `#10151B`                                         | text on danger fill                   |
+| `SuccessText`               | `#1E6B3A`                                         | `#7BD39A`                                         | approved status                       |
+| `Focus`                     | `#2F6FB5`                                         | `#8FB8E8`                                         | focus ring                            |
+| `BarTrack`                  | `#E4E9EE`                                         | `#2C3844`                                         | budget bar track                      |
+| `BarFill`                   | `#4A6A88`                                         | `#8FA9C2`                                         | budget bar under 80 %                 |
+| `Header0`…`Header4`         | `#E4E9EE` `#C3CFDB` `#8A9BAD` `#5E7389` `#2E3A46` | `#2C3844` `#3A4A5A` `#4E6378` `#6F8AA5` `#A9BCCF` | board column header ramp              |
+| `HeaderText0`…`HeaderText4` | `#18212B` ×3, `#FFFFFF` ×2                        | `#E3E9EF` ×3, `#10151B` ×2                        | header text                           |
 
 Type: Inter (already loaded through `WithInterFont`). Sizes 12 (caption), 14 (body), 16 (section), 20 (page title), 24 (login). Weights 400 and 600 only. Numbers (job numbers, hours, money, dates) use `FontFeatures="+tnum"`.
 Spacing: multiples of 4 (4, 8, 12, 16, 24, 32). Radius: 6 for controls and cards. Control height: 32 (minimum 24 for icon buttons).
@@ -84,21 +84,23 @@ Spacing: multiples of 4 (4, 8, 12, 16, 24, 32). Radius: 6 for controls and cards
 ### Task 1: Screenshot tool and baseline
 
 **Files:**
+
 - Create: `tools/M29.Screenshots/M29.Screenshots.csproj`, `tools/M29.Screenshots/Program.cs`
 - Modify: `M29ERP.sln` (add project), `docs/deploy.md` (§ Testdata: how to run it), `.gitignore` (`screenshots/`)
 
 **Interfaces:**
+
 - Produces: `dotnet run --project tools/M29.Screenshots -- <outDir> [widths]` writes `<NN>-<view>-<width>-<light|dark>.png`. Default widths `360,420,1024,1440`; dark at 420 and 1440. Views in order: login, board, job, offers, follow-up, files, customers, customer-edit, time, admin. Later tasks use this to verify.
 
 - [ ] **Step 1: Create the project**
-  `net10.0` exe referencing `src/M29.Client` plus `Avalonia.Headless` and `Avalonia.Skia` 12.2.0. Setup: `AppBuilder.Configure<App>().UseSkia().WithInterFont().UseHeadless(new() { UseHeadlessDrawing = false }).SetupWithoutStarting()`, then `SynchronizationContext.SetSynchronizationContext(new AvaloniaSynchronizationContext())`. Pump with `Dispatcher.UIThread.RunJobs()` in a sleep loop. Never `await` on the top level (the continuation would wait on an un-pumped dispatcher and hang). Capture with `AvaloniaHeadlessPlatform.ForceRenderTimerTick()` then `window.CaptureRenderedFrame()`. Credentials come from `M29_DEV_EMAIL`/`M29_DEV_PASSWORD`, API from `M29_API_URL` (default `http://localhost/`). Navigate through the view-model commands (`LoginCommand`, `OpenJobCommand` on the card with the highest budget level, `OpenOffersCommand`, and so on). Switch theme with `Application.Current.RequestedThemeVariant`.
+      `net10.0` exe referencing `src/M29.Client` plus `Avalonia.Headless` and `Avalonia.Skia` 12.2.0. Setup: `AppBuilder.Configure<App>().UseSkia().WithInterFont().UseHeadless(new() { UseHeadlessDrawing = false }).SetupWithoutStarting()`, then `SynchronizationContext.SetSynchronizationContext(new AvaloniaSynchronizationContext())`. Pump with `Dispatcher.UIThread.RunJobs()` in a sleep loop. Never `await` on the top level (the continuation would wait on an un-pumped dispatcher and hang). Capture with `AvaloniaHeadlessPlatform.ForceRenderTimerTick()` then `window.CaptureRenderedFrame()`. Credentials come from `M29_DEV_EMAIL`/`M29_DEV_PASSWORD`, API from `M29_API_URL` (default `http://localhost/`). Navigate through the view-model commands (`LoginCommand`, `OpenJobCommand` on the card with the highest budget level, `OpenOffersCommand`, and so on). Switch theme with `Application.Current.RequestedThemeVariant`.
 
 - [ ] **Step 2: Run it against the seeded local stack and keep the baseline**
-  Run: `dotnet run --project tools/M29.Screenshots -- screenshots/before`
-  Expected: 50 PNGs; `02-board-1440-dark.png` shows the dark-mode bug (white text on white cards).
+      Run: `dotnet run --project tools/M29.Screenshots -- screenshots/before`
+      Expected: 50 PNGs; `02-board-1440-dark.png` shows the dark-mode bug (white text on white cards).
 
 - [ ] **Step 3: Document and commit**
-  Add three lines under "Testdata" in `docs/deploy.md` (purpose, command, that it needs the seeded stack and the dev variables).
+      Add three lines under "Testdata" in `docs/deploy.md` (purpose, command, that it needs the seeded stack and the dev variables).
 
 ```bash
 git add tools/M29.Screenshots M29ERP.sln docs/deploy.md .gitignore
@@ -108,14 +110,16 @@ git commit -m "chore: add a headless screenshot tool for visual checks"
 ### Task 2: Theme tokens, control styles and contrast test
 
 **Files:**
+
 - Create: `src/M29.Client/Theme/Tokens.axaml`, `src/M29.Client/Theme/Controls.axaml`, `tests/M29.Client.Tests/ThemeContrastTests.cs`
 - Modify: `src/M29.Client/App.axaml`, `src/M29.Client/Views/DisplayText.cs`, `tests/M29.Client.Tests/DisplayTextTests.cs:33`, `tests/M29.Client.Tests/M29.Client.Tests.csproj` (copy `Tokens.axaml` to output)
 
 **Interfaces:**
+
 - Produces: brush keys `M29.<Token>` from the token table; style classes `Button.primary`, `Button.danger`, `Button.ghost`, `Button.icon`, `TextBlock.h1` (20/600), `TextBlock.h2` (16/600), `TextBlock.caption` (12), `TextBlock.muted`, `TextBlock.num` (`+tnum`), `Border.card`, `Border.chip.warning|danger|success`, `ProgressBar.budget`, `ProgressBar.budget.warning|over`. `DisplayText.BudgetBrushKey(string? level) -> string` returns `"M29.TextMuted"`, `"M29.WarningText"` or `"M29.DangerText"`. `DisplayText.Token(string key) -> IBrush` resolves a key for the current `ActualThemeVariant`.
 
 - [ ] **Step 1: Write the failing contrast test**
-  `ThemeContrastTests` parses `Tokens.axaml` as XML (namespace-aware, `x:Key`) for both theme dictionaries and asserts WCAG contrast (relative luminance per WCAG 2.2) for these pairs in Light and Dark:
+      `ThemeContrastTests` parses `Tokens.axaml` as XML (namespace-aware, `x:Key`) for both theme dictionaries and asserts WCAG contrast (relative luminance per WCAG 2.2) for these pairs in Light and Dark:
 
 ```csharp
 [Theory]
@@ -129,18 +133,18 @@ git commit -m "chore: add a headless screenshot tool for visual checks"
 public void Token_pair_meets_contrast(string fg, string bg, double min) { /* for each variant: Assert.True(ratio >= min, $"{variant} {fg} on {bg}: {ratio:0.00}") */ }
 ```
 
-  Change the `DisplayTextTests` line 33 expectation to `BudgetBrushKey`: `["M29.TextMuted", "M29.TextMuted", "M29.WarningText", "M29.DangerText"]`.
+Change the `DisplayTextTests` line 33 expectation to `BudgetBrushKey`: `["M29.TextMuted", "M29.TextMuted", "M29.WarningText", "M29.DangerText"]`.
 
 - [ ] **Step 2: Run to verify they fail**
-  Run: `dotnet test tests/M29.Client.Tests --filter "ThemeContrastTests|DisplayTextTests"`
-  Expected: FAIL (file not found, `BudgetBrushKey` missing).
+      Run: `dotnet test tests/M29.Client.Tests --filter "ThemeContrastTests|DisplayTextTests"`
+      Expected: FAIL (file not found, `BudgetBrushKey` missing).
 
 - [ ] **Step 3: Implement**
-  `Tokens.axaml` with the exact token table. Also map Fluent's own keys inside each theme dictionary so stock controls follow: `SystemAccentColor` = Focus, `SystemControlFocusVisualPrimaryBrush` = Focus. `Controls.axaml`: buttons 32 px high, radius 6, padding 12,6; default button = `Card` fill with `BorderStrong` border; `primary` and `danger` use their fill/on pairs, with pointer-over and pressed states 8 % darker in light and 8 % lighter in dark; `icon` 32 × 32 (24 minimum), transparent; focus: 2 px `M29.Focus` ring via `FocusAdorner` with 2 px offset on Button, TextBox, ComboBox, ListBoxItem, TabItem. `TabItem` headers 14/600 (down from Fluent's 20+). `Window` and `UserControl` background `M29.Ground`, foreground `M29.Text`. Budget bar: `ProgressBar.budget` height 4, track `BarTrack`, fill `BarFill`, `warning` → `Warning`, `over` → `Danger`. Hazard stripe brush `M29.WarningStripe`: `LinearGradientBrush` with `SpreadMethod="Repeat"`, start `0%,0%` end `10px,10px` absolute, hard stops `Warning` 0–0.5, `Primary`(light)/`Rail`(dark) 0.5–1. In `DisplayText` replace `BudgetColor` with `BudgetBrushKey`, and make `BudgetBrushConverter` return `Token(BudgetBrushKey(level))`. `App.axaml` merges `Tokens.axaml` as `Application.Resources` and `Controls.axaml` after `<FluentTheme />`.
+      `Tokens.axaml` with the exact token table. Also map Fluent's own keys inside each theme dictionary so stock controls follow: `SystemAccentColor` = Focus, `SystemControlFocusVisualPrimaryBrush` = Focus. `Controls.axaml`: buttons 32 px high, radius 6, padding 12,6; default button = `Card` fill with `BorderStrong` border; `primary` and `danger` use their fill/on pairs, with pointer-over and pressed states 8 % darker in light and 8 % lighter in dark; `icon` 32 × 32 (24 minimum), transparent; focus: 2 px `M29.Focus` ring via `FocusAdorner` with 2 px offset on Button, TextBox, ComboBox, ListBoxItem, TabItem. `TabItem` headers 14/600 (down from Fluent's 20+). `Window` and `UserControl` background `M29.Ground`, foreground `M29.Text`. Budget bar: `ProgressBar.budget` height 4, track `BarTrack`, fill `BarFill`, `warning` → `Warning`, `over` → `Danger`. Hazard stripe brush `M29.WarningStripe`: `LinearGradientBrush` with `SpreadMethod="Repeat"`, start `0%,0%` end `10px,10px` absolute, hard stops `Warning` 0–0.5, `Primary`(light)/`Rail`(dark) 0.5–1. In `DisplayText` replace `BudgetColor` with `BudgetBrushKey`, and make `BudgetBrushConverter` return `Token(BudgetBrushKey(level))`. `App.axaml` merges `Tokens.axaml` as `Application.Resources` and `Controls.axaml` after `<FluentTheme />`.
 
 - [ ] **Step 4: Run tests to verify they pass, adjust any token that fails by darkening/lightening it, and record the new value in the token table**
-  Run: `dotnet test tests/M29.Client.Tests`
-  Expected: all pass.
+      Run: `dotnet test tests/M29.Client.Tests`
+      Expected: all pass.
 
 - [ ] **Step 5: Commit**
 
@@ -152,22 +156,24 @@ git commit -m "feat: add slate theme tokens and control styles for light and dar
 ### Task 3: Icons and neutral branding
 
 **Files:**
+
 - Create: `src/M29.Client/Theme/Icons.axaml`, `src/M29.Client/Assets/m29.ico`, `src/M29.Client/Assets/m29.png`
 - Modify: `src/M29.Client/App.axaml` (merge icons), `src/M29.Client/Views/MainWindow.axaml` (`Icon="/Assets/m29.ico"`), `src/M29.Client.Browser/wwwroot/index.html`, `src/M29.Client.Browser/wwwroot/app.css`, `src/M29.Client.Browser/wwwroot/favicon.ico`, `THIRD-PARTY-NOTICES.md` (new, root)
 - Delete: `src/M29.Client/Assets/avalonia-logo.ico`
 
 **Interfaces:**
+
 - Produces: `StreamGeometry` keys `Icon.Board`, `Icon.Customers`, `Icon.Time`, `Icon.Admin`, `Icon.Logout`, `Icon.Search`, `Icon.Add`, `Icon.ArrowLeft`, `Icon.ArrowRight`, `Icon.ChevronLeft`, `Icon.ChevronRight`, `Icon.Warning`, `Icon.Overdue`, `Icon.Over`, `Icon.Delete`, `Icon.Download`, `Icon.Upload`, `Icon.Back`. Used with `PathIcon Data="{StaticResource Icon.X}"`.
 
 - [ ] **Step 1: Copy the geometries**
-  From Fluent UI System Icons, 20 px regular style (https://github.com/microsoft/fluentui-system-icons). Confirm the repository's LICENSE is MIT before copying and record it in `THIRD-PARTY-NOTICES.md`. If it is not MIT, stop and ask.
+      From Fluent UI System Icons, 20 px regular style (https://github.com/microsoft/fluentui-system-icons). Confirm the repository's LICENSE is MIT before copying and record it in `THIRD-PARTY-NOTICES.md`. If it is not MIT, stop and ask.
 - [ ] **Step 2: Make the wordmark assets**
-  Make a 256 px square `Primary`-coloured tile with "M29" in white Inter SemiBold using `magick`, export `m29.png`, and make `m29.ico` and `favicon.ico` (16, 32, 48, 256).
+      Make a 256 px square `Primary`-coloured tile with "M29" in white Inter SemiBold using `magick`, export `m29.png`, and make `m29.ico` and `favicon.ico` (16, 32, 48, 256).
 - [ ] **Step 3: Update the web host**
-  `index.html` gets title `M29 Projektverktyg` and `lang="sv"`. Replace the "Powered by Avalonia" splash with a centred "M29" wordmark in Inter-like system sans. `app.css` splash colours are `Ground`/`Text` for light and dark via `prefers-color-scheme`, with no external links.
+      `index.html` gets title `M29 Projektverktyg` and `lang="sv"`. Replace the "Powered by Avalonia" splash with a centred "M29" wordmark in Inter-like system sans. `app.css` splash colours are `Ground`/`Text` for light and dark via `prefers-color-scheme`, with no external links.
 - [ ] **Step 4: Verify**
-  Run: `dotnet build src/M29.Client.Desktop -warnaserror`
-  Expected: success.
+      Run: `dotnet build src/M29.Client.Desktop -warnaserror`
+      Expected: success.
 - [ ] **Step 5: Commit**
 
 ```bash
@@ -178,10 +184,12 @@ git commit -m "feat: add nav and status icons and a neutral M29 wordmark"
 ### Task 4: Shell navigation (rail on wide, bottom bar on narrow)
 
 **Files:**
+
 - Create: `src/M29.Client/ViewModels/NavItem.cs`
 - Modify: `src/M29.Client/ViewModels/MainViewModel.cs`, `src/M29.Client/Views/MainView.axaml`, `tests/M29.Client.Tests/MainViewModelTests.cs`
 
 **Interfaces:**
+
 - Produces: `public enum NavSection { Board, Customers, Time, Admin }`; `public sealed record NavItem(NavSection Section, string Label, string IconKey)`; on `MainViewModel`: `IReadOnlyList<NavItem> NavItems` (Admin item only when `IsAdmin`; labels "Tavla", "Kunder", "Tid", "Admin"), `[ObservableProperty] NavItem? SelectedNav` (setting it calls the matching `Show*` command), `string PageTitle`. The existing `Show*` commands set `SelectedNav` to their item without re-navigating. Job and sub-pages keep the section they were opened from.
 
 - [ ] **Step 1: Write failing tests** in `MainViewModelTests`:
@@ -201,8 +209,8 @@ git commit -m "feat: add nav and status icons and a neutral M29 wordmark"
   - The whole shell is hidden while `CurrentUser` is null, so login stays full screen.
   - Set `AutomationProperties.Name="Huvudmeny"` on both lists.
 - [ ] **Step 6: Verify visually**
-  Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task4`
-  Expected:
+      Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task4`
+      Expected:
   - Board at 1440 shows the rail with "Tavla" selected.
   - At 420 the bottom bar shows and nothing overlaps.
   - In dark mode the rail is `#10151B`.
@@ -216,10 +224,12 @@ git commit -m "feat: add a nav rail on wide screens and a bottom bar on narrow s
 ### Task 5: Job header with tabs
 
 **Files:**
+
 - Create: `src/M29.Client/Views/JobHeader.axaml`, `src/M29.Client/Views/JobHeader.axaml.cs`, `src/M29.Client/ViewModels/JobTab.cs`
 - Modify: `src/M29.Client/ViewModels/MainViewModel.cs` (`OpenJobFrom`, `OpenOffers`, `OpenFiles`, `OpenFollowUp`), `JobEditViewModel.cs`, `OffersViewModel.cs`, `FilesViewModel.cs`, `FollowUpViewModel.cs`, `Views/JobEditView.axaml`, `tests/M29.Client.Tests/MainViewModelTests.cs`
 
 **Interfaces:**
+
 - Consumes: `NavSection` from Task 4.
 - Produces:
   - `public enum JobTab { Overview, Offers, Files, FollowUp }`.
@@ -243,8 +253,8 @@ git commit -m "feat: add a nav rail on wide screens and a bottom bar on narrow s
   - Hours line: `ProgressBar.budget` plus text with an icon.
   - "Spara" is `primary` and "Avbryt" the default.
 - [ ] **Step 6: Verify**
-  Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task5`
-  Expected: `03-job` shows the header with tabs at every width; at 360 the tab strip scrolls horizontally instead of clipping.
+      Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task5`
+      Expected: `03-job` shows the header with tabs at every width; at 360 the tab strip scrolls horizontally instead of clipping.
 - [ ] **Step 7: Commit**
 
 ```bash
@@ -255,9 +265,11 @@ git commit -m "feat: give job pages a shared header with tabs"
 ### Task 6: Board view-model state
 
 **Files:**
+
 - Modify: `src/M29.Client/ViewModels/BoardViewModel.cs`, `tests/M29.Client.Tests/BoardViewModelTests.cs`, `tests/M29.Client.Tests/FakeApiClient.cs` (users list, if missing)
 
 **Interfaces:**
+
 - Produces:
   - `BoardColumnViewModel.HeaderStep` (int 0–4) and a static `BoardViewModel.HeaderStep(int index, int count) -> int`, computed as `count <= 1 ? 0 : (int)Math.Round(index * 4.0 / (count - 1), MidpointRounding.AwayFromZero)`.
   - On `JobCardViewModel`:
@@ -291,14 +303,16 @@ git commit -m "feat: add header steps, initials and budget percent to board card
 ### Task 7: Board view
 
 **Files:**
+
 - Modify: `src/M29.Client/Views/BoardView.axaml`, `src/M29.Client/Views/BoardView.axaml.cs` (only if drag-and-drop needs new element names), `src/M29.Client/Views/DisplayText.cs`
 
 **Interfaces:**
+
 - Consumes: Task 6 members; `M29.Header{n}`/`M29.HeaderText{n}`; `M29.WarningStripe`.
 - Produces: `DisplayText.HeaderBrushConverter` and `DisplayText.HeaderTextBrushConverter` (int step → `Token($"M29.Header{step}")`). Mark them `shortcut: brush is resolved once per board rebuild, so a live theme switch updates headers on the next reload; bind per-step DynamicResource classes if that ever matters`.
 
 - [ ] **Step 1: Rebuild the toolbar**
-  Page title "Tavla" (`h1`, hidden at narrow because the top bar shows it). The search box has `Icon.Search`, `MinWidth=200`, `MaxWidth=320` and stretches at narrow. "Nytt uppdrag" is `primary` with `Icon.Add`. "Ladda om" is `ghost`.
+      Page title "Tavla" (`h1`, hidden at narrow because the top bar shows it). The search box has `Icon.Search`, `MinWidth=200`, `MaxWidth=320` and stretches at narrow. "Nytt uppdrag" is `primary` with `Icon.Add`. "Ladda om" is `ghost`.
 - [ ] **Step 2: Rebuild the columns (wide)**
   - Each column is 272 px wide with no background.
   - The header is a filled block, radius 6,6,0,0, padding 8,6, showing "{Name} · {count}" (14/600) in the header brushes. There is no line above it.
@@ -321,8 +335,8 @@ git commit -m "feat: add header steps, initials and budget percent to board card
   - Show a `ComboBox` bound to `Columns`/`NarrowColumn`. Its items read "{Name} · {count}", and the box itself is styled with the column's header brush.
   - Below it, the selected column's cards stack full width with the same card template, defined once as a `DataTemplate` resource.
 - [ ] **Step 5: Verify**
-  Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task7`
-  Expected:
+      Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task7`
+      Expected:
   - The 1440 light and dark shots match the approved mock: the header ramp gets darker to the right, the stripe is on 1002-2611-02, the red edge is on 1001-2611-02, and initials sit on the cards.
   - At 420 the board shows one column with the picker.
 - [ ] **Step 6: Run the tests and the warnings build.** Run `dotnet test tests/M29.Client.Tests` and `dotnet build src/M29.Client.Desktop -warnaserror`. Expected: both pass.
@@ -336,18 +350,19 @@ git commit -m "feat: restyle the board with ramped column headers, budget bars a
 ### Task 8: Offers view
 
 **Files:**
+
 - Modify: `src/M29.Client/Views/OffersView.axaml`
 
 - [ ] **Step 1: Header and list**
-  `JobHeader` on top. The offer list is a 240 px side `Border.card`, docked left at ≥ 720 px and docked top at narrow (`DockPanel.Dock` set by a `ContainerQuery`). Each list item shows "v{n}", a status chip (`chip success|warning|danger` with text, never colour alone) and the total (`num`).
+      `JobHeader` on top. The offer list is a 240 px side `Border.card`, docked left at ≥ 720 px and docked top at narrow (`DockPanel.Dock` set by a `ContainerQuery`). Each list item shows "v{n}", a status chip (`chip success|warning|danger` with text, never colour alone) and the total (`num`).
 - [ ] **Step 2: Rows**
-  Wide: keep the column grid, with right-aligned `num` headers in `caption muted` and no heavy weights. Narrow: the `ItemsControl.ItemTemplate` switches through the container query to a stacked card template. Each card shows description, then kind · quantity × price (+ markup for admins), then amount. Inputs are full width when editable. Cost fields stay hidden for employees in both templates (`ShowCost`).
+      Wide: keep the column grid, with right-aligned `num` headers in `caption muted` and no heavy weights. Narrow: the `ItemsControl.ItemTemplate` switches through the container query to a stacked card template. Each card shows description, then kind · quantity × price (+ markup for admins), then amount. Inputs are full width when editable. Cost fields stay hidden for employees in both templates (`ShowCost`).
 - [ ] **Step 3: Actions and totals**
   - "Spara" is `primary`, "Ta bort offert" is `danger`, status changes and "Ladda ner PDF" are default buttons with `Icon.Download`.
   - Totals sit in a right-aligned card; "Att betala" is 16/600 `num`.
 - [ ] **Step 4: Verify**
-  Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task8`
-  Expected: `04-offers` at 360 and 420 has no clipped inputs, and at 1440 it looks as before but themed.
+      Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task8`
+      Expected: `04-offers` at 360 and 420 has no clipped inputs, and at 1440 it looks as before but themed.
 - [ ] **Step 5: Commit**
 
 ```bash
@@ -358,9 +373,11 @@ git commit -m "feat: make the offers view responsive and rank its actions"
 ### Task 9: Time report, files and follow-up views
 
 **Files:**
+
 - Modify: `src/M29.Client/Views/TimeReportView.axaml`, `src/M29.Client/Views/FilesView.axaml`, `src/M29.Client/Views/FollowUpView.axaml`
 
 Empty-state copy (exact), shown when the bound collection's `Count` is 0:
+
 - Time: "Ingen tid rapporterad den här dagen."
 - Files, Bilder: "Inga bilder än. Ladda upp bilder här."
 - Files, Mejl: "Inga mejl än. Ladda upp .eml- eller .msg-filer."
@@ -390,8 +407,8 @@ Empty-state copy (exact), shown when the bound collection's `Count` is 0:
   - "Skapa PDF av valda poster" is `primary`.
   - Add the empty states.
 - [ ] **Step 4: Verify**
-  Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task9`
-  Expected:
+      Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task9`
+      Expected:
   - `05-followup`, `06-files` and `09-time` at 360, 420, 1440 and in dark mode have nothing clipped.
   - The files tab shows its empty state.
 - [ ] **Step 5: Commit**
@@ -404,6 +421,7 @@ git commit -m "feat: restyle time report, files and follow-up with empty states"
 ### Task 10: Customers, customer form, admin and login
 
 **Files:**
+
 - Modify: `src/M29.Client/Views/CustomerListView.axaml`, `CustomerEditView.axaml`, `AdminView.axaml`, `LoginView.axaml`
 
 - [ ] **Step 1: Customer list**
@@ -412,7 +430,7 @@ git commit -m "feat: restyle time report, files and follow-up with empty states"
   - List items show the number (`num muted`) and name.
   - Detail shows the name (`h1`), "Redigera kund" (default), "Nytt uppdrag" (`primary`) and a job list card. Job rows use the title as a link button and drop "Öppna".
 - [ ] **Step 2: Customer form**
-  Replace `Width=480` with `MaxWidth=560` and wrap the fields in a `card`. "Spara" is `primary`.
+      Replace `Width=480` with `MaxWidth=560` and wrap the fields in a `card`. "Spara" is `primary`.
 - [ ] **Step 3: Admin**
   - The users side panel docks right (360) when wide and on top when narrow.
   - User rows show name (600), e-mail (`muted`), and role and active state as chips. "Växla admin"/"Aktivera/inaktivera" are default buttons that wrap under the name at narrow.
@@ -424,8 +442,8 @@ git commit -m "feat: restyle time report, files and follow-up with empty states"
   - "Logga in" is `primary` and stretched. The dev login is `ghost`.
   - Outside the card is `Ground`, and the shell is hidden.
 - [ ] **Step 5: Verify**
-  Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task10`
-  Expected: `01-login`, `07-customers`, `08-customer-edit` and `10-admin` look right at every width and in both themes.
+      Run: `dotnet run --project tools/M29.Screenshots -- screenshots/task10`
+      Expected: `01-login`, `07-customers`, `08-customer-edit` and `10-admin` look right at every width and in both themes.
 - [ ] **Step 6: Commit**
 
 ```bash
@@ -436,17 +454,18 @@ git commit -m "feat: restyle customers, admin and login and make them responsive
 ### Task 11: Sweep for leftovers
 
 **Files:**
+
 - Modify: any view still matching the checks below
 
 - [ ] **Step 1: Find hard-coded colours and widths**
-  Run: `grep -rnE '#[0-9A-Fa-f]{6}|Foreground="#|Background="#| Width="[0-9]{3,}"' src/M29.Client/Views`
-  Expected: no output, except deliberate fixed widths that are named in a `Width` style with a container query fallback. Fix any hits.
+      Run: `grep -rnE '#[0-9A-Fa-f]{6}|Foreground="#|Background="#| Width="[0-9]{3,}"' src/M29.Client/Views`
+      Expected: no output, except deliberate fixed widths that are named in a `Width` style with a container query fallback. Fix any hits.
 - [ ] **Step 2: Check icon-only buttons**
-  Run: `grep -rn 'Classes="icon' src/M29.Client/Views | grep -v AutomationProperties.Name`
-  Expected: no output.
+      Run: `grep -rn 'Classes="icon' src/M29.Client/Views | grep -v AutomationProperties.Name`
+      Expected: no output.
 - [ ] **Step 3: Run the build and tests**
-  Run: `dotnet build src/M29.Client.Desktop -warnaserror && dotnet test tests/M29.Client.Tests`
-  Expected: success; at least 156 + the new tests pass.
+      Run: `dotnet build src/M29.Client.Desktop -warnaserror && dotnet test tests/M29.Client.Tests`
+      Expected: success; at least 156 + the new tests pass.
 - [ ] **Step 4: Commit** (only if there were fixes)
 
 ```bash
@@ -456,6 +475,7 @@ git commit -am "style: remove the last hard-coded colours and widths"
 ### Task 12: Docs and whole-app verification
 
 **Files:**
+
 - Modify: `docs/design.md` (new section "Etapp 7: utseende" in Swedish), `TODO.md`
 
 - [ ] **Step 1: Write `docs/design.md` § "Etapp 7: utseende"**
@@ -467,28 +487,28 @@ git commit -am "style: remove the last hard-coded colours and widths"
   - The rule that views never hold hex values.
   - Add "7. **Design:** …" to the "Etapper" list.
 - [ ] **Step 2: Update `TODO.md`**
-  Add three items:
+      Add three items:
   - M29's own colours and logo when supplied (swap in `Tokens.axaml`, `Assets/m29.*`, the PDF logo).
   - A manual light/dark toggle if staff ask for one.
   - The admin bootstrap accepts passwords under 8 characters while user creation requires 8 (found while seeding).
 - [ ] **Step 3: Take the final screenshots**
-  Run: `dotnet run --project tools/M29.Screenshots -- screenshots/after`, then compare each `after` shot with `before`.
-  Expected:
+      Run: `dotnet run --project tools/M29.Screenshots -- screenshots/after`, then compare each `after` shot with `before`.
+      Expected:
   - Every view at 360/420/1024/1440 has no clipping or overlap.
   - Dark mode is readable everywhere.
 - [ ] **Step 4: Check the web build**
-  Run: `docker compose -f deploy/docker-compose.yml --profile local-db up -d --build web`, then open http://localhost in the browser pane at 1440 and at 375 (mobile preset).
-  Expected:
+      Run: `docker compose -f deploy/docker-compose.yml --profile local-db up -d --build web`, then open http://localhost in the browser pane at 1440 and at 375 (mobile preset).
+      Expected:
   - The new splash and the login card render, with no console errors.
   - The tab title reads "M29 Projektverktyg".
   - Typing does not work in the pane, so logged-in views are covered by the headless shots.
 - [ ] **Step 5: Do the keyboard pass on desktop**
-  Run: `dotnet run --project src/M29.Client.Desktop` with the dev variables set.
-  Tab through the login, rail, board (title button, ← →), job tabs and the offer form.
-  Expected: focus is always visible in both themes, and Enter/Space activates.
+      Run: `dotnet run --project src/M29.Client.Desktop` with the dev variables set.
+      Tab through the login, rail, board (title button, ← →), job tabs and the offer form.
+      Expected: focus is always visible in both themes, and Enter/Space activates.
 - [ ] **Step 6: Run the full suite**
-  Run: `dotnet test` (needs Docker) and `dotnet format --verify-no-changes`.
-  Expected: all pass, no format changes.
+      Run: `dotnet test` (needs Docker) and `dotnet format --verify-no-changes`.
+      Expected: all pass, no format changes.
 - [ ] **Step 7: Commit**
 
 ```bash
