@@ -368,6 +368,52 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Not_configured_storage_is_a_warning_and_online_storage_is_ok()
+    {
+        var (main, api) = await LoggedIn();
+        var online = main.StorageLevel;
+        api.StorageConfigured = false;
+
+        await main.RefreshStorageStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal((StatusLevel.Ok, StatusLevel.Warning), (online, main.StorageLevel));
+    }
+
+    [Fact]
+    public async Task Server_status_is_ok_after_login_and_the_tooltip_describes_the_connection()
+    {
+        var (main, _) = await LoggedIn();
+
+        Assert.Equal((true, StatusLevel.Ok, "Uppkopplad"), (main.ServerOnline, main.ServerLevel, main.ServerStateText));
+        Assert.Contains("Adress: http://test.local/", main.ServerStatusTooltip);
+        Assert.Contains("Svarstid:", main.ServerStatusTooltip);
+        Assert.Contains("Senast kontrollerad:", main.ServerStatusTooltip);
+    }
+
+    [Fact]
+    public async Task Server_status_is_an_error_when_the_server_cannot_be_reached()
+    {
+        var (main, api) = await LoggedIn();
+        api.ServerReachable = false;
+
+        await main.RefreshServerStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal((false, StatusLevel.Error, "Ej uppkopplad"), (main.ServerOnline, main.ServerLevel, main.ServerStateText));
+        Assert.DoesNotContain("Svarstid:", main.ServerStatusTooltip);
+    }
+
+    [Fact]
+    public async Task Logging_out_clears_the_server_status()
+    {
+        var (main, _) = await LoggedIn();
+
+        main.LogoutCommand.Execute(null);
+
+        Assert.Null(main.ServerOnline);
+        Assert.Equal(StatusLevel.Warning, main.ServerLevel);
+    }
+
+    [Fact]
     public async Task Toggling_the_menu_collapses_and_expands_it()
     {
         var (main, _) = await LoggedIn();

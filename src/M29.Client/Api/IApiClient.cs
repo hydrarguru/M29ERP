@@ -12,6 +12,8 @@ public interface IApiClient
 
     void Logout();
 
+    string ServerAddress { get; }
+
     Task<bool> IsServerReachableAsync();
 
     Task<IReadOnlyList<UserDto>> GetUsersAsync(bool activeOnly);
