@@ -124,6 +124,8 @@ public sealed class FakeApiClient : IApiClient
     public Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request) =>
         Record(("set-column-flags", id, request), Columns.Single(c => c.Id == id) with { IsDone = request.IsDone, IsApproved = request.IsApproved });
 
+    public string ServerAddress => "http://test.local/";
+
     public Task<bool> IsServerReachableAsync() => Task.FromResult(ServerReachable);
 
     public Task<StorageStatusDto> GetStorageStatusAsync() => Get(new StorageStatusDto(StorageOnline, StorageConfigured));

@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:M29.Client.Views"
+             x:Name="Root"
+             x:Class="M29.Client.Views.StatusBadge"
+             x:DataType="v:StatusBadge">
+    <UserControl.Styles>
+        <Style Selector="Border.badge">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Background" Value="{DynamicResource M29.Hover}" />
+        </Style>
+        <Style Selector="Border.badge.success"><Setter Property="Background" Value="{DynamicResource M29.Success}" /></Style>
+        <Style Selector="Border.badge.danger"><Setter Property="Background" Value="{DynamicResource M29.Danger}" /></Style>
+        <Style Selector="Border.badge.warning"><Setter Property="Background" Value="{DynamicResource M29.Warning}" /></Style>
+        <Style Selector="Border.badge.success TextBlock, Border.badge.danger TextBlock, Border.badge.warning TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource M29.OnDanger}" />
+        </Style>
+        <Style Selector="Border.badge.success Ellipse, Border.badge.danger Ellipse, Border.badge.warning Ellipse">
+            <Setter Property="Fill" Value="{DynamicResource M29.OnDanger}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border x:Name="Badge" Classes="badge" ToolTip.Tip="{Binding Tip, ElementName=Root}" AutomationProperties.Name="{Binding Title, ElementName=Root}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <Ellipse Width="8" Height="8" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding Title, ElementName=Root}" FontSize="{StaticResource M29.FontCaption}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding State, ElementName=Root}" FontSize="{StaticResource M29.FontCaption}" VerticalAlignment="Center"
+                       IsVisible="{Binding ShowState, ElementName=Root}" />
+        </Grid>
+    </Border>
+</UserControl>
