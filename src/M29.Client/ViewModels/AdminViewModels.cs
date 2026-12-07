@@ -22,7 +22,17 @@ public partial class SettingsAdminViewModel(IApiClient api) : ViewModelBase
 {
     public const string SavedMessage = "Inställningarna är sparade. De gäller nya offerter; befintliga offerter behåller sina värden.";
     public const string InvalidMessage = "Kontrollera värdena: moms 0–100 % med högst två decimaler och dagar mellan 1 och 365.";
+    public const string LogoSavedMessage = "Loggan är sparad och används på nya offert-PDF:er.";
+    public const string LogoRemovedMessage = "Loggan är borttagen. Offert-PDF:erna använder standardloggan.";
+    public const string LogoInvalidMessage = "Loggan måste vara en PNG- eller JPEG-bild på högst 1 MB.";
     private readonly IApiClient _api = api;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLogo))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveLogoCommand))]
+    public partial byte[]? Logo { get; set; }
+
+    public bool HasLogo => Logo is not null;
 
     [ObservableProperty] public partial decimal? VatPercent { get; set; } = SettingsDto.DefaultVatPercent;
     [ObservableProperty] public partial decimal? ValidDays { get; set; } = SettingsDto.DefaultDays;
@@ -34,7 +44,32 @@ public partial class SettingsAdminViewModel(IApiClient api) : ViewModelBase
     [ObservableProperty] public partial string? CompanyEmail { get; set; }
     [ObservableProperty] public partial string? Message { get; set; }
 
-    public async Task LoadAsync() => Message = await ErrorMessages.RunAsync(async () => Apply(await _api.GetSettingsAsync()));
+    public async Task LoadAsync() => Message = await ErrorMessages.RunAsync(async () =>
+    {
+        Apply(await _api.GetSettingsAsync());
+        Logo = await _api.GetLogoAsync();
+    });
+
+    public async Task UploadLogoAsync(byte[] content)
+    {
+        var error = await ErrorMessages.RunAsync(async () =>
+        {
+            await _api.UploadLogoAsync(content);
+            Logo = content;
+        }, status => status == HttpStatusCode.BadRequest ? LogoInvalidMessage : null);
+        Message = error ?? LogoSavedMessage;
+    }
+
+    [RelayCommand(CanExecute = nameof(HasLogo))]
+    private async Task RemoveLogoAsync()
+    {
+        var error = await ErrorMessages.RunAsync(async () =>
+        {
+            await _api.DeleteLogoAsync();
+            Logo = null;
+        });
+        Message = error ?? LogoRemovedMessage;
+    }
 
     [RelayCommand]
     private async Task SaveAsync()

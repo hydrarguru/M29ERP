@@ -48,6 +48,12 @@ public interface IApiClient
 
     Task<SettingsDto> SaveSettingsAsync(SettingsDto settings);
 
+    Task<byte[]?> GetLogoAsync();
+
+    Task UploadLogoAsync(byte[] content);
+
+    Task DeleteLogoAsync();
+
     IBoardLive CreateBoardLive();
 
     Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request);

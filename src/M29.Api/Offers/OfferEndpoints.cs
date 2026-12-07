@@ -188,7 +188,7 @@ public static class OfferEndpoints
         var job = (await JobEndpoints.FindAsync(connection, offer.JobId))!;
         var customer = (await CustomerEndpoints.FindAsync(connection, job.CustomerId))!;
         var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(offer.SentAt is { } sentAt ? new DateTimeOffset(sentAt) : time.GetUtcNow(), JobNumber.Stockholm).DateTime);
-        var company = CompanyInfo.From(await SettingsStore.GetAsync(connection));
+        var company = CompanyInfo.From(await SettingsStore.GetAsync(connection)) with { Logo = (await LogoStore.GetAsync(connection))?.Content };
         var extraWorks = await ExtraWorkEndpoints.ApprovedAsync(connection, offer.JobId);
         return new RenderedPdf(OfferPdf.Render(offer, job, customer, date, company, extraWorks), $"Offert {job.Number} v{offer.VersionNo}.pdf", job, customer);
     }

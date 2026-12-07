@@ -158,6 +158,10 @@
         </DataTemplate>
     </UserControl.Resources>
 
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding DeclineMoveCommand}" />
+    </UserControl.KeyBindings>
+
     <UserControl.Styles>
         <Style Selector="Border#OfferList">
             <Setter Property="DockPanel.Dock" Value="Left" />
@@ -199,21 +203,13 @@
         </ContainerQuery>
     </UserControl.Styles>
 
+    <Grid>
     <ScrollViewer>
         <Panel Container.Name="offers" Container.Sizing="Width">
             <StackPanel Spacing="16" Margin="24,20">
                 <v:JobHeader BackCommand="{Binding BackCommand}" />
                 <TextBlock Text="{Binding Notice}" Classes="warning" TextWrapping="Wrap"
                            IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Border Classes="card" Padding="12" IsVisible="{Binding MovePrompt, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="{Binding MovePrompt}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                        <WrapPanel ItemSpacing="8" LineSpacing="8">
-                            <Button Content="Flytta" Classes="primary" Command="{Binding AcceptMoveCommand}" />
-                            <Button Content="Behåll" Command="{Binding DeclineMoveCommand}" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
                 <Border Classes="card" Padding="12" IsVisible="{Binding HasUnsavedPrompt}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Du har osparade ändringar i offerten. Vad vill du göra?" TextWrapping="Wrap" FontWeight="SemiBold" />
@@ -372,4 +368,18 @@
             </StackPanel>
         </Panel>
     </ScrollViewer>
+    <Border Background="#99000000" IsVisible="{Binding MovePrompt, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <Border Classes="card" Padding="20" MaxWidth="420" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                AutomationProperties.Name="Flytta ärendet">
+            <StackPanel Spacing="16">
+                <TextBlock Text="Offerten är skickad" Classes="h2" />
+                <TextBlock Text="{Binding MovePrompt}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button Content="Behåll" Command="{Binding DeclineMoveCommand}" />
+                    <Button Content="Flytta" Classes="primary" Command="{Binding AcceptMoveCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Border>
+    </Grid>
 </UserControl>

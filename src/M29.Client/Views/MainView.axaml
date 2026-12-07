@@ -92,10 +92,7 @@
                         <TextBlock DockPanel.Dock="Top" Text="M29" FontSize="20" FontWeight="SemiBold" Margin="20,20,20,16"
                                    Foreground="{DynamicResource M29.RailTextSelected}" AutomationProperties.Name="M29 Projektverktyg" />
                         <StackPanel DockPanel.Dock="Bottom" Margin="8,8,8,16" Spacing="4">
-                            <Border Classes="chip" Classes.success="{Binding IsStorageOnline}" Classes.danger="{Binding IsStorageOffline}" HorizontalAlignment="Left" Margin="12,0,0,4"
-                                    AutomationProperties.Name="{Binding StorageStatusText}" ToolTip.Tip="Anslutningen till Nextcloud, där filerna ligger">
-                                <TextBlock Text="{Binding StorageStatusText}" />
-                            </Border>
+                            <v:StorageStatusBadge HorizontalAlignment="Left" Margin="12,0,0,4" />
                             <TextBlock Text="{Binding CurrentUser.Name}" Classes="caption" Margin="12,0" TextTrimming="CharacterEllipsis"
                                        Foreground="{DynamicResource M29.RailText}" />
                             <Button Classes="ghost onrail themetoggle" Classes.dark="{Binding IsDarkTheme}" Command="{Binding ToggleThemeCommand}"
@@ -162,10 +159,7 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
-                        <Border DockPanel.Dock="Right" Classes="chip" Classes.success="{Binding IsStorageOnline}" Classes.danger="{Binding IsStorageOffline}"
-                                VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="{Binding StorageStatusText}">
-                            <TextBlock Text="{Binding StorageStatusText}" />
-                        </Border>
+                        <v:StorageStatusBadge DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="{Binding PageTitle}" Classes="h2" VerticalAlignment="Center"
                                    Foreground="{DynamicResource M29.RailTextSelected}" />
                     </DockPanel>

@@ -55,7 +55,7 @@ public static class OfferPdf
             {
                 row.RelativeItem().Column(brand =>
                 {
-                    brand.Item().Width(120).Height(60).AlignLeft().Image(Logo).FitArea();
+                    brand.Item().Width(120).Height(60).AlignLeft().Image(company?.Logo ?? Logo).FitArea();
                     foreach (var line in CompanyLines(company ?? new CompanyInfo(null, null, null, null, null)))
                     {
                         brand.Item().Text(line).FontSize(8).FontColor(Muted);

@@ -101,4 +101,63 @@ public class SettingsTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    private static readonly byte[] Png = Convert.FromHexString("89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082");
+
+    private static ByteArrayContent Body(byte[] content) => new(content);
+
+    [Fact]
+    public async Task Admin_uploads_a_logo_and_reads_it_back()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+
+        var put = await admin.PutAsync("/api/settings/logo", Body(Png), Ct);
+        var get = await admin.GetAsync("/api/settings/logo", Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, put.StatusCode);
+        Assert.Equal("image/png", get.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(Png, await get.Content.ReadAsByteArrayAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Removing_the_logo_makes_it_not_found()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+        await admin.PutAsync("/api/settings/logo", Body(Png), Ct);
+
+        var delete = await admin.DeleteAsync("/api/settings/logo", Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/settings/logo", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Logo_that_is_not_a_png_or_jpeg_is_rejected()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+
+        var response = await admin.PutAsync("/api/settings/logo", Body("GIF89a"u8.ToArray()), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logo_with_a_png_header_but_broken_data_is_rejected()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+
+        var response = await admin.PutAsync("/api/settings/logo", Body([.. Png[..8], .. new byte[50]]), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logo_over_one_megabyte_is_rejected()
+    {
+        var admin = await Fixture.LoginAsAdminAsync();
+
+        var response = await admin.PutAsync("/api/settings/logo", Body([.. Png, .. new byte[SettingsDto.MaxLogoBytes]]), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
