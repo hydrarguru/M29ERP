@@ -73,6 +73,7 @@ Om VPS:en redan kör nginx på port 80 och 443 kan inte Caddy ta samma portar. L
    ```
 
    `Upgrade` och `Connection` behövs för liveuppdateringen (`/api/hubs/board`).
+
 3. Kontrollera med `sudo nginx -t` och ladda om med `sudo systemctl reload nginx`.
 
 Inloggningsspärren räknar per klient-IP. Bakom nginx ser API:t nginx-adressen i stället för användarens, så alla användare delar då gränsen på 10 försök per minut. Detta är inte åtgärdat.
