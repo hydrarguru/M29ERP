@@ -6,6 +6,8 @@ services:
       dockerfile: deploy/Dockerfile.api
     restart: unless-stopped
     env_file: .env
+    environment:
+      ConnectionStrings__Default: "Server=${DB_HOST:?Set DB_HOST in deploy/.env};Port=${DB_PORT:-3306};Database=${DB_NAME:?Set DB_NAME in deploy/.env};User ID=${DB_USER:?Set DB_USER in deploy/.env};Password=${DB_PASSWORD:?Set DB_PASSWORD in deploy/.env}"
     networks: [m29]
     extra_hosts:
       - "host.docker.internal:host-gateway"
