@@ -32,6 +32,8 @@ public partial class LoginViewModel(IApiClient api, Action<UserDto> onLoggedIn, 
     [NotifyPropertyChangedFor(nameof(ConnectionText), nameof(IsConnected), nameof(IsOffline), nameof(IsChecking))]
     public partial bool? IsOnline { get; set; }
 
+    public string VersionText => AppVersion.Text;
+
     public bool IsConnected => IsOnline == true;
 
     public bool IsOffline => IsOnline == false;

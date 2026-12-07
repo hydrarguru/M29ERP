@@ -353,6 +353,34 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Storage_status_is_not_configured_when_the_api_says_so_even_if_it_answers()
+    {
+        var (main, api) = await LoggedIn();
+        api.StorageConfigured = false;
+        api.StorageOnline = false;
+
+        await main.RefreshStorageStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("Ej konfigurerad", main.StorageStateText);
+        Assert.True(main.IsStorageNotConfigured);
+        Assert.False(main.IsStorageOffline);
+        Assert.Contains("inte konfigurerat", main.StorageStatusTooltip);
+    }
+
+    [Fact]
+    public async Task Toggling_the_menu_collapses_and_expands_it()
+    {
+        var (main, _) = await LoggedIn();
+
+        main.ToggleNavCommand.Execute(null);
+        var collapsed = (main.IsNavCollapsed, main.NavToggleLabel);
+        main.ToggleNavCommand.Execute(null);
+
+        Assert.Equal((true, "Visa menyn"), collapsed);
+        Assert.False(main.IsNavCollapsed);
+    }
+
+    [Fact]
     public async Task Logging_out_clears_the_storage_status()
     {
         var (main, _) = await LoggedIn();

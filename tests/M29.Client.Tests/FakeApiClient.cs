@@ -18,6 +18,7 @@ public sealed class FakeApiClient : IApiClient
     public List<object> Calls { get; } = [];
     public Exception? NextError { get; set; }
     public bool StorageOnline { get; set; } = true;
+    public bool StorageConfigured { get; set; } = true;
     public bool ServerReachable { get; set; } = true;
     public FakeBoardLive Live { get; } = new();
     public int ColumnLoads { get; private set; }
@@ -125,7 +126,7 @@ public sealed class FakeApiClient : IApiClient
 
     public Task<bool> IsServerReachableAsync() => Task.FromResult(ServerReachable);
 
-    public Task<StorageStatusDto> GetStorageStatusAsync() => Get(new StorageStatusDto(StorageOnline));
+    public Task<StorageStatusDto> GetStorageStatusAsync() => Get(new StorageStatusDto(StorageOnline, StorageConfigured));
 
     public Task DeleteColumnAsync(int id) => Record(("delete-column", id), 0);
 

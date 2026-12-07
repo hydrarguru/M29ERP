@@ -37,6 +37,7 @@
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6,0,0" />
                 <Button Content="Snabbinloggning (utveckling)" Classes="ghost" Command="{Binding DevLoginCommand}" IsVisible="{Binding HasDevLogin}"
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                <TextBlock Text="{Binding VersionText}" Classes="muted caption" HorizontalAlignment="Center" Margin="0,12,0,0" AutomationProperties.Name="Programversion" />
             </StackPanel>
         </Border>
     </ScrollViewer>
