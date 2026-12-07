@@ -108,6 +108,37 @@ public partial class MainViewModel : ViewModelBase
         _ => StatusLevel.Warning,
     };
 
+    public StatusLevel CombinedStatusLevel
+    {
+        get
+        {
+            StatusLevel[] levels = [StorageLevel, ServerLevel];
+            if (levels.Contains(StatusLevel.Error)) return StatusLevel.Error;
+            return levels.Contains(StatusLevel.Warning) ? StatusLevel.Warning : StatusLevel.Ok;
+        }
+    }
+
+    public string CombinedStatusText => CombinedStatusLevel switch
+    {
+        StatusLevel.Ok => "Allt fungerar",
+        StatusLevel.Error => "Problem",
+        _ => "Kontrollera",
+    };
+
+    public string CombinedStatusTooltip => $"{ServerStatusTooltip}\n\n{StorageStatusTooltip}";
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(StorageLevel) or nameof(ServerLevel))
+        {
+            OnPropertyChanged(nameof(CombinedStatusLevel));
+            OnPropertyChanged(nameof(CombinedStatusText));
+        }
+
+        if (e.PropertyName is nameof(StorageStatusTooltip) or nameof(ServerStatusTooltip)) OnPropertyChanged(nameof(CombinedStatusTooltip));
+    }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ServerStateText), nameof(ServerStatusTooltip), nameof(ServerLevel))]
     public partial bool? ServerOnline { get; set; }

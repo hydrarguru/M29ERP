@@ -88,6 +88,9 @@
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="M29.TextMuted" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="M29.Card" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="M29.Border" />
+            <StaticResource x:Key="ToolTipBackground" ResourceKey="M29.Card" />
+            <StaticResource x:Key="ToolTipForeground" ResourceKey="M29.Text" />
+            <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="M29.BorderStrong" />
             <StaticResource x:Key="CalendarDatePickerBackground" ResourceKey="M29.Card" />
             <StaticResource x:Key="CalendarDatePickerBackgroundPointerOver" ResourceKey="M29.Card" />
             <StaticResource x:Key="CalendarDatePickerBackgroundFocused" ResourceKey="M29.Card" />
@@ -228,6 +231,9 @@
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="M29.TextMuted" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="M29.Card" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="M29.Border" />
+            <StaticResource x:Key="ToolTipBackground" ResourceKey="M29.Card" />
+            <StaticResource x:Key="ToolTipForeground" ResourceKey="M29.Text" />
+            <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="M29.BorderStrong" />
             <StaticResource x:Key="CalendarDatePickerBackground" ResourceKey="M29.Card" />
             <StaticResource x:Key="CalendarDatePickerBackgroundPointerOver" ResourceKey="M29.Card" />
             <StaticResource x:Key="CalendarDatePickerBackgroundFocused" ResourceKey="M29.Card" />

@@ -403,6 +403,40 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Combined_status_is_ok_when_both_connections_are_ok()
+    {
+        var (main, _) = await LoggedIn();
+
+        Assert.Equal(StatusLevel.Ok, main.CombinedStatusLevel);
+    }
+
+    [Fact]
+    public async Task Combined_status_is_a_warning_when_storage_is_not_configured()
+    {
+        var (main, api) = await LoggedIn();
+        api.StorageConfigured = false;
+
+        await main.RefreshStorageStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(StatusLevel.Warning, main.CombinedStatusLevel);
+    }
+
+    [Fact]
+    public async Task Combined_status_is_an_error_when_either_connection_is_down_and_the_tooltip_lists_both()
+    {
+        var (main, api) = await LoggedIn();
+        api.ServerReachable = false;
+        api.StorageConfigured = false;
+
+        await main.RefreshServerStatusAsync(TestContext.Current.CancellationToken);
+        await main.RefreshStorageStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(StatusLevel.Error, main.CombinedStatusLevel);
+        Assert.Contains("Server (API)", main.CombinedStatusTooltip);
+        Assert.Contains("Nextcloud (filservern)", main.CombinedStatusTooltip);
+    }
+
+    [Fact]
     public async Task Logging_out_clears_the_server_status()
     {
         var (main, _) = await LoggedIn();
