@@ -77,7 +77,7 @@
         <Style Selector="Border#Rail.collapsed">
             <Setter Property="Width" Value="64" />
         </Style>
-        <Style Selector="Border#Rail.collapsed TextBlock">
+        <Style Selector="Border#Rail.collapsed :is(Panel) > TextBlock">
             <Setter Property="IsVisible" Value="False" />
         </Style>
         <Style Selector="Border#Rail.collapsed Border.badge > Grid">
@@ -113,16 +113,16 @@
                                        Foreground="{DynamicResource M29.RailTextSelected}" AutomationProperties.Name="M29 Projektverktyg" />
                             <Button Grid.Column="1" Classes="ghost onrail" Command="{Binding ToggleNavCommand}" ToolTip.Tip="{Binding NavToggleLabel}"
                                     AutomationProperties.Name="{Binding NavToggleLabel}">
-                                <Panel>
-                                    <PathIcon Data="{StaticResource Icon.ChevronLeft}" Width="16" Height="16" IsVisible="{Binding !IsNavCollapsed}" />
-                                    <PathIcon Data="{StaticResource Icon.ChevronRight}" Width="16" Height="16" IsVisible="{Binding IsNavCollapsed}" />
-                                </Panel>
+                                <PathIcon Data="{StaticResource Icon.Menu}" Width="18" Height="18" />
                             </Button>
                         </Grid>
                         <StackPanel DockPanel.Dock="Bottom" Margin="8,8,8,16" Spacing="4">
-                            <v:StatusBadge Title="Server" State="{Binding ServerStateText}" Tip="{Binding ServerStatusTooltip}" Level="{Binding ServerLevel}" Margin="4,0" />
+                            <v:StatusBadge Title="Server" State="{Binding ServerStateText}" Tip="{Binding ServerStatusTooltip}" Level="{Binding ServerLevel}" Margin="4,0"
+                                           IsVisible="{Binding !IsNavCollapsed}" />
                             <v:StatusBadge Title="Nextcloud" State="{Binding StorageStateText}" Tip="{Binding StorageStatusTooltip}" Level="{Binding StorageLevel}"
-                                           ShowState="{Binding !IsStorageNotConfigured}" Margin="4,0,4,4" />
+                                           ShowState="{Binding !IsStorageNotConfigured}" Margin="4,0,4,4" IsVisible="{Binding !IsNavCollapsed}" />
+                            <v:StatusBadge Title="Status" State="{Binding CombinedStatusText}" Tip="{Binding CombinedStatusTooltip}" Level="{Binding CombinedStatusLevel}"
+                                           ShowState="False" Margin="4,0,4,4" IsVisible="{Binding IsNavCollapsed}" />
                             <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,8,12,12" ToolTip.Tip="{Binding CurrentUser.Name}">
                                 <PathIcon Data="{StaticResource Icon.Person}" Width="16" Height="16" Foreground="{DynamicResource M29.RailText}" />
                                 <TextBlock Text="{Binding CurrentUser.Name}" FontSize="{StaticResource M29.FontBody}" FontWeight="SemiBold"
