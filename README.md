@@ -38,7 +38,7 @@ Requires the .NET SDK from `global.json` and Docker. 5 steps.
    - `DOMAIN=http://localhost`
    - `Jwt__Key`: generate with `openssl rand -base64 48`
    - `Admin__Username` and `Admin__Password` (at least 8 characters, used only while the database is empty)
-   - `LOCAL_DB_PASSWORD` and the same password in `ConnectionStrings__Default=Server=db;Port=3306;Database=m29erp;User ID=m29erp;Password=<password>`
+   - `DB_HOST=db`, and `LOCAL_DB_PASSWORD` plus the same password in `DB_PASSWORD`
    - Leave the `Nextcloud__*` variables empty and set `Files__Root` to a folder for local file storage
 
 3. Start MariaDB, the API and Caddy. The API waits for the database.

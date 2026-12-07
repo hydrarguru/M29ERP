@@ -35,7 +35,7 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
    | Variabel                                                      | Innehåll                                                                        |
    | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
    | `DOMAIN`                                                      | Domänen Caddy ger certifikat till                                               |
-   | `ConnectionStrings__Default`                                  | Anslutning till MariaDB, med lösenordet från steg 1                             |
+   | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`     | Anslutning till MariaDB, med lösenordet från steg 1. Compose bygger anslutningssträngen av dem |
    | `Jwt__Key`                                                    | Minst 32 slumpade byte (`openssl rand -base64 48`). API:t startar inte utan den |
    | `Admin__Username`, `Admin__Password`                          | Första administratören, används bara när användartabellen är tom                |
    | `Nextcloud__Url`, `Nextcloud__User`, `Nextcloud__AppPassword` | Se avsnittet Nextcloud                                                          |
@@ -104,7 +104,8 @@ Profilen `local-db` lägger till en MariaDB-container (`db`) i Docker Compose, s
 1. Sätt följande i `deploy/.env`, utöver `DOMAIN=http://localhost`, `Jwt__Key`, `Admin__*` och `Files__Root`:
 
    ```
-   ConnectionStrings__Default=Server=db;Port=3306;Database=m29erp;User ID=m29erp;Password=<lösenord>
+   DB_HOST=db
+   DB_PASSWORD=<lösenord>
    LOCAL_DB_PASSWORD=<samma lösenord>
    ```
 
