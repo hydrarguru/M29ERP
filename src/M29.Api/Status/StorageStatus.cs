@@ -10,6 +10,8 @@ public sealed class StorageStatus(IFileStore store, TimeProvider time)
     private DateTimeOffset _checkedAt = DateTimeOffset.MinValue;
     private bool _online;
 
+    public bool IsConfigured => store is not LocalFileStore;
+
     public async Task<bool> IsOnlineAsync()
     {
         await _gate.WaitAsync();

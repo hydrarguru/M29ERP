@@ -27,6 +27,17 @@ public partial class MainViewModel : ViewModelBase
         if (api.RestoreSession() is { } user) OnLoggedIn(user);
     }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NavToggleLabel))]
+    public partial bool IsNavCollapsed { get; set; }
+
+    public string NavToggleLabel => IsNavCollapsed ? "Visa menyn" : "Dölj menyn";
+
+    [RelayCommand]
+    private void ToggleNav() => IsNavCollapsed = !IsNavCollapsed;
+
+    public string VersionText => AppVersion.Text;
+
     public bool IsDarkTheme => _theme.IsDark;
 
     public string ThemeToggleLabel => IsDarkTheme ? "Byt till ljust tema" : "Byt till mörkt tema";
@@ -49,14 +60,18 @@ public partial class MainViewModel : ViewModelBase
     public partial UserDto? CurrentUser { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StorageStateText), nameof(StorageStatusText), nameof(StorageStatusTooltip), nameof(IsStorageOnline), nameof(IsStorageOffline), nameof(IsStorageUnknown))]
+    [NotifyPropertyChangedFor(nameof(StorageStateText), nameof(StorageStatusText), nameof(StorageStatusTooltip), nameof(IsStorageOnline), nameof(IsStorageOffline), nameof(IsStorageUnknown), nameof(IsStorageNotConfigured))]
     public partial bool? StorageOnline { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StorageStateText), nameof(StorageStatusText), nameof(StorageStatusTooltip), nameof(IsStorageOnline), nameof(IsStorageOffline), nameof(IsStorageUnknown), nameof(IsStorageNotConfigured))]
+    public partial bool StorageConfigured { get; set; } = true;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StorageStatusTooltip))]
     public partial DateTime? StorageCheckedAt { get; set; }
 
-    public string StorageStateText => StorageOnline switch
+    public string StorageStateText => !StorageConfigured ? "Ej konfigurerad" : StorageOnline switch
     {
         true => "Uppkopplad",
         false => "Ej uppkopplad",
@@ -68,7 +83,7 @@ public partial class MainViewModel : ViewModelBase
     public string StorageStatusTooltip => string.Join('\n',
         "Nextcloud (filservern)",
         $"Status: {StorageStateText}",
-        StorageOnline switch
+        !StorageConfigured ? "Nextcloud är inte konfigurerat. Filer sparas lokalt på servern." : StorageOnline switch
         {
             true => "Filer kan öppnas och sparas.",
             false => "Filer kan inte öppnas eller sparas just nu.",
@@ -77,18 +92,21 @@ public partial class MainViewModel : ViewModelBase
         StorageCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu",
         $"Kontrolleras var {StorageStatusInterval.TotalSeconds:0}:e sekund");
 
-    public bool IsStorageOnline => StorageOnline == true;
+    public bool IsStorageOnline => StorageConfigured && StorageOnline == true;
 
-    public bool IsStorageOffline => StorageOnline == false;
+    public bool IsStorageOffline => StorageConfigured && StorageOnline == false;
 
-    public bool IsStorageUnknown => StorageOnline is null;
+    public bool IsStorageUnknown => StorageConfigured && StorageOnline is null;
+
+    public bool IsStorageNotConfigured => !StorageConfigured;
 
     public async Task RefreshStorageStatusAsync(CancellationToken token = default)
     {
-        bool? online = null;
-        await ErrorMessages.RunAsync(async () => online = (await _api.GetStorageStatusAsync()).Online);
+        StorageStatusDto? status = null;
+        await ErrorMessages.RunAsync(async () => status = await _api.GetStorageStatusAsync());
         if (token.IsCancellationRequested) return;
-        StorageOnline = online;
+        StorageConfigured = status?.Configured ?? true;
+        StorageOnline = status?.Online;
         StorageCheckedAt = DateTime.Now;
     }
 
@@ -104,6 +122,7 @@ public partial class MainViewModel : ViewModelBase
         _storagePolling?.Cancel();
         _storagePolling = null;
         StorageOnline = null;
+        StorageConfigured = true;
         StorageCheckedAt = null;
     }
 

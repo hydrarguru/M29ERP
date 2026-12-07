@@ -71,6 +71,16 @@
             <Setter Property="RenderTransform" Value="rotate(0deg) scale(1)" />
         </Style>
 
+        <Style Selector="Border#Rail.collapsed">
+            <Setter Property="Width" Value="64" />
+        </Style>
+        <Style Selector="Border#Rail.collapsed TextBlock">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Border#Rail.collapsed Border.badge > Grid">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+
         <Style Selector="Border#TopBar, Border#BottomBar">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -87,14 +97,32 @@
     <Panel Container.Name="shell" Container.Sizing="Width">
         <DockPanel>
             <Panel DockPanel.Dock="Left" IsVisible="{Binding CurrentUser, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <Border x:Name="Rail" Width="200" Background="{DynamicResource M29.Rail}">
+                <Border x:Name="Rail" Width="200" Background="{DynamicResource M29.Rail}" Classes.collapsed="{Binding IsNavCollapsed}">
+                    <Border.Transitions>
+                        <Transitions>
+                            <DoubleTransition Property="Width" Duration="0:0:0.15" />
+                        </Transitions>
+                    </Border.Transitions>
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="M29" FontSize="20" FontWeight="SemiBold" Margin="20,20,20,16"
-                                   Foreground="{DynamicResource M29.RailTextSelected}" AutomationProperties.Name="M29 Projektverktyg" />
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="20,20,8,16">
+                            <TextBlock Text="M29" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource M29.RailTextSelected}" AutomationProperties.Name="M29 Projektverktyg" />
+                            <Button Grid.Column="1" Classes="ghost onrail" Command="{Binding ToggleNavCommand}" ToolTip.Tip="{Binding NavToggleLabel}"
+                                    AutomationProperties.Name="{Binding NavToggleLabel}">
+                                <Panel>
+                                    <PathIcon Data="{StaticResource Icon.ChevronLeft}" Width="16" Height="16" IsVisible="{Binding !IsNavCollapsed}" />
+                                    <PathIcon Data="{StaticResource Icon.ChevronRight}" Width="16" Height="16" IsVisible="{Binding IsNavCollapsed}" />
+                                </Panel>
+                            </Button>
+                        </Grid>
                         <StackPanel DockPanel.Dock="Bottom" Margin="8,8,8,16" Spacing="4">
-                            <v:StorageStatusBadge HorizontalAlignment="Left" Margin="12,0,0,4" />
-                            <TextBlock Text="{Binding CurrentUser.Name}" Classes="caption" Margin="12,0" TextTrimming="CharacterEllipsis"
-                                       Foreground="{DynamicResource M29.RailText}" />
+                            <v:StorageStatusBadge HorizontalAlignment="Stretch" Margin="4,0,4,4" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,8,12,12" ToolTip.Tip="{Binding CurrentUser.Name}">
+                                <PathIcon Data="{StaticResource Icon.Person}" Width="16" Height="16" Foreground="{DynamicResource M29.RailText}" />
+                                <TextBlock Text="{Binding CurrentUser.Name}" FontSize="{StaticResource M29.FontBody}" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="140" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource M29.RailTextSelected}" />
+                            </StackPanel>
                             <Button Classes="ghost onrail themetoggle" Classes.dark="{Binding IsDarkTheme}" Command="{Binding ToggleThemeCommand}"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTip.Tip="{Binding ThemeToggleLabel}"
                                     AutomationProperties.Name="{Binding ThemeToggleLabel}">
@@ -106,19 +134,21 @@
                                     <TextBlock Text="Tema" />
                                 </StackPanel>
                             </Button>
-                            <Button Classes="ghost onrail" Command="{Binding LogoutCommand}" HorizontalAlignment="Stretch"
+                            <Button Classes="ghost onrail" Command="{Binding LogoutCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="Logga ut"
                                     HorizontalContentAlignment="Left">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <PathIcon Data="{StaticResource Icon.Logout}" Width="16" Height="16" />
                                     <TextBlock Text="Logga ut" />
                                 </StackPanel>
                             </Button>
+                            <TextBlock Text="{Binding VersionText}" Classes="caption" Margin="12,4,12,0" Foreground="{DynamicResource M29.RailText}"
+                                       Opacity="0.7" AutomationProperties.Name="Programversion" />
                         </StackPanel>
                         <ListBox Classes="nav rail" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}" Tapped="OnNavActivated" KeyDown="OnNavKeyDown"
                                  AutomationProperties.Name="Huvudmeny">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:NavItem">
-                                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,9">
+                                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,9" ToolTip.Tip="{Binding Label}">
                                         <PathIcon Data="{Binding IconKey, Converter={x:Static v:DisplayText.IconConverter}}" Width="18" Height="18" />
                                         <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     </StackPanel>
@@ -159,7 +189,7 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
-                        <v:StorageStatusBadge DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <v:StorageStatusBadge DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" MinWidth="220" />
                         <TextBlock Text="{Binding PageTitle}" Classes="h2" VerticalAlignment="Center"
                                    Foreground="{DynamicResource M29.RailTextSelected}" />
                     </DockPanel>

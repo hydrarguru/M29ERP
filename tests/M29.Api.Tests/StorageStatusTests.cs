@@ -84,6 +84,25 @@ public class StorageStatusTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Status_is_not_configured_when_files_are_stored_locally()
+    {
+        var client = await LoginWithAsync(new LocalFileStore(Path.Combine(Path.GetTempPath(), $"m29-status-{Guid.NewGuid():N}")));
+
+        var status = await GetAsync(client);
+
+        Assert.False(status!.Configured);
+        Assert.False(status.Online);
+    }
+
+    [Fact]
+    public async Task Status_is_configured_for_a_remote_store()
+    {
+        var client = await LoginWithAsync(new CountingStore(online: true));
+
+        Assert.True((await GetAsync(client))!.Configured);
+    }
+
+    [Fact]
     public async Task Status_requires_login()
     {
         var response = await Fixture.CreateClient().GetAsync("/api/status/storage", Ct);
