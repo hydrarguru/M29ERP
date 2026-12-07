@@ -24,7 +24,8 @@ public record OfferRowDto(
     decimal? MarkupPercent,
     decimal UnitPrice,
     decimal Amount,
-    int? SupplierQuoteId = null);
+    int? SupplierQuoteId = null,
+    decimal VatPercent = SettingsDto.DefaultVatPercent);
 
 public record OfferDto(
     int Id,
@@ -43,7 +44,7 @@ public record OfferDto(
     int PaymentDays = 30,
     decimal VatPercent = 25m);
 
-public record SaveOfferRowRequest(string Kind, string Description, decimal Quantity, decimal Price, decimal MarkupPercent, int? SupplierQuoteId = null);
+public record SaveOfferRowRequest(string Kind, string Description, decimal Quantity, decimal Price, decimal MarkupPercent, int? SupplierQuoteId = null, decimal VatPercent = SettingsDto.DefaultVatPercent);
 
 public record CreateOfferRequest(int? CopyFromOfferId);
 

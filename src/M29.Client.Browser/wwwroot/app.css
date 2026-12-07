@@ -1,41 +1,43 @@
 .avalonia-splash {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    pointer-events: none;
-    background: #FBFCFD;
-    color: #18212B;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+  background: #fbfcfd;
+  color: #18212b;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 .avalonia-splash .wordmark {
-    font-size: 2.5rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+  font-size: 2.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .avalonia-splash .product {
-    font-size: 1rem;
-    color: #5B6B7A;
+  font-size: 1rem;
+  color: #5b6b7a;
 }
 
 @media (prefers-color-scheme: dark) {
-    .avalonia-splash {
-        background: #151B22;
-        color: #E3E9EF;
-    }
+  .avalonia-splash {
+    background: #151b22;
+    color: #e3e9ef;
+  }
 
-    .avalonia-splash .product {
-        color: #8C9BAA;
-    }
+  .avalonia-splash .product {
+    color: #8c9baa;
+  }
 }
 
 .avalonia-splash.splash-close {
-    transition: opacity 200ms, display 200ms;
-    display: none;
-    opacity: 0;
+  transition:
+    opacity 200ms,
+    display 200ms;
+  display: none;
+  opacity: 0;
 }

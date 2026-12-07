@@ -63,10 +63,12 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 1: Kontrakt, mappnamn och filregler
 
 **Files:**
+
 - Create: `src/M29.Contracts/Files.cs`, `src/M29.Api/Files/FolderNames.cs`, `src/M29.Api/Files/FileRules.cs`
 - Test: `tests/M29.Api.Tests/FolderNamesTests.cs`, `tests/M29.Api.Tests/FileRulesTests.cs` (rena enhetstester)
 
 **Interfaces:**
+
 - Produces in `M29.Contracts`:
   - `static class FileFolder` med strängkonstanterna `Images = "images"`, `Mail = "mail"`, `SupplierOffers = "supplier-offers"`, `Offers = "offers"`, `Reports = "reports"`, och `static IReadOnlyList<string> All`. De är nycklar i API-vägen.
   - `FileDto(string Name, long Size, DateTime ModifiedUtc, string? Subject, string? Sender, DateTime? SentAt)` (de tre sista är bara satta för mejl).
@@ -97,10 +99,12 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 2: `IFileStore` och lokal disk
 
 **Files:**
+
 - Create: `src/M29.Api/Files/IFileStore.cs`, `src/M29.Api/Files/LocalFileStore.cs`
 - Test: `tests/M29.Api.Tests/FileStoreContract.cs` (abstrakt, delas av Task 3), `tests/M29.Api.Tests/LocalFileStoreTests.cs`
 
 **Interfaces:**
+
 - Produces:
   - `record StoredItem(string Name, bool IsFolder, long Size, DateTime ModifiedUtc)`
   - `class FileStoreException(string message, Exception? inner = null) : Exception` (lagret nåddes inte eller nekade)
@@ -121,11 +125,13 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 3: Nextcloud via WebDAV
 
 **Files:**
+
 - Create: `src/M29.Api/Files/NextcloudFileStore.cs`
 - Modify: `src/M29.Api/Files/FileStoreSetup.cs` (registrera, `AddHttpClient`)
 - Test: `tests/M29.Api.Tests/NextcloudFileStoreTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 2.
 - Produces: `NextcloudFileStore(HttpClient http, string baseUrl, string user, string appPassword) : IFileStore`. Alla anrop går till `{baseUrl}/remote.php/dav/files/{user}/{path}` med Basic-autentisering. Varje segment kodas med `Uri.EscapeDataString`. Konfiguration: `Nextcloud:Url`, `Nextcloud:User`, `Nextcloud:AppPassword` (alla tre krävs när `Url` är satt, annars start-fel).
   - `ListAsync`: `PROPFIND` med `Depth: 1`, tolkar `multistatus` (`d:href`, `d:getcontentlength`, `d:getlastmodified`, `d:resourcetype/d:collection`) med `System.Xml.Linq`, hoppar över mappen själv, avkodar `href` med `Uri.UnescapeDataString`. 404 → tom lista.
@@ -148,11 +154,13 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 4: Uppdragets mappar
 
 **Files:**
+
 - Create: `src/M29.Api/Files/JobFolders.cs`
 - Modify: `src/M29.Api/Jobs/JobEndpoints.cs` (skapa mapparna efter att uppdraget skapats), `src/M29.Api/Program.cs` (`AddSingleton<JobFolders>`)
 - Test: `tests/M29.Api.Tests/JobFoldersTests.cs` (mot `LocalFileStore`), tillägg i `tests/M29.Api.Tests/JobTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 1 och 2.
 - Produces `JobFolders(IFileStore store)`:
   - `Task<string> EnsureAsync(int customerNumber, string customerName, string jobNumber, string jobTitle, string folderKey)` → sökvägen `M29 ERP/<kundmapp>/<uppdragsmapp>/<undermapp>`. Hittar befintlig mapp på prefixet `"{customerNumber} "` respektive `"{jobNumber} "` (första träffen i namnordning), annars skapas den med `FolderNames`. Skapar alltid alla fem undermappar när uppdragsmappen skapas, och den begärda undermappen om den saknas.
@@ -175,11 +183,13 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 5: Fil-API
 
 **Files:**
+
 - Create: `src/M29.Api/Files/FileEndpoints.cs`
 - Modify: `src/M29.Api/Program.cs` (`api.MapFileEndpoints()`)
 - Test: `tests/M29.Api.Tests/FileTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 1, 2 och 4, `JobEndpoints.FindAsync`, `CustomerEndpoints.FindAsync`.
 - Produces endpoints (alla kräver inloggning), `{folder}` är en `FileFolder`-nyckel:
   - `GET /api/jobs/{jobId}/files/{folder}` → `IReadOnlyList<FileDto>` (bara filer, sorterade på namn). 404 för okänt uppdrag eller okänd mapp.
@@ -206,11 +216,13 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 6: Mejlimport (.eml och .msg)
 
 **Files:**
+
 - Create: `src/M29.Api/Db/Migrations/0005_job_mails.sql`, `src/M29.Api/Files/MailMetadata.cs`
 - Modify: `src/M29.Api/M29.Api.csproj` (MimeKit, MsgReader), `src/M29.Api/Files/FileEndpoints.cs` (mejlgrenen), `tests/M29.Api.Tests/ApiFixture.cs` (`ResetAsync` tömmer `job_mails` före `jobs`)
 - Test: `tests/M29.Api.Tests/MailImportTests.cs`, testfiler `tests/M29.Api.Tests/Samples/sample.eml` och `sample.msg`
 
 **Interfaces:**
+
 - Consumes: Task 5.
 - Produces: `record MailInfo(string Subject, string Sender, DateTime? SentAtUtc)` och `static class MailMetadata { static MailInfo Read(string fileName, Stream content) }` som läser `.eml` med MimeKit (`MimeMessage.Load`, rubrik, `From` som `Namn <adress>`, `Date` som UTC) och `.msg` med MsgReader. Okänd eller trasig fil kastar `InvalidDataException`. Saknad rubrik blir `"(ingen rubrik)"`.
 - Schema: `job_mails(id, job_id INT FK jobs, file_name VARCHAR(255), subject VARCHAR(500), sender VARCHAR(500), sent_at DATETIME(6) NULL, UNIQUE KEY (job_id, file_name))`. `utf8mb4_swedish_ci`.
@@ -231,11 +243,13 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 7: Länkar
 
 **Files:**
+
 - Create: `src/M29.Api/Db/Migrations/0006_job_links.sql`, `src/M29.Api/Files/LinkEndpoints.cs`
 - Modify: `src/M29.Api/Program.cs` (`api.MapLinkEndpoints()`), `tests/M29.Api.Tests/ApiFixture.cs` (`ResetAsync` tömmer `job_links` före `jobs`)
 - Test: `tests/M29.Api.Tests/LinkTests.cs`
 
 **Interfaces:**
+
 - Consumes: `JobLinkDto`, `SaveJobLinkRequest` (Task 1).
 - Schema: `job_links(id, job_id INT FK jobs, url VARCHAR(2000), description VARCHAR(200) NULL, created_at DATETIME(6), KEY (job_id))`.
 - Produces (inloggad):
@@ -253,11 +267,13 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 8: API-klient och FilesViewModel
 
 **Files:**
+
 - Modify: `src/M29.Client/Api/IApiClient.cs`, `src/M29.Client/Api/HttpApiClient.cs`, `src/M29.Client/Api/ClientJson.cs` (`[JsonSerializable]` för `FileDto`, `IReadOnlyList<FileDto>`, `JobLinkDto`, `IReadOnlyList<JobLinkDto>`, `SaveJobLinkRequest`), `src/M29.Client/ViewModels/ErrorMessages.cs` (502 och 413), `tests/M29.Client.Tests/FakeApiClient.cs`
 - Create: `src/M29.Client/ViewModels/FilesViewModel.cs`
 - Test: `tests/M29.Client.Tests/FilesViewModelTests.cs`
 
 **Interfaces:**
+
 - Consumes: endpoints från Task 5–7.
 - Produces in `IApiClient`:
   - `Task<IReadOnlyList<FileDto>> GetFilesAsync(int jobId, string folder)`
@@ -289,11 +305,13 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 9: Vy och koppling
 
 **Files:**
+
 - Create: `src/M29.Client/Views/FilesView.axaml`, `src/M29.Client/Views/FilesView.axaml.cs`
 - Modify: `src/M29.Client/ViewLocator.cs` (`FilesViewModel => new FilesView()`), `src/M29.Client/ViewModels/JobEditViewModel.cs` (parametern `Action<JobDto>? openFiles = null` och `OpenFilesCommand`), `src/M29.Client/Views/JobEditView.axaml` (knappen "Filer och länkar" bredvid offertknappen, bara för befintligt uppdrag), `src/M29.Client/ViewModels/MainViewModel.cs` (`OpenFiles` som `OpenOffers`)
 - Test: `tests/M29.Client.Tests/JobEditViewModelTests.cs`, `tests/M29.Client.Tests/MainViewModelTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 8, samma mönster som `OffersView.axaml.cs` (`OnDownloadPdfClick`, `SaveFilePickerAsync`).
 - Produces: `FilesView` med `TabControl` (Bilder, Mejl, Leverantörsofferter, Länkar). Varje filflik har listan (namn, storlek i KB/MB med decimalkomma, datum, och för mejl rubrik, avsändare och datum), knapparna "Ladda upp" (`StorageProvider.OpenFilePickerAsync`, läser filen till `byte[]`, filtypsfilter per flik), "Ladda ner" (`SaveFilePickerAsync` med filens namn) och "Ta bort" (med bekräftelse "Ta bort {namn}?"). Bildfliken visar förhandsvisning av vald bild (`Bitmap` av nedladdade bytes, i code-behind). Länkfliken har adressfält, beskrivning, "Lägg till" och en klickbar lista (`TopLevel.Launcher.LaunchUriAsync`) med "Ta bort".
 - Produces: `JobEditViewModel.OpenFilesCommand` och `MainViewModel` som öppnar `FilesViewModel` med tillbaka till uppdraget.
@@ -307,6 +325,7 @@ tests/M29.Client.Tests/FilesViewModelTests.cs
 ### Task 10: Drift och slutkontroll
 
 **Files:**
+
 - Modify: `deploy/.env.example` (`Nextcloud__Url=`, `Nextcloud__User=`, `Nextcloud__AppPassword=` tomma, med kommentar), `docs/deploy.md` (avsnittet Nextcloud), `docs/design.md`, `TODO.md`
 
 - [ ] **Step 1:** `docs/deploy.md`: nytt avsnitt "Nextcloud" med att skapa ett tjänstekonto, skapa ett app-lösenord under Inställningar → Säkerhet i Nextcloud, lägga de tre variablerna i `deploy/.env` på VPS:en (aldrig i chatt eller repo), och att API:t vägrar starta utan `Nextcloud__Url` eller `Files__Root`. Notera att utan Nextcloud-variablerna används `Files__Root`, som i Docker bara är tillfällig lagring.

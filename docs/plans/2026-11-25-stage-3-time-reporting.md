@@ -51,10 +51,12 @@ tests/M29.Client.Tests/TimeReportViewModelTests.cs
 ### Task 1: Kontrakt och budgetgränser
 
 **Files:**
+
 - Create: `src/M29.Contracts/TimeEntries.cs`
 - Test: `tests/M29.Api.Tests/TimeBudgetTests.cs` (ren enhetstest)
 
 **Interfaces:**
+
 - Produces records:
   - `TimeEntryDto(int Id, int UserId, string UserName, int JobId, string JobNumber, string JobTitle, DateOnly Date, decimal Hours, string Activity, string? Comment, int Version)`
   - `SaveTimeEntryRequest(int? UserId, int JobId, DateOnly Date, decimal Hours, string Activity, string? Comment)`. `UserId == null` betyder den inloggade.
@@ -81,11 +83,13 @@ tests/M29.Client.Tests/TimeReportViewModelTests.cs
 ### Task 2: Schema och tidrapport-API
 
 **Files:**
+
 - Create: `src/M29.Api/Db/Migrations/0004_time_entries.sql`, `src/M29.Api/TimeEntries/TimeEntryEndpoints.cs`
 - Modify: `src/M29.Api/Program.cs` (`api.MapTimeEntryEndpoints()`), `tests/M29.Api.Tests/ApiFixture.cs` (`ResetAsync` tömmer `time_entries` först)
 - Test: `tests/M29.Api.Tests/TimeEntryTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 1, `JobNumber.Stockholm`, `AuthSetup`, `Roles`.
 - Produces endpoints (alla kräver inloggning):
   - `GET /api/time-entries?userId=&jobId=&from=&to=`: alla filter valfria, `from`/`to` inklusiva. Sorterad på datum och sedan id.
@@ -95,6 +99,7 @@ tests/M29.Client.Tests/TimeReportViewModelTests.cs
   - 403 när en Employee anger en annan `UserId` eller ändrar eller tar bort en annans rad. 404 för okänd rad.
 
 Schema (`utf8mb4_swedish_ci`, som 0003):
+
 - `time_entries(id, user_id INT FK users, job_id INT FK jobs, work_date DATE, hours DECIMAL(4,2), activity VARCHAR(100), comment TEXT NULL, created_at DATETIME(6), version INT DEFAULT 1, KEY (job_id), KEY (user_id, work_date))`
 
 Validering (400): okänt uppdrag, okänd eller inaktiv användare, `Hours <= 0`, över 24 eller fler än två decimaler, datum efter dagens datum i Stockholm, tom aktivitet eller längre än 100 tecken, kommentar längre än 2 000 tecken, och när personens summa för dagen blir över 24 (vid ändring räknas raden själv inte med). Aktivitet och kommentar trimmas, och tom kommentar sparas som `null`.
@@ -119,11 +124,13 @@ Validering (400): okänt uppdrag, okänd eller inaktiv användare, `Hours <= 0`,
 ### Task 3: Uppdragets tid mot budget
 
 **Files:**
+
 - Create: `src/M29.Api/TimeEntries/JobHoursEndpoints.cs`
 - Modify: `src/M29.Api/Program.cs` (`api.MapJobHoursEndpoints()`)
 - Test: `tests/M29.Api.Tests/JobHoursTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 1 och 2, tabellerna `offers` och `offer_rows` från etapp 2.
 - Produces: `GET /api/jobs/hours?jobId=` (inloggad) → `IReadOnlyList<JobHoursDto>`, en per uppdrag (bara det uppdraget om `jobId` anges). `ReportedHours` = summan av uppdragets tidrader. `OfferedHours` = summan av `quantity` på `Labour`-raderna i den godkända offerten, 0 om den saknar arbetsrader och `null` om ingen offert är godkänd. `ExtraHours` = 0. `BudgetHours` och `Level` från `TimeBudget`.
 
@@ -142,11 +149,13 @@ Validering (400): okänt uppdrag, okänd eller inaktiv användare, `Hours <= 0`,
 ### Task 4: API-klient och sidan Tid
 
 **Files:**
+
 - Modify: `src/M29.Client/Api/IApiClient.cs`, `src/M29.Client/Api/HttpApiClient.cs`, `src/M29.Client/Api/ClientJson.cs`, `tests/M29.Client.Tests/FakeApiClient.cs`, `src/M29.Client/ViewModels/MainViewModel.cs` (`ShowTimeCommand`), `src/M29.Client/Views/MainView.axaml` (knappen "Tid" efter "Kunder"), `src/M29.Client/ViewLocator.cs`
 - Create: `src/M29.Client/ViewModels/TimeReportViewModel.cs`, `src/M29.Client/Views/TimeReportView.axaml(.cs)`
 - Test: `tests/M29.Client.Tests/TimeReportViewModelTests.cs`, `tests/M29.Client.Tests/MainViewModelTests.cs`
 
 **Interfaces:**
+
 - Consumes: endpoints från Task 2 och 3.
 - Produces in `IApiClient`:
   - `Task<IReadOnlyList<TimeEntryDto>> GetTimeEntriesAsync(int? userId, int? jobId, DateOnly? from, DateOnly? to)`
@@ -165,6 +174,7 @@ Validering (400): okänt uppdrag, okänd eller inaktiv användare, `Hours <= 0`,
   - `string? Error`
 
 Svensk text:
+
 - Rubrik: "Tidrapport". Fält: Person, Datum, Uppdrag ("{nr} {titel}"), Timmar, Aktivitet, Kommentar.
 - Knappar: "Föregående dag", "Nästa dag", "Spara", "Ändra", "Avbryt", "Ta bort". Summa: "Summa: 7,50 h".
 - 409: "Tidraden har ändrats av någon annan. Dagen har laddats om."
@@ -187,16 +197,19 @@ Svensk text:
 ### Task 5: Budget på uppdraget och tavlan
 
 **Files:**
+
 - Modify: `src/M29.Client/ViewModels/JobEditViewModel.cs`, `src/M29.Client/Views/JobEditView.axaml`, `src/M29.Client/ViewModels/BoardViewModel.cs` (`JobCardViewModel` får `JobHoursDto? hours = null`), `src/M29.Client/Views/BoardView.axaml`, `src/M29.Client/Views/DisplayText.cs` (`BudgetBrush`-konverter)
 - Test: `tests/M29.Client.Tests/JobEditViewModelTests.cs`, `tests/M29.Client.Tests/BoardViewModelTests.cs`, `tests/M29.Client.Tests/DisplayTextTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 4.
 - Produces på `JobEditViewModel`: `JobHoursDto? Hours`, `string? HoursText`, `ObservableCollection<TimeEntryDto> TimeEntries`. Laddas för befintligt uppdrag vid varje `LoadAsync`, också när formulärets fält inte laddas om, eftersom ett godkännande på offertsidan ändrar budgeten.
 - Produces på `JobCardViewModel`: `string? HoursText` och `string Level` (`None` utan data).
 - Produces: `DisplayText.BudgetBrush` (`None`/`Ok` grå, `Warning` gul `#B54708`, `Over` röd `#B42318`, samma röda som "Försenad").
 
 Text:
+
 - Uppdrag med budget: "Tid: 34,50 h av 40,00 h (86 %)". Utan godkänd offert: "Tid: 12,00 h (ingen godkänd offert)". Procent avrundas nedåt till heltal, så att 99,9 % inte visas som 100 % medan nivån är gul.
 - Kort: "34,5/40 h" (formatet `0.##` med `OfferMath.SwedishNumbers`) visas bara när det finns en budget.
 - Listan på uppdraget: datum, person, timmar, aktivitet och kommentar.

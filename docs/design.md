@@ -1,15 +1,17 @@
 # M29 ERP – design
 
 ## Kontext
+
 M29 Kreateam behöver ett internt verktyg för produktions- och projektledning: kunder, numrerade uppdrag på en Kanban-tavla, offerter med inköpspris och påslag, tidrapport mot offererade timmar, filer, mejlkopior, lägesrapporter och avvikelser. Krav: C# och Avalonia, flera användare, Windows, macOS och webb.
 
 ## Beslut (tagna med användaren)
+
 - **Server:** ASP.NET Core-API (.NET 10 LTS) på egen Linux-VPS i Docker bakom Caddy (HTTPS). MariaDB finns redan. Klienter når aldrig databasen direkt.
 - **Databasåtkomst:** Dapper + MySqlConnector med handskriven SQL. Schemat versioneras som numrerade SQL-skript som API:t kör vid start. EF Core valdes bort eftersom Pomelo (MariaDB-providern) bara finns för EF Core 9.
 - **Klient:** en Avalonia-app (MVVM) med tre mål: Desktop (Windows, macOS) och Browser (WASM via `Avalonia.Browser` 12.x, serveras statiskt av Caddy på samma domän, så ingen CORS behövs).
 - **Inloggning:** egna konton med hashade lösenord och JWT. Roller: **Admin** (ser inköpspris och påslag, hanterar användare, kolumner och kategorier) och **Anställd** (ser inte marginaler).
 - **Numrering:** kund får löpnummer från 1001. Uppdrag = `kundnr-ÅÅMM-löp`, t.ex. `1042-2611-01`. Löpnumret räknas per kund och månad. ÅÅMM tas från datumet uppdraget skapas.
-- **Kanban:** standardkolumnerna Förfrågan, Offert skickad, Godkänd, Produktion, Levererad, Fakturerad. Admin kan byta namn på, sortera, lägga till och ta bort kolumner. Varje kolumn har två flaggor som Admin sätter: *klar* (kort där är aldrig försenade) och *godkänd* (högst en kolumn; dit flyttas ett kort när uppdragets offert godkänns, men bara framåt, aldrig bakåt från t.ex. Produktion). Standardkolumnerna Levererad och Fakturerad är klara och Godkänd är godkänd. Utan flaggad kolumn flyttas inget.
+- **Kanban:** standardkolumnerna Förfrågan, Offert skickad, Godkänd, Produktion, Levererad, Fakturerad. Admin kan byta namn på, sortera, lägga till och ta bort kolumner. Varje kolumn har två flaggor som Admin sätter: _klar_ (kort där är aldrig försenade) och _godkänd_ (högst en kolumn; dit flyttas ett kort när uppdragets offert godkänns, men bara framåt, aldrig bakåt från t.ex. Produktion). Standardkolumnerna Levererad och Fakturerad är klara och Godkänd är godkänd. Utan flaggad kolumn flyttas inget.
 - **Offert:** valfritt antal redigerbara rader. Materialrad: inköpspris × antal × (1 + påslag %). Arbetsrad: timmar × timpris. Moms 25 % på totalen. Offerten tas fram som PDF med logga via QuestPDF (Community-licens). Skicka mejl från appen läggs i TODO. Radordningen ändras med upp- och nerknappar i utkastet. Varje offert har giltighetstid och betalningsvillkor i dagar (1–365; standard 30 och 30 enligt inställningarna, kopieras med en ny version och kan ändras i utkastet). Momsen (standard 25 %) sparas på varje offert när den skapas och kopieras med en ny version, så en ändrad momssats i inställningarna påverkar bara nya offerter. PDF:en visar "Giltig t.o.m." (offertdatum plus giltighetstiden), betalningsvillkoret och M29:s namn, adress, organisationsnummer, telefon och e-post från inställningarna (alla valfria). När en offert markeras som skickad sparas PDF:en i uppdragets `Offerter` som `Offert <uppdragsnr> v<n>.pdf` (`(2)` vid krock); misslyckas sparandet loggas det och statusbytet gäller ändå. Appen frågar om osparade rader innan man byter offert, flik eller sida, och webbläsaren varnar vid stängning.
 - **Tidrapport:** person, datum, timmar, uppdrag, aktivitet och kommentar. Jämförs mot offertens arbetstimmar plus godkända ÄTA-timmar.
 - **Avvikelser:** tre typer. ÄTA/tillägg och Fel/reklamation registreras manuellt. Överskriden tid/budget beräknas automatiskt.
@@ -21,6 +23,7 @@ M29 Kreateam behöver ett internt verktyg för produktions- och projektledning: 
 - **Språk:** UI på svenska, kod på engelska.
 
 ## Mina val (kan rättas)
+
 - **Kategorier:** en lista som admin redigerar, en kategori per uppdrag.
 - **Kund:** namn, orgnr, kontaktperson, e-post, telefon och adress.
 - **Offerter:** flera per uppdrag (versioner) med status Utkast, Skickad, Godkänd eller Avböjd. Bara en godkänd offert räknas mot tidrapporten, och databasen tillåter högst en godkänd offert per uppdrag. Bara Admin skapar och redigerar offerter, eftersom en materialrad inte går att räkna utan inköpspriset. Anställda läser offerten och laddar ner PDF:en. Bara utkast kan redigeras. En ändring efter att offerten skickats görs som en ny version, som kopierar raderna. Á-priset avrundas till öre innan radbeloppet räknas, så att antal × á-pris = belopp på PDF:en.
@@ -34,6 +37,7 @@ M29 Kreateam behöver ett internt verktyg för produktions- och projektledning: 
 - **Uppföljning (etapp 5):** alla inloggade får registrera och ändra ÄTA (bara när den är Föreslagen) och registrera, ändra och ta bort reklamationer. Bara Admin godkänner eller avböjer ÄTA, ändrar beslutade ÄTA och tar bort ÄTA, eftersom ett godkännande ändrar budgeten. Budgetens extratimmar är summan av godkända ÄTA-timmar, och räknas bara när uppdraget har en godkänd offert. Lägesrapportens poster skapas av alla inloggade och ändras eller tas bort av författaren eller Admin. Datum får inte ligga framåt i tiden (svensk tid). Högst 10 bilder per post (samma regler som etapp 4). Bilderna ligger i `Rapporter/Bilder/<postnr>-<namn>` och kopplas till posten i `job_status_images`. Den externa PDF:en görs av markerade poster, äldst först, sparas i `Rapporter` som `Lägesrapport <uppdragsnr> <ÅÅÅÅ-MM-DD>.pdf` (`(2)` vid krock) och returneras som nedladdning. Överskriden tid visas på sidan Uppföljning tillsammans med ÄTA och reklamationer. Överskriden kostnad beräknas inte, eftersom appen inte känner timkostnaden.
 
 ## Lösningsstruktur
+
 ```
 M29ERP.sln
 src/M29.Contracts        DTO:er delade av API och klient
@@ -49,6 +53,7 @@ TODO.md                  framtida funktioner
 ```
 
 ## Etapper (en git-gren och PR per etapp)
+
 1. **Kärna:** solution, inloggning och användare (Admin/Anställd), kunder, kategorier, uppdrag med numrering, start, leverans och ansvarig, Kanban med redigerbara kolumner och dra-och-släpp, Docker- och Caddy-drift.
 2. **Offert:** offertrader, beräkning, versioner och status, PDF med logga. Inköpspris och påslag döljs för Anställd både i API och UI.
 3. **Tidrapport:** inmatning per dag och jämförelse mot offert med budgetvarning.
@@ -57,7 +62,7 @@ TODO.md                  framtida funktioner
 6. **Hårdning:** inga nya funktioner. Fält över kolumnlängd och saknade fält ger 400 i stället för 500, filändelsen behålls vid långa namn, `DELETE` på en undermapp nekas, ett oläsbart WebDAV-svar ger 502, deadlocks vid flytt och godkännande körs om, och bildgränsen per statuspost är atomär. Webbcontainern får bara `DOMAIN`, `.dockerignore` finns, databasanvändaren får bara ansluta från Compose-nätverket `m29` (`172.28.0.0/16`) och driftdokumentationen täcker migrering, backup och återställning. Handtestet står i `docs/stage-6-hand-test.md`.
 7. **Design:** ett eget tema i ljust och mörkt, responsiv layout ner till 360 px och tillgänglighet enligt WCAG 2.2 AA. Se avsnittet Etapp 7: utseende.
 8. **TODO-punkter och liveuppdatering:** kolumnflaggor, godkänd offert flyttar kortet, offertvillkor och M29:s uppgifter på PDF:en, radordning, fråga om osparade rader, PDF i `Offerter`, lås per kund mot dubbla Nextcloud-mappar vid samtidiga första anrop (en lås per kundnummer täcker både kund- och uppdragsmappen), SignalR-liveuppdatering, en statusruta som visar om Nextcloud svarar (`GET /api/status/storage`, cachat 10 s, klienten frågar var 30:e sekund) inställningar i adminvyn (fliken Företag och offert, tabellen `settings`: moms, giltighetstid, betalningsvillkor och M29:s uppgifter, i stället för miljövariabler) och ett val av ljust eller mörkt tema (sparas lokalt: fil på desktop, `localStorage` i webben).
-8.2. **Arkivera och radera uppdrag:** `jobs.archived_at`. Anställd och Admin arkiverar och återställer. Arkiverade uppdrag syns inte på tavlan, i tidrapporten eller i kundens lista, men i vyn Arkiv (sök, öppna, återställ). Bara Admin raderar, och bara uppdrag utan tidrader och godkänd offert. Radering tar med offerter, länkar, mejl, ÄTA, reklamationer, lägesposter och leverantörsofferter, och numret återanvänds aldrig (`deleted_job_numbers`). Nextcloud-mappen lämnas alltid kvar. Se `docs/plans/2026-11-27-stage-8-2-archive-jobs.md`.
+   8.2. **Arkivera och radera uppdrag:** `jobs.archived_at`. Anställd och Admin arkiverar och återställer. Arkiverade uppdrag syns inte på tavlan, i tidrapporten eller i kundens lista, men i vyn Arkiv (sök, öppna, återställ). Bara Admin raderar, och bara uppdrag utan tidrader och godkänd offert. Radering tar med offerter, länkar, mejl, ÄTA, reklamationer, lägesposter och leverantörsofferter, och numret återanvänds aldrig (`deleted_job_numbers`). Nextcloud-mappen lämnas alltid kvar. Se `docs/plans/2026-11-27-stage-8-2-archive-jobs.md`.
 
 Varje etapp byggs med TDD. Följande ska ha tester: numreringen (inklusive två uppdrag som skapas samtidigt, så att samma nummer inte delas ut två gånger, säkrat med ett unikt index och nytt försök), offertberäkningen (avrundning till öre, moms), att Anställd inte kan se inköpspris i API-svaret, Kanban-flytt med concurrency-konflikt och budgetvarningens gränser.
 
@@ -71,17 +76,17 @@ Riktningen valdes av användaren bland flera skisser: layouten från A (mörk si
 
 Källan är [`Theme/Tokens.axaml`](../src/M29.Client/Theme/Tokens.axaml), med en ljus och en mörk uppsättning med samma nycklar. Fluents egna resursnycklar pekar om till dem, så standardkontroller följer temat. Urval:
 
-| Token | Ljust | Mörkt | Används till |
-|---|---|---|---|
-| `M29.Ground` | `#FBFCFD` | `#151B22` | sidans botten |
-| `M29.Card` | `#FFFFFF` | `#1F2832` | kort, fält, knappar |
-| `M29.Rail` | `#2E3A46` | `#10151B` | sidomeny, toppfält, nedre meny |
-| `M29.Text` / `M29.TextMuted` | `#18212B` / `#5B6B7A` | `#E3E9EF` / `#8C9BAA` | text |
-| `M29.Primary` | `#2E3A46` | `#C9D4DF` | huvudknapp |
-| `M29.Warning` / `M29.WarningText` | `#B98200` / `#7A4A00` | `#F2C46B` | 80 % av budgeten |
-| `M29.Danger` / `M29.DangerText` | `#C0392B` / `#9B1C12` | `#FF6B5E` / `#FF8F85` | över budget, försenad, ta bort |
-| `M29.Focus` | `#2F6FB5` | `#8FB8E8` | fokusram, länk vid hovring |
-| `M29.Header0`–`4` | `#E4E9EE` → `#2E3A46` | `#2C3844` → `#A9BCCF` | kolumnrubriker efter position |
+| Token                             | Ljust                 | Mörkt                 | Används till                   |
+| --------------------------------- | --------------------- | --------------------- | ------------------------------ |
+| `M29.Ground`                      | `#FBFCFD`             | `#151B22`             | sidans botten                  |
+| `M29.Card`                        | `#FFFFFF`             | `#1F2832`             | kort, fält, knappar            |
+| `M29.Rail`                        | `#2E3A46`             | `#10151B`             | sidomeny, toppfält, nedre meny |
+| `M29.Text` / `M29.TextMuted`      | `#18212B` / `#5B6B7A` | `#E3E9EF` / `#8C9BAA` | text                           |
+| `M29.Primary`                     | `#2E3A46`             | `#C9D4DF`             | huvudknapp                     |
+| `M29.Warning` / `M29.WarningText` | `#B98200` / `#7A4A00` | `#F2C46B`             | 80 % av budgeten               |
+| `M29.Danger` / `M29.DangerText`   | `#C0392B` / `#9B1C12` | `#FF6B5E` / `#FF8F85` | över budget, försenad, ta bort |
+| `M29.Focus`                       | `#2F6FB5`             | `#8FB8E8`             | fokusram, länk vid hovring     |
+| `M29.Header0`–`4`                 | `#E4E9EE` → `#2E3A46` | `#2C3844` → `#A9BCCF` | kolumnrubriker efter position  |
 
 Kolumnrubrikens steg räknas som `round(index × 4 / (antal − 1))`, så första kolumnen är ljusast och sista mörkast oavsett hur många kolumner det finns.
 
@@ -114,11 +119,13 @@ WCAG 2.2 AA: textkontrast minst 4,5:1 och grafik minst 3:1 i båda teman, vilket
 - Fasta bredder används bara där de får plats på 360 px eller döljs under brytpunkten.
 
 ## Verifiering
+
 - `dotnet test` (kräver Docker lokalt för Testcontainers med MariaDB).
 - `dotnet format --verify-no-changes`.
 - `docker compose up` i `deploy/`, logga in från Desktop-klienten och från webbläsaren. Skapa kund och uppdrag, kontrollera numret, flytta ett kort mellan kolumner och kontrollera att ändringen syns efter omladdning i den andra klienten.
 - Etapp 2 och framåt: generera en PDF och granska den visuellt.
 
 ## Öppet
+
 - Nextcloud-adress och tjänstekonto är inte bekräftade. De fylls i som miljövariabler i `deploy/.env` före driftsättning (se `docs/deploy.md`).
 - Idag används bara Nextcloud för fillagring, inget projektverktyg. Beslut: appen skapar en ny `M29 ERP`-mapp bredvid de befintliga mapparna och rör aldrig de gamla.

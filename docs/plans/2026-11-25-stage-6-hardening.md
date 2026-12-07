@@ -25,36 +25,37 @@
 Each item was checked against the code on `main` (`640cb57`). "Still there" means the code path was read, not that it was reproduced.
 
 **Already fixed, dropped:**
+
 - Stage 4 note "stage 5 must fill `JobHoursDto.ExtraHours`": done, `JobHoursEndpoints` sums approved `job_extra_works`.
 - Stage 5 delete of a status entry was non-atomic and report images were uncapped: fixed in `640cb57`.
 - `deploy/.env.example` exists, with every secret empty. Only its coverage is checked in Task 2.
 
 **Fix in this stage, most likely to be hit first:**
 
-| # | Minor | What a user or operator sees | Task |
-|---|-------|------------------------------|------|
-| 1 | Null or overlong fields give 500 (customers, jobs, categories, columns, users, files) | Pasting a long address or title gives a generic server error | 3 |
-| 2 | `PUT /time-entries` without `entry` gives 500; missing `date` is saved as 0001-01-01 | Only malformed clients, but a corrupt row is permanent | 3 |
-| 3 | Long file name loses its extension | A 200-character `.pdf` upload becomes an extensionless file | 4 |
-| 4 | `DELETE` on a subfolder name removes the folder (for example `Rapporter/Bilder`) | One wrong URL deletes every status image | 4 |
-| 5 | Bad PROPFIND answer gives 500 | Nextcloud returns an HTML error page: user gets 500 instead of "file server unavailable" | 4 |
-| 6 | `job_mails.file_name` uses a case- and accent-insensitive key | Two mails whose names differ only by case or accent cannot both be stored | 4 |
-| 7 | Move and 3-way approval can hit an InnoDB deadlock and return 500 | Two people dragging cards in the same column at once | 5 |
-| 8 | Status image count check and INSERT are not atomic; orphan file when INSERT fails | The 10-image cap can be exceeded; stray file in Nextcloud | 6 |
-| 9 | Tid page "today" is fixed when the page opens; editing a row deleted elsewhere (404) stays in edit mode; job page stops reloading hours after one error | Page left open overnight; two people editing the same row | 7 |
-| 10 | Client: Ändra shown on decided ÄTA for employees, Lägg till bild enabled on others' entries, wrong messages for report 400 and the 11th image, save dialog name ignores the server's `(2)` suffix, undisposed PDF response | Buttons that then fail with 403 or a wrong message | 8 |
+| #   | Minor                                                                                                                                                                                                                      | What a user or operator sees                                                             | Task |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---- |
+| 1   | Null or overlong fields give 500 (customers, jobs, categories, columns, users, files)                                                                                                                                      | Pasting a long address or title gives a generic server error                             | 3    |
+| 2   | `PUT /time-entries` without `entry` gives 500; missing `date` is saved as 0001-01-01                                                                                                                                       | Only malformed clients, but a corrupt row is permanent                                   | 3    |
+| 3   | Long file name loses its extension                                                                                                                                                                                         | A 200-character `.pdf` upload becomes an extensionless file                              | 4    |
+| 4   | `DELETE` on a subfolder name removes the folder (for example `Rapporter/Bilder`)                                                                                                                                           | One wrong URL deletes every status image                                                 | 4    |
+| 5   | Bad PROPFIND answer gives 500                                                                                                                                                                                              | Nextcloud returns an HTML error page: user gets 500 instead of "file server unavailable" | 4    |
+| 6   | `job_mails.file_name` uses a case- and accent-insensitive key                                                                                                                                                              | Two mails whose names differ only by case or accent cannot both be stored                | 4    |
+| 7   | Move and 3-way approval can hit an InnoDB deadlock and return 500                                                                                                                                                          | Two people dragging cards in the same column at once                                     | 5    |
+| 8   | Status image count check and INSERT are not atomic; orphan file when INSERT fails                                                                                                                                          | The 10-image cap can be exceeded; stray file in Nextcloud                                | 6    |
+| 9   | Tid page "today" is fixed when the page opens; editing a row deleted elsewhere (404) stays in edit mode; job page stops reloading hours after one error                                                                    | Page left open overnight; two people editing the same row                                | 7    |
+| 10  | Client: Ändra shown on decided ÄTA for employees, Lägg till bild enabled on others' entries, wrong messages for report 400 and the 11th image, save dialog name ignores the server's `(2)` suffix, undisposed PDF response | Buttons that then fail with 403 or a wrong message                                       | 8    |
 
 **Proposed to leave (user decides; each goes to `TODO.md` unless said otherwise):**
 
-- *Customer numbers reused after deleting the newest customer.* Only customers without jobs can be deleted, and a customer's Nextcloud folder is created with its first job, so a reused number can never meet an old folder. Leave.
-- *Many MKCOL round trips.* Roughly 7 requests, only when a job is created, and a failure is retried on first file access. Leave until job creation feels slow on the real server.
-- *Unsaved offer row edits lost on selection change.* Needs a dirty-state prompt, a UI feature. Leave.
-- *Reverted Sent→Draft PDF keeps the original sent date.* Accepted ruling from stage 2. Leave.
-- *Blank gaps in the employee offer view, copy-from-missing-offer message, report selection lacks checkboxes.* Cosmetic. Leave.
-- *Entry delete needs Nextcloud even without images, IOException reading an image gives 500.* Only when Nextcloud is down, which already gives a clear 502 in every other path. Leave.
-- *"Levererad" cards shown as overdue.* The board identifies columns by id and admins can rename them, so "delivered" has no reliable meaning without a new column flag. Decision needed: leave, or add a `done` flag to columns (a feature, not a fix).
-- *Same-column drag placement.* Not confirmed in code. Checked by hand in Task 10; fixed there if it is real.
-- *Firefox and Safari PDF download.* Only Chromium is available for the hand test. Task 10 records it as unverified.
+- _Customer numbers reused after deleting the newest customer._ Only customers without jobs can be deleted, and a customer's Nextcloud folder is created with its first job, so a reused number can never meet an old folder. Leave.
+- _Many MKCOL round trips._ Roughly 7 requests, only when a job is created, and a failure is retried on first file access. Leave until job creation feels slow on the real server.
+- _Unsaved offer row edits lost on selection change._ Needs a dirty-state prompt, a UI feature. Leave.
+- _Reverted Sent→Draft PDF keeps the original sent date._ Accepted ruling from stage 2. Leave.
+- _Blank gaps in the employee offer view, copy-from-missing-offer message, report selection lacks checkboxes._ Cosmetic. Leave.
+- _Entry delete needs Nextcloud even without images, IOException reading an image gives 500._ Only when Nextcloud is down, which already gives a clear 502 in every other path. Leave.
+- _"Levererad" cards shown as overdue._ The board identifies columns by id and admins can rename them, so "delivered" has no reliable meaning without a new column flag. Decision needed: leave, or add a `done` flag to columns (a feature, not a fix).
+- _Same-column drag placement._ Not confirmed in code. Checked by hand in Task 10; fixed there if it is real.
+- _Firefox and Safari PDF download._ Only Chromium is available for the hand test. Task 10 records it as unverified.
 
 ## File Structure
 
@@ -76,10 +77,12 @@ Each item was checked against the code on `main` (`640cb57`). "Still there" mean
 ### Task 1: Web container gets only DOMAIN, and a .dockerignore
 
 **Files:**
+
 - Modify: `deploy/docker-compose.yml`
 - Create: `.dockerignore`
 
 **Interfaces:**
+
 - Produces: `web` service configured with `environment: DOMAIN`; build context excludes `.git`, `**/bin`, `**/obj`, `deploy/.env`, `tests`, `docs`, `TestResults`, `.superpowers`.
 
 - [ ] **Step 1: Write the check (a script run, since compose has no unit test).** With a throwaway env file containing `DOMAIN=localhost`, `Jwt__Key=sentinel-key` and `Nextcloud__AppPassword=sentinel-pw`, run `docker compose -f deploy/docker-compose.yml --env-file <file> config` and assert the `web` block contains `DOMAIN` and does not contain `sentinel`.
@@ -92,9 +95,11 @@ Each item was checked against the code on `main` (`640cb57`). "Still there" mean
 ### Task 2: Deploy documentation and `.env.example`
 
 **Files:**
+
 - Modify: `docs/deploy.md`, `deploy/.env.example`, `deploy/docker-compose.yml` (named network)
 
 **Interfaces:**
+
 - Produces: compose network `m29` with fixed subnet `172.28.0.0/16`, used by the MariaDB grant in the docs.
 
 - [ ] **Step 1: Pin the subnet.** Add `networks: m29: ipam: config: - subnet: 172.28.0.0/16` and attach both services. Check with `docker compose config` and a local `up` (Task 9 stack) that the API container gets a `172.28.x.x` address.
@@ -106,11 +111,13 @@ Each item was checked against the code on `main` (`640cb57`). "Still there" mean
 ### Task 3: Field limits and malformed requests give 400
 
 **Files:**
+
 - Create: `src/M29.Api/Validation/FieldLimits.cs`
 - Modify: `Customers/CustomerEndpoints.cs`, `Jobs/JobEndpoints.cs`, `Categories/CategoryEndpoints.cs`, `Columns/ColumnEndpoints.cs`, `Users/UserEndpoints.cs`, `TimeEntries/TimeEntryEndpoints.cs`
 - Test: `tests/M29.Api.Tests/FieldLimitsTests.cs`, plus a case in `CustomerTests.cs`, `JobTests.cs`, `CategoryTests.cs`, `ColumnTests.cs`, `UserTests.cs`, `TimeEntryTests.cs`
 
 **Interfaces:**
+
 - Produces: `public static class FieldLimits { public static string? TooLong(params (string Name, string? Value, int Max)[] fields); }` returns `"<Name> is too long (at most <Max> characters)."` for the first field whose trimmed length exceeds `Max`, else `null`. Limits mirror the column sizes in `0001_core.sql` (customer name 200, org_no 20, contact 200, email 254, phone 50, address 500; job title 200, description 20 000; category and column name 100; user name 200, email 254).
 
 - [ ] **Step 1: Write failing unit tests** in `FieldLimitsTests`: `Returns_null_when_all_fields_fit`, `Names_the_first_field_over_its_limit`, `Counts_trimmed_length` (200 chars plus trailing spaces passes), `Null_values_pass`. Stub `FieldLimits.TooLong` to return `"stub"` so the tests fail on assertions.
@@ -126,10 +133,12 @@ Each item was checked against the code on `main` (`640cb57`). "Still there" mean
 ### Task 4: File fixes (extension, folder delete, bad PROPFIND, mail key)
 
 **Files:**
+
 - Modify: `Files/FileRules.cs`, `Files/FileEndpoints.cs`, `Files/NextcloudFileStore.cs`, create `Db/Migrations/0008_mail_file_name_binary.sql`
 - Test: `FileRulesTests.cs`, `FileTests.cs`, `NextcloudFileStoreTests.cs`, `MigrationTests.cs`, `MailImportTests.cs`
 
 **Interfaces:**
+
 - Modifies: `FileRules.SafeName(string fileName) -> string` keeps the extension when it truncates to 150 characters in total.
 - Modifies: `DELETE /api/jobs/{jobId}/files/{folder}/{name}` returns 404 when `name` is a folder in the store.
 - Modifies: `NextcloudFileStore.ListAsync` throws `FileStoreException` when the response body is not a DAV multistatus document.
@@ -143,10 +152,12 @@ Each item was checked against the code on `main` (`640cb57`). "Still there" mean
 ### Task 5: Retry deadlocks on move and approval
 
 **Files:**
+
 - Modify: `Jobs/JobEndpoints.cs` (move), `Offers/OfferEndpoints.cs` (status change), `Db/DuplicateKey.cs` if its name or signature must widen
 - Test: `JobTests.cs`, `OfferTests.cs`
 
 **Interfaces:**
+
 - Consumes: `DuplicateKey.RetryAsync<T>(Func<Task<T>>, int attempts = 10)` already retries `MySqlErrorCode.LockDeadlock`.
 - Produces: the move transaction and the offer approval run inside that retry; a deadlock victim retries instead of returning 500.
 
@@ -159,10 +170,12 @@ Each item was checked against the code on `main` (`640cb57`). "Still there" mean
 ### Task 6: Status images: atomic cap and no orphan file
 
 **Files:**
+
 - Modify: `FollowUp/StatusEntryEndpoints.cs`
 - Test: `StatusImageTests.cs`
 
 **Interfaces:**
+
 - Modifies: `POST /api/status-entries/{id}/images` reserves its slot before writing the file: insert the `job_status_images` row inside a transaction that first locks the entry row (`SELECT ... FOR UPDATE`), counts, inserts, commits, then writes the file; if the write fails the row is deleted again.
 
 - [ ] **Step 1: Write failing tests.** `Parallel_uploads_never_exceed_ten_images` (12 parallel uploads to an entry with 0 images; afterwards the entry has at most 10 rows and exactly the successful responses were 201). `Failed_file_write_leaves_no_image_row` using `FailingFileStore` (assert 502 and zero rows).
@@ -174,10 +187,12 @@ Each item was checked against the code on `main` (`640cb57`). "Still there" mean
 ### Task 7: Client resilience on the Tid and job pages
 
 **Files:**
+
 - Modify: `src/M29.Client/ViewModels/TimeReportViewModel.cs`, `JobEditViewModel.cs`
 - Test: `tests/M29.Client.Tests/TimeReportViewModelTests.cs`, `JobEditViewModelTests.cs`
 
 **Interfaces:**
+
 - Modifies: `TimeReportViewModel` reads today through its injected `TimeProvider` on each use of "default date", not once at construction.
 - Modifies: a 404 on saving or deleting a row clears `Editing` and reloads the list with a Swedish notice ("Raden finns inte längre.").
 - Modifies: `JobEditViewModel` retries the hours load on the next reload after a failed one.
@@ -191,10 +206,12 @@ Each item was checked against the code on `main` (`640cb57`). "Still there" mean
 ### Task 8: Follow-up client polish
 
 **Files:**
+
 - Modify: `FollowUpViewModel.cs`, `Views/FollowUpView.axaml`, `Views/FollowUpView.axaml.cs`, `Api/HttpApiClient.cs` (dispose the offer PDF response)
 - Test: `FollowUpViewModelTests.cs`
 
 **Interfaces:**
+
 - Produces: `public bool CanEditExtra(ExtraWorkDto extra)` (true for Admin, or for anyone when `extra.Status == ExtraWorkStatus.Proposed`); `public bool CanAttachImage(StatusEntryDto entry)` (same rule as `CanModify`); the view binds Ändra and Lägg till bild to them.
 - Modifies: the report 400 and the 11th-image 400 show their own Swedish messages (`TooManyImagesMessage`, `ReportTooLargeMessage` constants); the save dialog's suggested name uses the name the server returned.
 
@@ -207,9 +224,11 @@ Each item was checked against the code on `main` (`640cb57`). "Still there" mean
 ### Task 9: `dotnet build -warnaserror` passes
 
 **Files:**
+
 - Modify: the seven `Watermark=` lines in `src/M29.Client/Views/*.axaml` (AdminView, BoardView, CustomerListView and others found by `grep -rn Watermark src --include='*.axaml'`), `src/M29.Client.Browser/M29.Client.Browser.csproj`
 
 **Interfaces:**
+
 - Produces: `dotnet build M29ERP.slnx -warnaserror` exits 0.
 
 Two separate causes today: `AVLN5001` for `TextBox.Watermark` (seven places), and an error from the WASM workload targets ("`@(NativeFileReference)` is not empty, but the native references won't be linked") because Skia's native libraries are referenced without `WasmBuildNative`.
@@ -223,9 +242,11 @@ Two separate causes today: `AVLN5001` for `TextBox.Watermark` (seven places), an
 ### Task 10: Hand-test pass (desktop and web)
 
 **Files:**
+
 - Create: `docs/stage-6-hand-test.md` (findings, one line each: view, role, what happened, fixed in commit or moved to `TODO.md`)
 
 **Interfaces:**
+
 - Consumes: Tasks 1 to 9 merged on the branch, so the hand test also exercises the fixes.
 
 - [ ] **Step 1: Start the stack.** `docker run --rm -d --name m29-test-db -e MARIADB_ROOT_PASSWORD=<throwaway> -e MARIADB_DATABASE=m29erp -p 33307:3306 mariadb:11`, then run the API with `Files__Root` pointing at a temp folder, a throwaway `Jwt__Key` and `Admin__*` from `deploy/.env` or generated locally (never printed). Also bring up the real compose stack once (`docker compose up --build` with a throwaway `deploy/.env`, `DOMAIN=localhost`) to verify Caddy, the web bundle, the `172.28` network and `/api/health`.
@@ -246,6 +267,7 @@ Two separate causes today: `AVLN5001` for `TextBox.Watermark` (seven places), an
 ### Task 11: Wrap-up documentation
 
 **Files:**
+
 - Modify: `docs/design.md` (a "Hårdning (etapp 6)" paragraph: what changed, what was left), `TODO.md` (the left-over minors and any hand-test findings not fixed)
 
 - [ ] **Step 1: Update both files in Swedish, matching the existing style.**

@@ -33,8 +33,11 @@ public static class OfferPdf
         return lines;
     }
 
+    public static IReadOnlyList<(decimal Amount, decimal VatPercent)> VatLines(OfferDto offer, IReadOnlyList<ExtraWorkDto> extraWorks) =>
+        [.. offer.Rows.Select(r => (r.Amount, r.VatPercent)), .. extraWorks.Select(e => (e.Amount, offer.VatPercent))];
+
     public static (decimal Subtotal, decimal Vat, decimal Total) Totals(OfferDto offer, IReadOnlyList<ExtraWorkDto> extraWorks) =>
-        OfferMath.Totals(offer.Rows.Select(r => r.Amount).Concat(extraWorks.Select(e => e.Amount)), offer.VatPercent);
+        OfferMath.Totals(VatLines(offer, extraWorks));
 
     public static IReadOnlyList<ExtraWorkDto> ExtraWorksOn(OfferDto offer, IReadOnlyList<ExtraWorkDto>? approvedExtraWorks) =>
         offer.Status == OfferStatus.Approved ? approvedExtraWorks ?? [] : [];
@@ -91,7 +94,7 @@ public static class OfferPdf
                     }
 
                     TotalLine(totals, "Summa exkl. moms", subtotal, bold: false);
-                    TotalLine(totals, VatLabel(offer.VatPercent), vat, bold: false);
+                    foreach (var (percent, rateVat) in OfferMath.VatByRate(VatLines(offer, extraWorks))) TotalLine(totals, VatLabel(percent), rateVat, bold: false);
                     TotalLine(totals, "Att betala", total, bold: true);
                 });
                 column.Item().Column(terms =>

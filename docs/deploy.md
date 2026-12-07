@@ -12,41 +12,41 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
 
 1. Skapa databas och användare i MariaDB:
 
-    ```sql
-    CREATE DATABASE m29erp CHARACTER SET utf8mb4 COLLATE utf8mb4_swedish_ci;
-    CREATE USER 'm29erp'@'172.28.%' IDENTIFIED BY 'ett-starkt-lösenord';
-    GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON m29erp.* TO 'm29erp'@'172.28.%';
-    ```
+   ```sql
+   CREATE DATABASE m29erp CHARACTER SET utf8mb4 COLLATE utf8mb4_swedish_ci;
+   CREATE USER 'm29erp'@'172.28.%' IDENTIFIED BY 'ett-starkt-lösenord';
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON m29erp.* TO 'm29erp'@'172.28.%';
+   ```
 
-    Docker Compose-nätverket `m29` har fast adressintervall `172.28.0.0/16` (se `deploy/docker-compose.yml`), så användaren får bara ansluta därifrån. DDL-rättigheterna behövs för migreringarna. Överlappar intervallet ett nät som redan finns på VPS:en misslyckas `docker compose up` med "Pool overlaps". Byt då intervallet i compose-filen och i `CREATE USER`.
+   Docker Compose-nätverket `m29` har fast adressintervall `172.28.0.0/16` (se `deploy/docker-compose.yml`), så användaren får bara ansluta därifrån. DDL-rättigheterna behövs för migreringarna. Överlappar intervallet ett nät som redan finns på VPS:en misslyckas `docker compose up` med "Pool overlaps". Byt då intervallet i compose-filen och i `CREATE USER`.
 
-    MariaDB måste lyssna på en adress som containrarna når. På Linux pekar `host.docker.internal` (via `host-gateway`) på docker-bryggans adress. Sätt `bind-address = 0.0.0.0` i MariaDB:s konfiguration och stäng port 3306 mot internet med brandväggen, men släpp in nätet från Docker, till exempel `ufw allow from 172.28.0.0/16 to any port 3306 proto tcp`. Utan den regeln blockerar en brandvägg med nekande standard API:ts anslutning. Detta är inte provat på den riktiga VPS:en, så kontrollera det vid första driftsättningen.
+   MariaDB måste lyssna på en adress som containrarna når. På Linux pekar `host.docker.internal` (via `host-gateway`) på docker-bryggans adress. Sätt `bind-address = 0.0.0.0` i MariaDB:s konfiguration och stäng port 3306 mot internet med brandväggen, men släpp in nätet från Docker, till exempel `ufw allow from 172.28.0.0/16 to any port 3306 proto tcp`. Utan den regeln blockerar en brandvägg med nekande standard API:ts anslutning. Detta är inte provat på den riktiga VPS:en, så kontrollera det vid första driftsättningen.
 
-    Vilken källadress MariaDB ser beror på Docker-installationen (på OrbStack var den gateway-adressen, inte `172.28.x`). Om API:t inte startar, läs `docker compose -f deploy/docker-compose.yml logs api` efter `Access denied for user 'm29erp'@'<adress>'` och skapa användaren (`CREATE USER` och `GRANT`) för just den adressen. En processlista visar inget när anslutningen nekas.
+   Vilken källadress MariaDB ser beror på Docker-installationen (på OrbStack var den gateway-adressen, inte `172.28.x`). Om API:t inte startar, läs `docker compose -f deploy/docker-compose.yml logs api` efter `Access denied for user 'm29erp'@'<adress>'` och skapa användaren (`CREATE USER` och `GRANT`) för just den adressen. En processlista visar inget när anslutningen nekas.
 
 2. Klona repot på VPS:en och skapa `deploy/.env` från mallen:
 
-    ```bash
-    cp deploy/.env.example deploy/.env
-    ```
+   ```bash
+   cp deploy/.env.example deploy/.env
+   ```
 
-    Fyll i följande. Filen checkas aldrig in, och bara `DOMAIN` når webbcontainern.
+   Fyll i följande. Filen checkas aldrig in, och bara `DOMAIN` når webbcontainern.
 
-    | Variabel | Innehåll |
-    |---|---|
-    | `DOMAIN` | Domänen Caddy ger certifikat till |
-    | `ConnectionStrings__Default` | Anslutning till MariaDB, med lösenordet från steg 1 |
-    | `Jwt__Key` | Minst 32 slumpade byte (`openssl rand -base64 48`). API:t startar inte utan den |
-    | `Admin__Username`, `Admin__Password` | Första administratören, används bara när användartabellen är tom |
-    | `Nextcloud__Url`, `Nextcloud__User`, `Nextcloud__AppPassword` | Se avsnittet Nextcloud |
+   | Variabel                                                      | Innehåll                                                                        |
+   | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+   | `DOMAIN`                                                      | Domänen Caddy ger certifikat till                                               |
+   | `ConnectionStrings__Default`                                  | Anslutning till MariaDB, med lösenordet från steg 1                             |
+   | `Jwt__Key`                                                    | Minst 32 slumpade byte (`openssl rand -base64 48`). API:t startar inte utan den |
+   | `Admin__Username`, `Admin__Password`                          | Första administratören, används bara när användartabellen är tom                |
+   | `Nextcloud__Url`, `Nextcloud__User`, `Nextcloud__AppPassword` | Se avsnittet Nextcloud                                                          |
 
 3. Starta:
 
-    ```bash
-    docker compose -f deploy/docker-compose.yml up -d --build
-    ```
+   ```bash
+   docker compose -f deploy/docker-compose.yml up -d --build
+   ```
 
-    Vid start kör API:t databasmigreringarna och skapar den första admin om det inte finns några användare. Kontrollera att det fungerar med `curl https://<domän>/api/health` (svarar `{"status":"ok"}`). Startfel syns i `docker compose -f deploy/docker-compose.yml logs api`. Logga sedan in och byt lösenord för admin under Admin → Användare.
+   Vid start kör API:t databasmigreringarna och skapar den första admin om det inte finns några användare. Kontrollera att det fungerar med `curl https://<domän>/api/health` (svarar `{"status":"ok"}`). Startfel syns i `docker compose -f deploy/docker-compose.yml logs api`. Logga sedan in och byt lösenord för admin under Admin → Användare.
 
 ## Nextcloud
 
@@ -103,16 +103,16 @@ Profilen `local-db` lägger till en MariaDB-container (`db`) i Docker Compose, s
 
 1. Sätt följande i `deploy/.env`, utöver `DOMAIN=http://localhost`, `Jwt__Key`, `Admin__*` och `Files__Root`:
 
-    ```
-    ConnectionStrings__Default=Server=db;Port=3306;Database=m29erp;User ID=m29erp;Password=<lösenord>
-    LOCAL_DB_PASSWORD=<samma lösenord>
-    ```
+   ```
+   ConnectionStrings__Default=Server=db;Port=3306;Database=m29erp;User ID=m29erp;Password=<lösenord>
+   LOCAL_DB_PASSWORD=<samma lösenord>
+   ```
 
 2. Starta. API:t väntar tills databasen svarar:
 
-    ```bash
-    docker compose -f deploy/docker-compose.yml --profile local-db up -d --build
-    ```
+   ```bash
+   docker compose -f deploy/docker-compose.yml --profile local-db up -d --build
+   ```
 
 3. Stoppa med `docker compose -f deploy/docker-compose.yml --profile local-db down`. Datan ligger kvar i volymen `db_data`. Lägg till `-v` för att tömma databasen, till exempel innan testdatan körs om.
 
@@ -138,10 +138,10 @@ Verktyget vägrar köra mot något annat än `localhost` och mot en databas som 
 1. Starta en tom databas och API:t, till exempel med profilen `local-db` ovan.
 2. Sätt variablerna till admin i `deploy/.env` (`Admin__Username` och `Admin__Password`) och kör verktyget. `M29_API_URL` är `http://localhost/` via Caddy eller `http://localhost:5080/` med `dotnet run`, som också är standardvärdet:
 
-    ```bash
-    export M29_DEV_USERNAME=<Admin__Username> M29_DEV_PASSWORD=<Admin__Password> M29_API_URL=http://localhost/
-    dotnet run --project tools/M29.DevSeed
-    ```
+   ```bash
+   export M29_DEV_USERNAME=<Admin__Username> M29_DEV_PASSWORD=<Admin__Password> M29_API_URL=http://localhost/
+   dotnet run --project tools/M29.DevSeed
+   ```
 
 3. Starta desktop-klienten i Debug i samma terminal, så loggar snabbinloggningen in som admin: `dotnet run --project src/M29.Client.Desktop`.
 

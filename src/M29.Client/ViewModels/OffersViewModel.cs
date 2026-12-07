@@ -36,6 +36,10 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
     [ObservableProperty] public partial OfferEditViewModel? Editor { get; set; }
     [ObservableProperty] public partial string? Notice { get; set; }
     [ObservableProperty] public partial bool HasUnsavedPrompt { get; set; }
+    [ObservableProperty] public partial string? MovePrompt { get; set; }
+
+    private JobDto? _jobToMove;
+    private ColumnDto? _moveTarget;
 
     public bool HasUnsavedChanges => Editor is { IsDirty: true };
 
@@ -178,7 +182,7 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
         Editor = offer is null
             ? null
             : new OfferEditViewModel(_api, Job, offer, _isAdmin,
-                Offers.Any(o => o.Id != offer.Id && o.Status == OfferStatus.Approved), ReloadAsync, SupplierQuotes?.Quotes);
+                Offers.Any(o => o.Id != offer.Id && o.Status == OfferStatus.Approved), ReloadAsync, SupplierQuotes?.Quotes, OfferSentAsync);
 
     [RelayCommand(CanExecute = nameof(CanCreate))]
     private Task NewOfferAsync() => GuardedAsync(() => CreateAsync(new CreateOfferRequest(null)));
@@ -204,6 +208,44 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
 
     [RelayCommand]
     private void Back() => _back();
+
+    private async Task OfferSentAsync()
+    {
+        JobDto? current = null;
+        ColumnDto? next = null;
+        var error = await ErrorMessages.RunAsync(async () =>
+        {
+            var columns = (await _api.GetColumnsAsync()).OrderBy(c => c.Position).ToList();
+            current = (await _api.GetJobsAsync(Job.CustomerId)).FirstOrDefault(j => j.Id == Job.Id);
+            if (current is not null && columns.Count > 1 && columns[0].Id == current.ColumnId) next = columns[1];
+        });
+        if (error is not null)
+        {
+            Notice = error;
+            return;
+        }
+
+        if (next is null) return;
+        (_jobToMove, _moveTarget) = (current, next);
+        MovePrompt = $"Offerten är skickad. Flytta ärendet till \"{next.Name}\"?";
+    }
+
+    [RelayCommand]
+    private async Task AcceptMoveAsync()
+    {
+        var (job, target) = (_jobToMove, _moveTarget);
+        DeclineMove();
+        if (job is null || target is null) return;
+        var error = await ErrorMessages.RunAsync(() => _api.MoveJobAsync(job.Id, new MoveJobRequest(target.Id, int.MaxValue, job.Version)));
+        Notice = error ?? $"Ärendet flyttades till \"{target.Name}\".";
+    }
+
+    [RelayCommand]
+    private void DeclineMove()
+    {
+        MovePrompt = null;
+        (_jobToMove, _moveTarget) = (null, null);
+    }
 
     private async Task CreateAsync(CreateOfferRequest request)
     {

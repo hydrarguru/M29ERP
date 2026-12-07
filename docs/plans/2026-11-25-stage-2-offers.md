@@ -54,10 +54,12 @@ tests/M29.Client.Tests/OfferViewModelTests.cs
 ### Task 1: Beräkning och kontrakt
 
 **Files:**
+
 - Create: `src/M29.Contracts/Offers.cs`, `src/M29.Contracts/OfferMath.cs`
 - Test: `tests/M29.Api.Tests/OfferMathTests.cs` (ren enhetstest)
 
 **Interfaces:**
+
 - Produces: `static class OfferStatus { Draft, Sent, Approved, Rejected; IReadOnlyList<string> All }` och `static class OfferRowKind { Material, Labour }`, i samma stil som `Roles`.
 - Produces records:
   - `OfferRowDto(string Kind, string Description, decimal Quantity, decimal? PurchasePrice, decimal? MarkupPercent, decimal UnitPrice, decimal Amount)`. `UnitPrice` är kundens á-pris (material: inköpspris med påslag, arbete: timpris). `PurchasePrice` och `MarkupPercent` är `null` för arbetsrader och för Employee.
@@ -90,11 +92,13 @@ tests/M29.Client.Tests/OfferViewModelTests.cs
 ### Task 2: Schema och offert-API (skapa, läsa, spara, dölja kostnad)
 
 **Files:**
+
 - Create: `src/M29.Api/Db/Migrations/0003_offers.sql`, `src/M29.Api/Offers/OfferEndpoints.cs`
 - Modify: `src/M29.Api/Program.cs` (`api.MapOfferEndpoints()`), `tests/M29.Api.Tests/ApiFixture.cs` (`ResetAsync` tömmer `offer_rows` och `offers` före `jobs`)
 - Test: `tests/M29.Api.Tests/OfferTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 1, `AuthSetup.AdminPolicy`, `DuplicateKey.RetryAsync`.
 - Produces endpoints:
   - `GET /api/jobs/{jobId}/offers` (inloggad): offerter sorterade på `VersionNo`. 404 om uppdraget saknas.
@@ -105,6 +109,7 @@ tests/M29.Client.Tests/OfferViewModelTests.cs
 - Produces: `static OfferDto ToDto(OfferRecord offer, IEnumerable<OfferRowRecord> rows, bool showCost)` i `OfferEndpoints`, som Task 3 och 4 använder. `showCost` är `user.IsInRole(Roles.Admin)`.
 
 Schema (`utf8mb4_swedish_ci`, som 0001):
+
 - `offers(id, job_id FK, version_no INT, status ENUM('Draft','Sent','Approved','Rejected') DEFAULT 'Draft', note TEXT NULL, created_at DATETIME(6), sent_at DATETIME(6) NULL, version INT DEFAULT 1, approved_job_id INT AS (IF(status = 'Approved', job_id, NULL)) PERSISTENT, UNIQUE(job_id, version_no), UNIQUE(approved_job_id))`
 - `offer_rows(id, offer_id FK ON DELETE CASCADE, position INT, kind ENUM('Material','Labour'), description VARCHAR(500), quantity DECIMAL(12,2), price DECIMAL(12,2), markup_percent DECIMAL(7,2) DEFAULT 0)`
 
@@ -132,10 +137,12 @@ Validering (400): okänd `Kind`, tom beskrivning eller längre än 500 tecken, `
 ### Task 3: Status och godkännande
 
 **Files:**
+
 - Modify: `src/M29.Api/Offers/OfferEndpoints.cs`
 - Test: `tests/M29.Api.Tests/OfferTests.cs`
 
 **Interfaces:**
+
 - Produces: `POST /api/offers/{id}/status` (Admin) med `SetOfferStatusRequest`. Svar 200 med `OfferDto`. Okänd status ger 400. Fel version ger 409. En andra godkänd offert på samma uppdrag ger 409 (MySQL-fel 1062 från `approved_job_id`, via `DuplicateKey.IsDuplicateKey`). `sent_at` sätts första gången status blir Sent och ändras inte sedan.
 
 Alla övergångar är tillåtna, också tillbaka till Draft, så att admin kan rätta en felklickning.
@@ -158,16 +165,19 @@ Alla övergångar är tillåtna, också tillbaka till Draft, så att admin kan r
 ### Task 4: PDF
 
 **Files:**
+
 - Create: `src/M29.Api/Offers/OfferPdf.cs`, `src/M29.Api/Offers/logo.png`
 - Modify: `src/M29.Api/M29.Api.csproj` (`QuestPDF` 2026.9.2, `<EmbeddedResource Include="Offers\logo.png" />`), `src/M29.Api/Program.cs` (`QuestPDF.Settings.License = LicenseType.Community;`), `src/M29.Api/Offers/OfferEndpoints.cs`
 - Test: `tests/M29.Api.Tests/OfferPdfTests.cs`, `tests/M29.Api.Tests/OfferTests.cs`
 
 **Interfaces:**
+
 - Consumes: `OfferDto` byggd med `showCost: false`, `JobDto` och `CustomerDto`.
 - Produces: `static byte[] OfferPdf.Render(OfferDto offer, JobDto job, CustomerDto customer, DateOnly date)`. Typen tar bara emot kundvyn, så inköpspris kan inte hamna i PDF:en.
 - Produces: `GET /api/offers/{id}/pdf` (inloggad) → `application/pdf` med filnamnet `Offert {jobbnr} v{VersionNo}.pdf`. Datumet är `SentAt` eller dagens datum, i tidszonen `Europe/Stockholm` (samma omräkning som `JobNumber.YearMonth`).
 
 PDF-innehåll (A4):
+
 - Sidhuvud: logga till vänster. Till höger "Offert", uppdragsnummer med version (t.ex. `1042-2611-01 v2`) och datum.
 - Kundblock: namn, kontaktperson, adress och orgnr. Tomma fält utelämnas.
 - Uppdragets titel och offertens anteckning.
@@ -190,9 +200,11 @@ PDF-innehåll (A4):
 ### Task 5: API-klient
 
 **Files:**
+
 - Modify: `src/M29.Client/Api/IApiClient.cs`, `src/M29.Client/Api/HttpApiClient.cs`, `src/M29.Client/Api/ClientJson.cs`, `tests/M29.Client.Tests/FakeApiClient.cs`
 
 **Interfaces:**
+
 - Consumes: endpoints från Task 2–4.
 - Produces in `IApiClient`:
   - `Task<IReadOnlyList<OfferDto>> GetOffersAsync(int jobId)`
@@ -212,11 +224,13 @@ Den här tasken har inga egna tester. Den testas genom Task 6 och genom att bygg
 ### Task 6: Offertsida i klienten
 
 **Files:**
+
 - Create: `src/M29.Client/ViewModels/OffersViewModel.cs`, `src/M29.Client/ViewModels/OfferEditViewModel.cs`, `src/M29.Client/Views/OffersView.axaml(.cs)`
 - Modify: `src/M29.Client/ViewModels/JobEditViewModel.cs` (ny valfri parameter `Action<JobDto>? openOffers = null`, kommando `OpenOffersCommand`, bara aktivt för befintligt uppdrag), `src/M29.Client/Views/JobEditView.axaml` (knappen "Offerter"), `src/M29.Client/ViewModels/MainViewModel.cs` (båda ställena som skapar `JobEditViewModel` skickar med `openOffers`), `src/M29.Client/ViewLocator.cs`, `src/M29.Client/Views/DisplayText.cs` (`OfferStatus` och `RowKind` till svenska)
 - Test: `tests/M29.Client.Tests/OfferViewModelTests.cs`, `tests/M29.Client.Tests/DisplayTextTests.cs`
 
 **Interfaces:**
+
 - Consumes: Task 5 och `OfferMath`.
 - Produces: `OffersViewModel(IApiClient api, JobDto job, bool isAdmin, Action back)`, med:
   - `ObservableCollection<OfferDto> Offers`, `OfferDto? SelectedOffer`, `OfferEditViewModel? Editor`
@@ -234,6 +248,7 @@ Den här tasken har inga egna tester. Den testas genom Task 6 och genom att bygg
 - `OffersView.axaml.cs` sparar PDF:en med `TopLevel.StorageProvider.SaveFilePickerAsync`. Det är den enda vylogiken som inte täcks av tester.
 
 Svensk text:
+
 - Rubrik: "Offerter för {jobbnr} {titel}". Listrad: "v{n} · {Utkast|Skickad|Godkänd|Avböjd} · {Total}".
 - Knappar: "Ny offert", "Ny version", "Lägg till material", "Lägg till arbete", "Ta bort rad", "Spara", "Ta bort offert", "Markera som skickad", "Godkänd", "Avböjd", "Tillbaka till utkast", "Ladda ner PDF", "Tillbaka".
 - Kolumner: Beskrivning, Antal/Timmar, Inköpspris/Timpris (bara admin), Påslag % (bara admin), Á-pris och Belopp.
