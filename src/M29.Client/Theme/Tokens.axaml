@@ -26,6 +26,7 @@
             <SolidColorBrush x:Key="M29.DangerText" Color="#9B1C12" />
             <SolidColorBrush x:Key="M29.DangerSurface" Color="#FDE8E6" />
             <SolidColorBrush x:Key="M29.OnDanger" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="M29.Success" Color="#1E8E4E" />
             <SolidColorBrush x:Key="M29.SuccessText" Color="#1E6B3A" />
             <SolidColorBrush x:Key="M29.SuccessSurface" Color="#E4F3E8" />
             <SolidColorBrush x:Key="M29.Focus" Color="#2F6FB5" />
@@ -165,6 +166,7 @@
             <SolidColorBrush x:Key="M29.DangerText" Color="#FF8F85" />
             <SolidColorBrush x:Key="M29.DangerSurface" Color="#3D2426" />
             <SolidColorBrush x:Key="M29.OnDanger" Color="#10151B" />
+            <SolidColorBrush x:Key="M29.Success" Color="#4CC27F" />
             <SolidColorBrush x:Key="M29.SuccessText" Color="#7BD39A" />
             <SolidColorBrush x:Key="M29.SuccessSurface" Color="#1E3527" />
             <SolidColorBrush x:Key="M29.Focus" Color="#8FB8E8" />
