@@ -48,6 +48,35 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
 
    Vid start kör API:t databasmigreringarna och skapar den första admin om det inte finns några användare. Kontrollera att det fungerar med `curl https://<domän>/api/health` (svarar `{"status":"ok"}`). Startfel syns i `docker compose -f deploy/docker-compose.yml logs api`. Logga sedan in och byt lösenord för admin under Admin → Användare.
 
+## Bakom en befintlig nginx
+
+Om VPS:en redan kör nginx på port 80 och 443 kan inte Caddy ta samma portar. Låt nginx ta emot trafiken och köra Caddy på en lokal port:
+
+1. Sätt i `deploy/.env`: `DOMAIN=http://<domän>` (Caddy serverar då ren HTTP och hämtar inget certifikat), `WEB_HTTP_BIND=127.0.0.1:8081` och `WEB_HTTPS_BIND=127.0.0.1:8444`. Välj andra portar om de är upptagna (`ss -ltn`).
+2. Lägg en egen nginx-fil för domänen, och ta ut certifikatet på samma sätt som för övriga sajter:
+
+   ```nginx
+   server {
+       listen 443 ssl;
+       server_name <domän>;
+
+       location / {
+           proxy_pass http://127.0.0.1:8081;
+           proxy_set_header Host $host;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+           proxy_http_version 1.1;
+           proxy_set_header Upgrade $http_upgrade;
+           proxy_set_header Connection $http_connection;
+       }
+   }
+   ```
+
+   `Upgrade` och `Connection` behövs för liveuppdateringen (`/api/hubs/board`).
+3. Kontrollera med `sudo nginx -t` och ladda om med `sudo systemctl reload nginx`.
+
+Inloggningsspärren räknar per klient-IP. Bakom nginx ser API:t nginx-adressen i stället för användarens, så alla användare delar då gränsen på 10 försök per minut. Detta är inte åtgärdat.
+
 ## Nextcloud
 
 Filer (bilder, mejl, leverantörsofferter samt lägesrapporternas bilder och PDF:er i `Rapporter`) ligger i kundens Nextcloud hos Inleed, under mappen `M29 ERP`. API:t når den via WebDAV med ett eget tjänstekonto.
