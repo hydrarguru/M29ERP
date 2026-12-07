@@ -13,10 +13,10 @@
         <Style Selector="Border.badge.success"><Setter Property="Background" Value="{DynamicResource M29.Success}" /></Style>
         <Style Selector="Border.badge.danger"><Setter Property="Background" Value="{DynamicResource M29.Danger}" /></Style>
         <Style Selector="Border.badge.warning"><Setter Property="Background" Value="{DynamicResource M29.Warning}" /></Style>
-        <Style Selector="Border.badge.success TextBlock, Border.badge.danger TextBlock, Border.badge.warning TextBlock">
+        <Style Selector="Border.badge.success > Grid > TextBlock, Border.badge.danger > Grid > TextBlock, Border.badge.warning > Grid > TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource M29.OnDanger}" />
         </Style>
-        <Style Selector="Border.badge.success Ellipse, Border.badge.danger Ellipse, Border.badge.warning Ellipse">
+        <Style Selector="Border.badge.success > Grid > Ellipse, Border.badge.danger > Grid > Ellipse, Border.badge.warning > Grid > Ellipse">
             <Setter Property="Fill" Value="{DynamicResource M29.OnDanger}" />
         </Style>
     </UserControl.Styles>
