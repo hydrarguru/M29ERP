@@ -32,13 +32,13 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
 
    Fyll i följande. Filen checkas aldrig in, och bara `DOMAIN` når webbcontainern.
 
-   | Variabel                                                      | Innehåll                                                                        |
-   | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-   | `DOMAIN`                                                      | Domänen Caddy ger certifikat till                                               |
+   | Variabel                                                      | Innehåll                                                                                       |
+   | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+   | `DOMAIN`                                                      | Domänen Caddy ger certifikat till                                                              |
    | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`     | Anslutning till MariaDB, med lösenordet från steg 1. Compose bygger anslutningssträngen av dem |
-   | `Jwt__Key`                                                    | Minst 32 slumpade byte (`openssl rand -base64 48`). API:t startar inte utan den |
-   | `Admin__Username`, `Admin__Password`                          | Första administratören, används bara när användartabellen är tom                |
-   | `Nextcloud__Url`, `Nextcloud__User`, `Nextcloud__AppPassword` | Se avsnittet Nextcloud                                                          |
+   | `Jwt__Key`                                                    | Minst 32 slumpade byte (`openssl rand -base64 48`). API:t startar inte utan den                |
+   | `Admin__Username`, `Admin__Password`                          | Första administratören, används bara när användartabellen är tom                               |
+   | `Nextcloud__Url`, `Nextcloud__User`, `Nextcloud__AppPassword` | Se avsnittet Nextcloud                                                                         |
 
 3. Starta:
 

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using M29.Client.Api;
@@ -10,7 +11,7 @@ public partial class MainViewModel : ViewModelBase
 {
     public const string LoggedOutMessage = "Du har loggats ut. Logga in igen.";
 
-    private static readonly TimeSpan StorageStatusInterval = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan StatusInterval = TimeSpan.FromSeconds(30);
 
     private readonly IApiClient _api;
     private CancellationTokenSource? _storagePolling;
@@ -60,11 +61,11 @@ public partial class MainViewModel : ViewModelBase
     public partial UserDto? CurrentUser { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StorageStateText), nameof(StorageStatusText), nameof(StorageStatusTooltip), nameof(IsStorageOnline), nameof(IsStorageOffline), nameof(IsStorageUnknown), nameof(IsStorageNotConfigured))]
+    [NotifyPropertyChangedFor(nameof(StorageStateText), nameof(StorageStatusText), nameof(StorageStatusTooltip), nameof(IsStorageOnline), nameof(IsStorageOffline), nameof(IsStorageUnknown), nameof(IsStorageNotConfigured), nameof(StorageLevel))]
     public partial bool? StorageOnline { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StorageStateText), nameof(StorageStatusText), nameof(StorageStatusTooltip), nameof(IsStorageOnline), nameof(IsStorageOffline), nameof(IsStorageUnknown), nameof(IsStorageNotConfigured))]
+    [NotifyPropertyChangedFor(nameof(StorageStateText), nameof(StorageStatusText), nameof(StorageStatusTooltip), nameof(IsStorageOnline), nameof(IsStorageOffline), nameof(IsStorageUnknown), nameof(IsStorageNotConfigured), nameof(StorageLevel))]
     public partial bool StorageConfigured { get; set; } = true;
 
     [ObservableProperty]
@@ -90,7 +91,7 @@ public partial class MainViewModel : ViewModelBase
             _ => "Det går inte att avgöra uppkopplingen just nu.",
         },
         StorageCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu",
-        $"Kontrolleras var {StorageStatusInterval.TotalSeconds:0}:e sekund");
+        $"Kontrolleras var {StatusInterval.TotalSeconds:0}:e sekund");
 
     public bool IsStorageOnline => StorageConfigured && StorageOnline == true;
 
@@ -100,6 +101,49 @@ public partial class MainViewModel : ViewModelBase
 
     public bool IsStorageNotConfigured => !StorageConfigured;
 
+    public StatusLevel StorageLevel => !StorageConfigured ? StatusLevel.Warning : StorageOnline switch
+    {
+        true => StatusLevel.Ok,
+        false => StatusLevel.Error,
+        _ => StatusLevel.Warning,
+    };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ServerStateText), nameof(ServerStatusTooltip), nameof(ServerLevel))]
+    public partial bool? ServerOnline { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ServerStatusTooltip))]
+    public partial DateTime? ServerCheckedAt { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ServerStatusTooltip))]
+    public partial long? ServerResponseMs { get; set; }
+
+    public string ServerStateText => ServerOnline switch
+    {
+        true => "Uppkopplad",
+        false => "Ej uppkopplad",
+        _ => "Okänd",
+    };
+
+    public StatusLevel ServerLevel => ServerOnline switch
+    {
+        true => StatusLevel.Ok,
+        false => StatusLevel.Error,
+        _ => StatusLevel.Warning,
+    };
+
+    public string ServerStatusTooltip => string.Join('\n', new[]
+    {
+        "Server (API)",
+        $"Status: {ServerStateText}",
+        $"Adress: {_api.ServerAddress}",
+        ServerResponseMs is { } ms ? $"Svarstid: {ms} ms" : null,
+        ServerCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu",
+        $"Kontrolleras var {StatusInterval.TotalSeconds:0}:e sekund",
+    }.OfType<string>());
+
     public async Task RefreshStorageStatusAsync(CancellationToken token = default)
     {
         StorageStatusDto? status = null;
@@ -108,6 +152,17 @@ public partial class MainViewModel : ViewModelBase
         StorageConfigured = status?.Configured ?? true;
         StorageOnline = status?.Online;
         StorageCheckedAt = DateTime.Now;
+    }
+
+    public async Task RefreshServerStatusAsync(CancellationToken token = default)
+    {
+        var watch = Stopwatch.StartNew();
+        var online = await _api.IsServerReachableAsync();
+        watch.Stop();
+        if (token.IsCancellationRequested) return;
+        ServerOnline = online;
+        ServerResponseMs = online ? watch.ElapsedMilliseconds : null;
+        ServerCheckedAt = DateTime.Now;
     }
 
     private void StartStoragePolling()
@@ -124,15 +179,20 @@ public partial class MainViewModel : ViewModelBase
         StorageOnline = null;
         StorageConfigured = true;
         StorageCheckedAt = null;
+        ServerOnline = null;
+        ServerResponseMs = null;
+        ServerCheckedAt = null;
     }
+
+    private Task RefreshStatusAsync(CancellationToken token) => Task.WhenAll(RefreshServerStatusAsync(token), RefreshStorageStatusAsync(token));
 
     private async Task PollStorageAsync(CancellationToken token)
     {
-        using var timer = new PeriodicTimer(StorageStatusInterval);
-        await RefreshStorageStatusAsync(token);
+        using var timer = new PeriodicTimer(StatusInterval);
+        await RefreshStatusAsync(token);
         try
         {
-            while (await timer.WaitForNextTickAsync(token)) await RefreshStorageStatusAsync(token);
+            while (await timer.WaitForNextTickAsync(token)) await RefreshStatusAsync(token);
         }
         catch (OperationCanceledException)
         {

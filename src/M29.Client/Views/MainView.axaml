@@ -71,6 +71,9 @@
             <Setter Property="RenderTransform" Value="rotate(0deg) scale(1)" />
         </Style>
 
+        <Style Selector="Border#Rail">
+            <Setter Property="Width" Value="200" />
+        </Style>
         <Style Selector="Border#Rail.collapsed">
             <Setter Property="Width" Value="64" />
         </Style>
@@ -79,6 +82,7 @@
         </Style>
         <Style Selector="Border#Rail.collapsed Border.badge > Grid">
             <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="ColumnSpacing" Value="0" />
         </Style>
 
         <Style Selector="Border#TopBar, Border#BottomBar">
@@ -97,7 +101,7 @@
     <Panel Container.Name="shell" Container.Sizing="Width">
         <DockPanel>
             <Panel DockPanel.Dock="Left" IsVisible="{Binding CurrentUser, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <Border x:Name="Rail" Width="200" Background="{DynamicResource M29.Rail}" Classes.collapsed="{Binding IsNavCollapsed}">
+                <Border x:Name="Rail" Background="{DynamicResource M29.Rail}" Classes.collapsed="{Binding IsNavCollapsed}">
                     <Border.Transitions>
                         <Transitions>
                             <DoubleTransition Property="Width" Duration="0:0:0.15" />
@@ -116,7 +120,9 @@
                             </Button>
                         </Grid>
                         <StackPanel DockPanel.Dock="Bottom" Margin="8,8,8,16" Spacing="4">
-                            <v:StorageStatusBadge HorizontalAlignment="Stretch" Margin="4,0,4,4" />
+                            <v:StatusBadge Title="Server" State="{Binding ServerStateText}" Tip="{Binding ServerStatusTooltip}" Level="{Binding ServerLevel}" Margin="4,0" />
+                            <v:StatusBadge Title="Nextcloud" State="{Binding StorageStateText}" Tip="{Binding StorageStatusTooltip}" Level="{Binding StorageLevel}"
+                                           ShowState="{Binding !IsStorageNotConfigured}" Margin="4,0,4,4" />
                             <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,8,12,12" ToolTip.Tip="{Binding CurrentUser.Name}">
                                 <PathIcon Data="{StaticResource Icon.Person}" Width="16" Height="16" Foreground="{DynamicResource M29.RailText}" />
                                 <TextBlock Text="{Binding CurrentUser.Name}" FontSize="{StaticResource M29.FontBody}" FontWeight="SemiBold"
@@ -189,7 +195,10 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
-                        <v:StorageStatusBadge DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" MinWidth="220" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <v:StatusBadge Title="Server" State="{Binding ServerStateText}" Tip="{Binding ServerStatusTooltip}" Level="{Binding ServerLevel}" ShowState="False" />
+                            <v:StatusBadge Title="Nextcloud" State="{Binding StorageStateText}" Tip="{Binding StorageStatusTooltip}" Level="{Binding StorageLevel}" ShowState="False" />
+                        </StackPanel>
                         <TextBlock Text="{Binding PageTitle}" Classes="h2" VerticalAlignment="Center"
                                    Foreground="{DynamicResource M29.RailTextSelected}" />
                     </DockPanel>

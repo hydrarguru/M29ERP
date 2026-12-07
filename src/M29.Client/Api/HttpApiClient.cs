@@ -47,6 +47,8 @@ public sealed class HttpApiClient(HttpClient http, ISessionStore? sessionStore =
         sessionStore?.Clear();
     }
 
+    public string ServerAddress => http.BaseAddress?.ToString() ?? "okänd";
+
     public async Task<bool> IsServerReachableAsync()
     {
         try
