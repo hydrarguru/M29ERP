@@ -15,6 +15,7 @@ public class ViewLocator : IDataTemplate
         CustomerListViewModel => new CustomerListView(),
         CustomerEditViewModel => new CustomerEditView(),
         ArchiveViewModel => new ArchiveView(),
+        NextcloudViewModel => new NextcloudView(),
         JobEditViewModel => new JobEditView(),
         OffersViewModel => new OffersView(),
         FilesViewModel => new FilesView(),

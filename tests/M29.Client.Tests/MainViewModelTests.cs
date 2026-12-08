@@ -143,7 +143,8 @@ public class MainViewModelTests
     {
         var (main, _) = await LoggedIn();
 
-        Assert.Equal(["Tavla", "Kunder", "Arkiv", "Tid"], main.NavItems.Select(i => i.Label));
+        Assert.Equal(["Tavla", "Kunder", "Arkiv", "Tid", "Nextcloud"], main.NavItems.Select(i => i.Label));
+        Assert.Equal(["Tavla", "Kunder", "Arkiv", "Tid", "Filer"], main.NavItems.Select(i => i.ShortLabel));
     }
 
     [Fact]
@@ -151,7 +152,7 @@ public class MainViewModelTests
     {
         var (main, _) = await LoggedIn(Roles.Admin);
 
-        Assert.Equal([NavSection.Board, NavSection.Customers, NavSection.Archive, NavSection.Time, NavSection.Admin], main.NavItems.Select(i => i.Section));
+        Assert.Equal([NavSection.Board, NavSection.Customers, NavSection.Archive, NavSection.Time, NavSection.Nextcloud, NavSection.Admin], main.NavItems.Select(i => i.Section));
     }
 
     [Fact]
@@ -402,6 +403,44 @@ public class MainViewModelTests
         Assert.DoesNotContain("Svarstid:", main.ServerStatusTooltip);
     }
 
+    [Theory]
+    [InlineData(null, "Arbetar…")]
+    [InlineData(42, "42 %")]
+    [InlineData(100, "Bearbetar…")]
+    public void Busy_text_shows_percent_only_while_bytes_are_moving(int? percent, string expected)
+    {
+        var main = new MainViewModel(new FakeApiClient());
+
+        main.ShowBusy(true, percent);
+
+        Assert.Equal((true, expected, percent is > 0 and < 100), (main.IsBusy, main.BusyText, main.HasBusyPercent));
+    }
+
+    [Fact]
+    public async Task Database_status_follows_the_latest_answer()
+    {
+        var (main, api) = await LoggedIn();
+        var online = (main.DatabaseOnline, main.DatabaseLevel);
+        api.DatabaseOnline = false;
+
+        await main.RefreshDatabaseStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal((true, StatusLevel.Ok), online);
+        Assert.Equal((false, StatusLevel.Error, "Ej uppkopplad"), (main.DatabaseOnline, main.DatabaseLevel, main.DatabaseStateText));
+        Assert.Equal(StatusLevel.Error, main.CombinedStatusLevel);
+    }
+
+    [Fact]
+    public async Task Database_status_is_unknown_when_the_api_cannot_be_reached()
+    {
+        var (main, api) = await LoggedIn();
+        api.NextError = new HttpRequestException("offline");
+
+        await main.RefreshDatabaseStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal((null, StatusLevel.Warning), (main.DatabaseOnline, main.DatabaseLevel));
+    }
+
     [Fact]
     public async Task Combined_status_is_ok_when_both_connections_are_ok()
     {
@@ -434,6 +473,7 @@ public class MainViewModelTests
         Assert.Equal(StatusLevel.Error, main.CombinedStatusLevel);
         Assert.Contains("Server (API)", main.CombinedStatusTooltip);
         Assert.Contains("Nextcloud (filservern)", main.CombinedStatusTooltip);
+        Assert.Contains("Databas", main.CombinedStatusTooltip);
     }
 
     [Fact]

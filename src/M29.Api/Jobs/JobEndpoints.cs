@@ -138,10 +138,10 @@ public static class JobEndpoints
             return await DuplicateKey.RetryDeadlockAsync(() => SetArchivedAsync(connection, id, request.Version, archive: false, time.GetUtcNow().UtcDateTime));
         });
 
-        jobs.MapDelete("/{id:int}", async (Database db, int id) =>
+        jobs.MapDelete("/{id:int}", async (Database db, JobFolders folders, int id, bool deleteFolder = false) =>
         {
             await using var connection = await db.OpenAsync();
-            return await DuplicateKey.RetryDeadlockAsync(() => DeleteAsync(connection, id));
+            return await DuplicateKey.RetryDeadlockAsync(() => DeleteAsync(connection, id, deleteFolder ? folders : null));
         }).RequireAuthorization(AuthSetup.AdminPolicy);
     }
 
@@ -173,7 +173,7 @@ public static class JobEndpoints
         return Results.Ok(await FindAsync(connection, id));
     }
 
-    private static async Task<IResult> DeleteAsync(MySqlConnection connection, int id)
+    private static async Task<IResult> DeleteAsync(MySqlConnection connection, int id, JobFolders? folderToDelete)
     {
         await using var transaction = await connection.BeginTransactionAsync();
         var job = await connection.QuerySingleOrDefaultAsync<(int CustomerId, string Period, int Seq)?>(
@@ -186,6 +186,20 @@ public static class JobEndpoints
                 OR EXISTS (SELECT 1 FROM offers WHERE job_id = @id AND status = 'Approved')
             """, new { id }, transaction);
         if (hasTimeOrApprovedOffer) return Results.Problem("A job with time entries or an approved offer cannot be deleted. Archive it instead.", statusCode: 409);
+
+        // The folder goes first, while the job row is locked: if the file server fails, nothing is deleted and the user can retry.
+        if (folderToDelete is not null)
+        {
+            var customerNumber = await connection.ExecuteScalarAsync<int>("SELECT number FROM customers WHERE id = @CustomerId", new { job.Value.CustomerId }, transaction);
+            try
+            {
+                await folderToDelete.DeleteJobFolderAsync(customerNumber, JobNumber.Format(customerNumber, job.Value.Period, job.Value.Seq));
+            }
+            catch (FileStoreException)
+            {
+                return Results.Problem("The file server is not available. Nothing was deleted.", statusCode: 502);
+            }
+        }
 
         await connection.ExecuteAsync(
             """

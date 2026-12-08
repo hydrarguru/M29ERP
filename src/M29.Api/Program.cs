@@ -61,6 +61,7 @@ api.MapJobEndpoints();
 api.MapOfferEndpoints();
 api.MapFileEndpoints();
 api.MapLinkEndpoints();
+api.MapBrowseEndpoints();
 api.MapTimeEntryEndpoints();
 api.MapJobHoursEndpoints();
 api.MapExtraWorkEndpoints();

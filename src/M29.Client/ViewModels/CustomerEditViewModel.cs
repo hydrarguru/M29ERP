@@ -11,11 +11,16 @@ public partial class CustomerEditViewModel : ViewModelBase
     private readonly CustomerDto? _existing;
     private readonly Action<CustomerDto?> _close;
 
-    public CustomerEditViewModel(IApiClient api, CustomerDto? existing, Action<CustomerDto?> close)
+    public const string DeleteRefusedMessage = "Kunden har uppdrag och kan inte raderas. Arkivera kunden i stället.";
+
+    private readonly bool _isAdmin;
+
+    public CustomerEditViewModel(IApiClient api, CustomerDto? existing, Action<CustomerDto?> close, bool isAdmin = false)
     {
         _api = api;
         _existing = existing;
         _close = close;
+        _isAdmin = isAdmin;
         if (existing is null) return;
         Name = existing.Name;
         OrgNo = existing.OrgNo;
@@ -71,6 +76,43 @@ public partial class CustomerEditViewModel : ViewModelBase
 
     [RelayCommand]
     private void Cancel() => _close(null);
+
+    public bool IsArchived => _existing?.Archived == true;
+
+    public bool CanArchive => _existing is not null && !IsArchived;
+
+    public bool CanDelete => _isAdmin && _existing is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DeleteLabel))]
+    public partial bool ConfirmingDelete { get; set; }
+
+    public string DeleteLabel => ConfirmingDelete ? "Radera permanent?" : "Radera";
+
+    [RelayCommand(CanExecute = nameof(CanArchive))]
+    private Task ArchiveAsync() => ChangeAsync(() => _api.ArchiveCustomerAsync(_existing!.Id));
+
+    [RelayCommand(CanExecute = nameof(IsArchived))]
+    private Task RestoreAsync() => ChangeAsync(() => _api.RestoreCustomerAsync(_existing!.Id));
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private async Task DeleteAsync()
+    {
+        if (!ConfirmingDelete)
+        {
+            ConfirmingDelete = true;
+            return;
+        }
+
+        ConfirmingDelete = false;
+        await ChangeAsync(() => _api.DeleteCustomerAsync(_existing!.Id));
+    }
+
+    private async Task ChangeAsync(Func<Task> action)
+    {
+        Error = await ErrorMessages.RunAsync(action, status => status == System.Net.HttpStatusCode.Conflict ? DeleteRefusedMessage : null);
+        if (Error is null) _close(null);
+    }
 
     private bool CanSave() => !string.IsNullOrWhiteSpace(Name);
 

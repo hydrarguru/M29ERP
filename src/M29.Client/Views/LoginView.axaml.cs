@@ -8,6 +8,10 @@ public partial class LoginView : UserControl
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
 
+    public static event Action<LoginViewModel>? Shown;
+
+    public static event Action<LoginViewModel>? Hidden;
+
     private readonly DispatcherTimer _poll = new() { Interval = PollInterval };
 
     public LoginView()
@@ -18,8 +22,13 @@ public partial class LoginView : UserControl
         {
             CheckConnection();
             _poll.Start();
+            if (DataContext is LoginViewModel login) Shown?.Invoke(login);
         };
-        Unloaded += (_, _) => _poll.Stop();
+        Unloaded += (_, _) =>
+        {
+            _poll.Stop();
+            if (DataContext is LoginViewModel login) Hidden?.Invoke(login);
+        };
     }
 
     private void CheckConnection() => (DataContext as LoginViewModel)?.CheckConnectionCommand.Execute(null);

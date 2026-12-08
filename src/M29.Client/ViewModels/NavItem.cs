@@ -6,7 +6,11 @@ public enum NavSection
     Customers,
     Archive,
     Time,
+    Nextcloud,
     Admin,
 }
 
-public sealed record NavItem(NavSection Section, string Label, string IconKey);
+public sealed record NavItem(NavSection Section, string Label, string IconKey, string? CompactLabel = null)
+{
+    public string ShortLabel => CompactLabel ?? Label;
+}

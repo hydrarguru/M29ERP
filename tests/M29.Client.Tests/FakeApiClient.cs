@@ -20,6 +20,7 @@ public sealed class FakeApiClient : IApiClient
     public bool StorageOnline { get; set; } = true;
     public bool StorageConfigured { get; set; } = true;
     public bool ServerReachable { get; set; } = true;
+    public bool DatabaseOnline { get; set; } = true;
     public FakeBoardLive Live { get; } = new();
     public int ColumnLoads { get; private set; }
     public SettingsDto Settings { get; set; } = SettingsDto.Defaults;
@@ -76,6 +77,12 @@ public sealed class FakeApiClient : IApiClient
 
     public Task DeleteCustomerAsync(int id) => Record(("delete-customer", id), 0);
 
+    public Task<CustomerDto> ArchiveCustomerAsync(int id) =>
+        Record(("archive-customer", id), Customers.FirstOrDefault(c => c.Id == id) ?? new CustomerDto(id, 1000 + id, "", null, null, null, null, null));
+
+    public Task<CustomerDto> RestoreCustomerAsync(int id) =>
+        Record(("restore-customer", id), Customers.FirstOrDefault(c => c.Id == id) ?? new CustomerDto(id, 1000 + id, "", null, null, null, null, null));
+
     public Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync() => Task.FromResult<IReadOnlyList<CategoryDto>>(Categories.ToList());
 
     public Task<CategoryDto> SaveCategoryAsync(int? id, SaveNameRequest request) =>
@@ -128,6 +135,8 @@ public sealed class FakeApiClient : IApiClient
 
     public Task<bool> IsServerReachableAsync() => Task.FromResult(ServerReachable);
 
+    public Task<DatabaseStatusDto> GetDatabaseStatusAsync() => Get(new DatabaseStatusDto(DatabaseOnline));
+
     public Task<StorageStatusDto> GetStorageStatusAsync() => Get(new StorageStatusDto(StorageOnline, StorageConfigured));
 
     public Task DeleteColumnAsync(int id) => Record(("delete-column", id), 0);
@@ -145,7 +154,7 @@ public sealed class FakeApiClient : IApiClient
     public Task<JobDto> RestoreJobAsync(int id, int version) =>
         Record(("restore-job", id, version), Jobs.Single(j => j.Id == id) with { Archived = false, Version = version + 1 });
 
-    public Task DeleteJobAsync(int id) => Record(("delete-job", id), 0);
+    public Task DeleteJobAsync(int id, bool deleteFolder) => Record(("delete-job", id, deleteFolder), 0);
 
     public Task<JobDto> CreateJobAsync(SaveJobRequest request) =>
         Record(request, Job(Jobs.Count + 1, request));
@@ -232,6 +241,13 @@ public sealed class FakeApiClient : IApiClient
     }
 
     public Task<byte[]> DownloadFileAsync(int jobId, string folder, string name) => Record(("download", jobId, folder, name), FileContent);
+
+    public Dictionary<string, List<StorageItemDto>> Storage { get; } = [];
+
+    public Task<IReadOnlyList<StorageItemDto>> BrowseAsync(string path) =>
+        Record<IReadOnlyList<StorageItemDto>>(("browse", path), Storage.GetValueOrDefault(path)?.ToList() ?? []);
+
+    public Task<byte[]> DownloadStorageFileAsync(string path) => Record(("download-storage", path), FileContent);
 
     public Task DeleteFileAsync(int jobId, string folder, string name)
     {

@@ -20,6 +20,9 @@ public partial class CustomerListViewModel(IApiClient api, Action<CustomerDto?> 
     public partial string Search { get; set; } = "";
 
     [ObservableProperty]
+    public partial bool ShowArchived { get; set; }
+
+    [ObservableProperty]
     public partial CustomerDto? SelectedCustomer { get; set; }
 
     private IReadOnlyList<CustomerDto> _all = [];
@@ -51,6 +54,8 @@ public partial class CustomerListViewModel(IApiClient api, Action<CustomerDto?> 
 
     partial void OnSearchChanged(string value) => ApplySearch();
 
+    partial void OnShowArchivedChanged(bool value) => ApplySearch();
+
     partial void OnSelectedCustomerChanged(CustomerDto? value) => _ = LoadJobsAsync();
 
     [RelayCommand]
@@ -69,9 +74,9 @@ public partial class CustomerListViewModel(IApiClient api, Action<CustomerDto?> 
     {
         var term = Search.Trim();
         Customers.Clear();
-        foreach (var customer in _all.Where(c => term.Length == 0
+        foreach (var customer in _all.Where(c => (ShowArchived || !c.Archived) && (term.Length == 0
                      || c.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)
-                     || c.Number.ToString().Contains(term, StringComparison.Ordinal)))
+                     || c.Number.ToString().Contains(term, StringComparison.Ordinal))))
         {
             Customers.Add(customer);
         }

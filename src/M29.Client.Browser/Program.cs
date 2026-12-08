@@ -12,6 +12,7 @@ internal sealed partial class Program
         App.ThemeStore = new BrowserThemeStore();
         App.SessionStore = new BrowserSessionStore();
         App.ApiBaseAddress = new Uri(origin + "/");
+        BrowserLogin.Attach();
         UnsavedChanges.Changed += hasUnsavedChanges => JSHost.GlobalThis.SetProperty("m29HasUnsavedChanges", hasUnsavedChanges);
         return BuildAvaloniaApp().WithInterFont().StartBrowserAppAsync("out");
     }

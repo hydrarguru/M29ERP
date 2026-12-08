@@ -79,6 +79,10 @@ public sealed class HttpApiClient(HttpClient http, ISessionStore? sessionStore =
 
     public Task DeleteCustomerAsync(int id) => SendAsync(HttpMethod.Delete, $"api/customers/{id}", null);
 
+    public Task<CustomerDto> ArchiveCustomerAsync(int id) => SendAsync(HttpMethod.Post, $"api/customers/{id}/archive", null, Json.CustomerDto);
+
+    public Task<CustomerDto> RestoreCustomerAsync(int id) => SendAsync(HttpMethod.Post, $"api/customers/{id}/restore", null, Json.CustomerDto);
+
     public Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync() => GetAsync("api/categories", Json.IReadOnlyListCategoryDto);
 
     public Task<CategoryDto> SaveCategoryAsync(int? id, SaveNameRequest request) =>
@@ -127,6 +131,8 @@ public sealed class HttpApiClient(HttpClient http, ISessionStore? sessionStore =
 
     public Task<StorageStatusDto> GetStorageStatusAsync() => GetAsync("api/status/storage", Json.StorageStatusDto);
 
+    public Task<DatabaseStatusDto> GetDatabaseStatusAsync() => GetAsync("api/status/database", Json.DatabaseStatusDto);
+
     public Task<ColumnDto> SetColumnFlagsAsync(int id, SetColumnFlagsRequest request) =>
         SendAsync(HttpMethod.Put, $"api/columns/{id}/flags", JsonContent.Create(request, Json.SetColumnFlagsRequest), Json.ColumnDto);
 
@@ -155,7 +161,8 @@ public sealed class HttpApiClient(HttpClient http, ISessionStore? sessionStore =
     public Task<JobDto> RestoreJobAsync(int id, int version) =>
         SendAsync(HttpMethod.Post, $"api/jobs/{id}/restore", JsonContent.Create(new JobVersionRequest(version), Json.JobVersionRequest), Json.JobDto);
 
-    public Task DeleteJobAsync(int id) => SendAsync(HttpMethod.Delete, $"api/jobs/{id}", null);
+    public Task DeleteJobAsync(int id, bool deleteFolder) =>
+        SendAsync(HttpMethod.Delete, deleteFolder ? $"api/jobs/{id}?deleteFolder=true" : $"api/jobs/{id}", null);
 
     public Task<IReadOnlyList<OfferDto>> GetOffersAsync(int jobId) => GetAsync($"api/jobs/{jobId}/offers", Json.IReadOnlyListOfferDto);
 
@@ -197,6 +204,12 @@ public sealed class HttpApiClient(HttpClient http, ISessionStore? sessionStore =
 
     public async Task<byte[]> DownloadFileAsync(int jobId, string folder, string name) =>
         await (await SendAsync(HttpMethod.Get, $"api/jobs/{jobId}/files/{folder}/{Uri.EscapeDataString(name)}", null)).Content.ReadAsByteArrayAsync();
+
+    public Task<IReadOnlyList<StorageItemDto>> BrowseAsync(string path) =>
+        GetAsync($"api/browse?path={Uri.EscapeDataString(path)}", Json.IReadOnlyListStorageItemDto);
+
+    public async Task<byte[]> DownloadStorageFileAsync(string path) =>
+        await (await SendAsync(HttpMethod.Get, $"api/browse/file?path={Uri.EscapeDataString(path)}", null)).Content.ReadAsByteArrayAsync();
 
     public Task DeleteFileAsync(int jobId, string folder, string name) =>
         SendAsync(HttpMethod.Delete, $"api/jobs/{jobId}/files/{folder}/{Uri.EscapeDataString(name)}", null);

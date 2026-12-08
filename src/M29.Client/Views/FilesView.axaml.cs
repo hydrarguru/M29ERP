@@ -12,7 +12,7 @@ public partial class FilesView : UserControl
 {
     private const string ConfirmText = "Bekräfta borttagning";
     private const string DeleteText = "Ta bort";
-    private const string SaveFailed = "Kunde inte spara filen.";
+    internal const string SaveFailed = "Kunde inte spara filen.";
     private const string ReadFailed = "Kunde inte läsa filen.";
 
     private (string Folder, string Name)? _armed;

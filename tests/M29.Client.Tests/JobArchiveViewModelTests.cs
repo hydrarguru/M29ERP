@@ -131,12 +131,43 @@ public class JobArchiveViewModelTests
 
         await vm.DeleteCommand.ExecuteAsync(null);
         Assert.True(vm.ConfirmingDelete);
-        Assert.DoesNotContain(("delete-job", 1), api.Calls.OfType<(string, int)>());
+        Assert.DoesNotContain(("delete-job", 1, false), api.Calls.OfType<(string, int, bool)>());
         Assert.False(closed);
 
         await vm.DeleteCommand.ExecuteAsync(null);
-        Assert.Contains(("delete-job", 1), api.Calls.OfType<(string, int)>());
+        Assert.Contains(("delete-job", 1, false), api.Calls.OfType<(string, int, bool)>());
         Assert.True(closed);
+    }
+
+    [Fact]
+    public async Task Delete_can_also_remove_the_nextcloud_folder()
+    {
+        var job = Job(1, "1001-2611-01", "Aktiv");
+        var api = Api(job);
+        var vm = new JobEditViewModel(api, job, null, _ => { }, isAdmin: true);
+        await vm.DeleteCommand.ExecuteAsync(null);
+
+        vm.DeleteFolder = true;
+        await vm.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Contains(("delete-job", 1, true), api.Calls.OfType<(string, int, bool)>());
+    }
+
+    [Fact]
+    public async Task Delete_with_folder_while_the_file_server_is_down_explains_and_stays_open()
+    {
+        var job = Job(1, "1001-2611-01", "Aktiv");
+        var api = Api(job);
+        var closed = false;
+        var vm = new JobEditViewModel(api, job, null, _ => closed = true, isAdmin: true);
+        await vm.DeleteCommand.ExecuteAsync(null);
+        vm.DeleteFolder = true;
+        api.NextError = new ApiException(HttpStatusCode.BadGateway);
+
+        await vm.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Equal(JobEditViewModel.DeleteFolderFailedMessage, vm.Error);
+        Assert.False(closed);
     }
 
     [Fact]

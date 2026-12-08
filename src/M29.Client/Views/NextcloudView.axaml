@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:M29.Client.ViewModels"
+             xmlns:v="using:M29.Client.Views"
+             xmlns:c="using:M29.Contracts"
+             x:Class="M29.Client.Views.NextcloudView"
+             x:DataType="vm:NextcloudViewModel">
+    <DockPanel Margin="24,20">
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,16">
+            <TextBlock Text="Nextcloud" Classes="h1" />
+            <TextBlock Text="Bläddra i M29 ERP-mappen. Klicka på en mapp för att öppna den och på en fil för att ladda ner den." Classes="muted" TextWrapping="Wrap" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <Button Command="{Binding UpCommand}" ToolTip.Tip="Gå upp en nivå" AutomationProperties.Name="Gå upp en nivå">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource Icon.ChevronUp}" Width="14" Height="14" />
+                        <TextBlock Text="Upp" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding LoadCommand}" ToolTip.Tip="Läs in mappen igen" AutomationProperties.Name="Uppdatera">
+                    <PathIcon Data="{StaticResource Icon.Refresh}" Width="14" Height="14" />
+                </Button>
+                <TextBlock Text="{Binding Location}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+            </WrapPanel>
+            <TextBlock Text="{Binding Error}" Classes="danger" TextWrapping="Wrap"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+        <ScrollViewer>
+            <Border Classes="card" Padding="8" VerticalAlignment="Top">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Mappen är tom." Classes="muted" Margin="8,4" IsVisible="{Binding !Items.Count}" />
+                    <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="c:StorageItemDto">
+                                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource M29.Border}" Padding="8,6">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <Panel Width="16" Height="16" VerticalAlignment="Center">
+                                            <PathIcon Data="{StaticResource Icon.Folder}" Width="16" Height="16" IsVisible="{Binding IsFolder}" />
+                                            <PathIcon Data="{StaticResource Icon.Document}" Width="16" Height="16" IsVisible="{Binding !IsFolder}"
+                                                      Foreground="{DynamicResource M29.TextMuted}" />
+                                        </Panel>
+                                        <Button Grid.Column="1" Classes="link" HorizontalAlignment="Left" Click="OnItemClick"
+                                                ToolTip.Tip="{Binding IsFolder, Converter={x:Static v:NextcloudView.ActionTip}}">
+                                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                        </Button>
+                                        <TextBlock Grid.Column="2" Classes="muted caption" VerticalAlignment="Center" IsVisible="{Binding !IsFolder}">
+                                            <Run Text="{Binding Size, Converter={x:Static v:DisplayText.FileSizeConverter}}" />
+                                            <Run Text="{Binding ModifiedUtc, StringFormat=' · {0:yyyy-MM-dd}'}" />
+                                        </TextBlock>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>
