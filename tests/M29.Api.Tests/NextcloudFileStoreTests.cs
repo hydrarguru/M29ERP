@@ -130,6 +130,14 @@ public class NextcloudFileStoreTests
     }
 
     [Fact]
+    public async Task Ping_is_false_when_the_base_url_has_no_scheme()
+    {
+        var store = new NextcloudFileStore(new HttpClient(), "cloud.test", "svc", Password);
+
+        Assert.False(await store.PingAsync());
+    }
+
+    [Fact]
     public async Task Missing_folder_lists_empty()
     {
         var (store, _) = Create(_ => Status(HttpStatusCode.NotFound));
