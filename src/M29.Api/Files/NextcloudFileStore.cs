@@ -154,7 +154,7 @@ public sealed class NextcloudFileStore : IFileStore
         {
             return await _http.SendAsync(request, completion);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException)
         {
             throw new FileStoreException("The file server did not respond.", e);
         }
