@@ -92,12 +92,17 @@ API:t vägrar starta utan antingen `Nextcloud__Url` (med `Nextcloud__User` och `
 
 ## Uppdatera
 
+GitHub Actions (`.github/workflows/publish.yml`) bygger och publicerar imagerna till GHCR vid varje push till `main`, så VPS:en bygger inget. Vänta tills körningen är grön, och kör sedan:
+
 ```bash
 git pull
-docker compose -f deploy/docker-compose.yml up -d --build
+docker compose -f deploy/docker-compose.yml pull api web
+docker compose -f deploy/docker-compose.yml up -d
 ```
 
-Migreringarna körs automatiskt när API:t startar och kan inte backas. Ta därför en backup (se nedan) före varje uppdatering. Vid fel: återställ backupen och starta den tidigare versionen (`git checkout <tidigare version>`).
+Första gången: repot är privat, så imagerna också. Logga in på VPS:en med en personlig åtkomsttoken med `read:packages` (`docker login ghcr.io -u <användare>`). Vill du köra en viss version sätter du `M29_TAG=<commit-sha>` i `deploy/.env`. `up -d --build` bygger fortfarande lokalt och är avsett för utveckling.
+
+Migreringarna körs automatiskt när API:t startar och kan inte backas. Ta därför en backup (se nedan) före varje uppdatering. Vid fel: återställ backupen och starta den tidigare versionen (`M29_TAG=<tidigare commit-sha>`).
 
 ## Backup
 
