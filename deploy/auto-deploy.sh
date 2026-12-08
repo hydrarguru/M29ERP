@@ -43,5 +43,5 @@ fi
 
 # Migrations run on API start and cannot be rolled back, so a failed backup must stop the deploy.
 backup_database
-"${compose[@]}" up -d
+"${compose[@]}" up -d --force-recreate
 docker image prune -f >/dev/null
