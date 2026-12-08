@@ -92,7 +92,7 @@ API:t vägrar starta utan antingen `Nextcloud__Url` (med `Nextcloud__User` och `
 
 ## Uppdatera
 
-GitHub Actions (`.github/workflows/publish.yml`) bygger och publicerar imagerna till GHCR vid varje push till `main`, så VPS:en bygger inget. Vänta tills körningen är grön, och kör sedan:
+GitHub Actions (`.github/workflows/publish.yml`) bygger och publicerar imagerna till GHCR vid varje push till `main`, så VPS:en bygger inget. Med den automatiska deployen nedan behövs inget av detta. Manuellt, när körningen är grön:
 
 ```bash
 git pull
@@ -103,6 +103,22 @@ docker compose -f deploy/docker-compose.yml up -d
 Första gången: repot är privat, så imagerna också. Logga in på VPS:en med en personlig åtkomsttoken med `read:packages` (`docker login ghcr.io -u <användare>`). Vill du köra en viss version sätter du `M29_TAG=<commit-sha>` i `deploy/.env`. `up -d --build` bygger fortfarande lokalt och är avsett för utveckling.
 
 Migreringarna körs automatiskt när API:t startar och kan inte backas. Ta därför en backup (se nedan) före varje uppdatering. Vid fel: återställ backupen och starta den tidigare versionen (`M29_TAG=<tidigare commit-sha>`).
+
+## Automatisk deploy
+
+En systemd-timer kör `deploy/auto-deploy.sh` var 5:e minut. Skriptet hämtar `api` och `web`. Om någon bild har ändrats tar det först en databasbackup i `/var/backups/m29erp` och kör sedan `up -d`. Misslyckas backupen avbryts deployen och inget startas om. Backuper äldre än 14 dagar rensas. Fel syns i `journalctl -u m29erp-deploy`.
+
+Installera på VPS:en (förutsätter att repot ligger i `/opt/m29erp` och att `docker login ghcr.io` är gjort):
+
+```bash
+sudo cp deploy/systemd/m29erp-deploy.* /etc/systemd/system/
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now m29erp-deploy.timer
+```
+
+Kör en deploy direkt med `sudo systemctl start m29erp-deploy.service`. Skriptet läser `DB_*` ur `deploy/.env` och dumpar via en tillfällig `mariadb:11.4`-container, så ingen klient behöver installeras. Ändringar i compose-filen, Caddyfile eller skriptet kommer inte med automatiskt: kör `git pull` på VPS:en.
 
 ## Backup
 
