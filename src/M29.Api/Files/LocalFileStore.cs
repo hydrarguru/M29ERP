@@ -60,6 +60,12 @@ public sealed class LocalFileStore(string root) : IFileStore
     public Task<bool> DeleteAsync(string path)
     {
         var file = Resolve(path);
+        if (Directory.Exists(file) && file != _root)
+        {
+            Directory.Delete(file, recursive: true);
+            return Task.FromResult(true);
+        }
+
         if (!File.Exists(file)) return Task.FromResult(false);
         File.Delete(file);
         return Task.FromResult(true);

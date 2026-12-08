@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using M29.Client.Api;
 using M29.Client.Theme;
 using M29.Client.ViewModels;
@@ -29,7 +30,9 @@ public partial class App : Application
         var theme = new ThemeService(ThemeStore, variant => RequestedThemeVariant = variant,
             () => PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Dark);
         theme.Load();
-        var main = new MainViewModel(new HttpApiClient(new HttpClient { BaseAddress = ApiBaseAddress }, SessionStore), theme);
+        var busy = new BusyTracker { InnerHandler = new HttpClientHandler() };
+        var main = new MainViewModel(new HttpApiClient(new HttpClient(busy) { BaseAddress = ApiBaseAddress }, SessionStore), theme);
+        busy.Changed += () => Dispatcher.UIThread.Post(() => main.ShowBusy(busy.IsBusy, busy.Percent));
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow

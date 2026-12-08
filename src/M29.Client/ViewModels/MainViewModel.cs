@@ -55,6 +55,28 @@ public partial class MainViewModel : ViewModelBase
     public partial ViewModelBase CurrentPage { get; set; }
 
     [ObservableProperty]
+    public partial bool IsBusy { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BusyText), nameof(HasBusyPercent))]
+    public partial int? BusyPercent { get; set; }
+
+    public bool HasBusyPercent => BusyPercent is > 0 and < 100;
+
+    public string BusyText => BusyPercent switch
+    {
+        >= 100 => "Bearbetar…",
+        > 0 => $"{BusyPercent} %",
+        _ => "Arbetar…",
+    };
+
+    public void ShowBusy(bool busy, int? percent)
+    {
+        IsBusy = busy;
+        BusyPercent = percent;
+    }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAdmin))]
     [NotifyPropertyChangedFor(nameof(NavItems))]
     [NotifyCanExecuteChangedFor(nameof(ShowAdminCommand))]
@@ -112,7 +134,7 @@ public partial class MainViewModel : ViewModelBase
     {
         get
         {
-            StatusLevel[] levels = [StorageLevel, ServerLevel];
+            StatusLevel[] levels = [StorageLevel, ServerLevel, DatabaseLevel];
             if (levels.Contains(StatusLevel.Error)) return StatusLevel.Error;
             return levels.Contains(StatusLevel.Warning) ? StatusLevel.Warning : StatusLevel.Ok;
         }
@@ -125,18 +147,18 @@ public partial class MainViewModel : ViewModelBase
         _ => "Kontrollera",
     };
 
-    public string CombinedStatusTooltip => $"{ServerStatusTooltip}\n\n{StorageStatusTooltip}";
+    public string CombinedStatusTooltip => $"{ServerStatusTooltip}\n\n{DatabaseStatusTooltip}\n\n{StorageStatusTooltip}";
 
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.PropertyName is nameof(StorageLevel) or nameof(ServerLevel))
+        if (e.PropertyName is nameof(StorageLevel) or nameof(ServerLevel) or nameof(DatabaseLevel))
         {
             OnPropertyChanged(nameof(CombinedStatusLevel));
             OnPropertyChanged(nameof(CombinedStatusText));
         }
 
-        if (e.PropertyName is nameof(StorageStatusTooltip) or nameof(ServerStatusTooltip)) OnPropertyChanged(nameof(CombinedStatusTooltip));
+        if (e.PropertyName is nameof(StorageStatusTooltip) or nameof(ServerStatusTooltip) or nameof(DatabaseStatusTooltip)) OnPropertyChanged(nameof(CombinedStatusTooltip));
     }
 
     [ObservableProperty]
@@ -185,6 +207,49 @@ public partial class MainViewModel : ViewModelBase
         StorageCheckedAt = DateTime.Now;
     }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DatabaseStateText), nameof(DatabaseStatusTooltip), nameof(DatabaseLevel))]
+    public partial bool? DatabaseOnline { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DatabaseStatusTooltip))]
+    public partial DateTime? DatabaseCheckedAt { get; set; }
+
+    public string DatabaseStateText => DatabaseOnline switch
+    {
+        true => "Uppkopplad",
+        false => "Ej uppkopplad",
+        _ => "Okänd",
+    };
+
+    public StatusLevel DatabaseLevel => DatabaseOnline switch
+    {
+        true => StatusLevel.Ok,
+        false => StatusLevel.Error,
+        _ => StatusLevel.Warning,
+    };
+
+    public string DatabaseStatusTooltip => string.Join('\n',
+        "Databas",
+        $"Status: {DatabaseStateText}",
+        DatabaseOnline switch
+        {
+            true => "Uppdrag, kunder och tider kan läsas och sparas.",
+            false => "Servern når inte databasen. Inget kan läsas eller sparas just nu.",
+            _ => "Det går inte att avgöra uppkopplingen just nu.",
+        },
+        DatabaseCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu",
+        $"Kontrolleras var {StatusInterval.TotalSeconds:0}:e sekund");
+
+    public async Task RefreshDatabaseStatusAsync(CancellationToken token = default)
+    {
+        DatabaseStatusDto? status = null;
+        await ErrorMessages.RunAsync(async () => status = await _api.GetDatabaseStatusAsync());
+        if (token.IsCancellationRequested) return;
+        DatabaseOnline = status?.Online;
+        DatabaseCheckedAt = DateTime.Now;
+    }
+
     public async Task RefreshServerStatusAsync(CancellationToken token = default)
     {
         var watch = Stopwatch.StartNew();
@@ -213,9 +278,11 @@ public partial class MainViewModel : ViewModelBase
         ServerOnline = null;
         ServerResponseMs = null;
         ServerCheckedAt = null;
+        DatabaseOnline = null;
+        DatabaseCheckedAt = null;
     }
 
-    private Task RefreshStatusAsync(CancellationToken token) => Task.WhenAll(RefreshServerStatusAsync(token), RefreshStorageStatusAsync(token));
+    private Task RefreshStatusAsync(CancellationToken token) => Task.WhenAll(RefreshServerStatusAsync(token), RefreshDatabaseStatusAsync(token), RefreshStorageStatusAsync(token));
 
     private async Task PollStorageAsync(CancellationToken token)
     {
@@ -236,8 +303,9 @@ public partial class MainViewModel : ViewModelBase
     [
         new(NavSection.Board, "Tavla", "Icon.Board"),
         new(NavSection.Customers, "Kunder", "Icon.Customers"),
-        new(NavSection.Archive, "Arkiv", "Icon.Download"),
+        new(NavSection.Archive, "Arkiv", "Icon.Archive"),
         new(NavSection.Time, "Tid", "Icon.Time"),
+        new(NavSection.Nextcloud, "Nextcloud", "Icon.Folder", "Filer"),
         new(NavSection.Admin, "Admin", "Icon.Admin"),
     ];
 
@@ -278,6 +346,7 @@ public partial class MainViewModel : ViewModelBase
             case NavSection.Customers: ShowCustomers(); break;
             case NavSection.Archive: ShowArchive(); break;
             case NavSection.Time: ShowTime(); break;
+            case NavSection.Nextcloud: ShowNextcloud(); break;
             case NavSection.Admin when IsAdmin: ShowAdmin(); break;
         }
     }
@@ -295,6 +364,7 @@ public partial class MainViewModel : ViewModelBase
         (NavSection.Customers, CustomerListViewModel) => true,
         (NavSection.Archive, ArchiveViewModel) => true,
         (NavSection.Time, TimeReportViewModel) => true,
+        (NavSection.Nextcloud, NextcloudViewModel) => true,
         (NavSection.Admin, AdminViewModel) => true,
         _ => false,
     };
@@ -321,7 +391,7 @@ public partial class MainViewModel : ViewModelBase
         Select(NavSection.Customers);
         CustomerListViewModel? list = null;
         list = new CustomerListViewModel(_api,
-            customer => CurrentPage = new CustomerEditViewModel(_api, customer, _ => CurrentPage = list!),
+            customer => CurrentPage = new CustomerEditViewModel(_api, customer, _ => CurrentPage = list!, IsAdmin),
             OpenJob);
         CurrentPage = list;
     }
@@ -331,6 +401,13 @@ public partial class MainViewModel : ViewModelBase
     {
         Select(NavSection.Archive);
         CurrentPage = new ArchiveViewModel(_api, job => OpenJob(job, null));
+    }
+
+    [RelayCommand]
+    private void ShowNextcloud()
+    {
+        Select(NavSection.Nextcloud);
+        CurrentPage = new NextcloudViewModel(_api);
     }
 
     [RelayCommand]

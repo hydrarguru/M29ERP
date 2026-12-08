@@ -56,15 +56,27 @@ public sealed class JobFolders(IFileStore store, ILogger<JobFolders> logger)
         }
     }
 
+    public async Task DeleteJobFolderAsync(int customerNumber, string jobNumber)
+    {
+        if (await FindAsync(FolderNames.Root, customerNumber.ToString()) is not { } customerPath) return;
+        if (await FindAsync(customerPath, jobNumber) is { } jobPath) await store.DeleteAsync(jobPath);
+    }
+
     private async Task<string> FindOrCreateAsync(string parent, string number, string nameIfNew)
+    {
+        if (await FindAsync(parent, number) is { } existing) return existing;
+        var path = $"{parent}/{nameIfNew}";
+        await store.EnsureFolderAsync(path);
+        return path;
+    }
+
+    private async Task<string?> FindAsync(string parent, string number)
     {
         var prefix = FolderNames.Prefix(number);
         var existing = (await store.ListAsync(parent))
             .Where(i => i.IsFolder && (i.Name == number || i.Name.StartsWith(prefix, StringComparison.Ordinal)))
             .OrderBy(i => i.Name, StringComparer.Ordinal)
             .FirstOrDefault();
-        var path = $"{parent}/{existing?.Name ?? nameIfNew}";
-        if (existing is null) await store.EnsureFolderAsync(path);
-        return path;
+        return existing is null ? null : $"{parent}/{existing.Name}";
     }
 }

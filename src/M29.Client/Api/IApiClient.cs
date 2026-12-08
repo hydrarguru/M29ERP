@@ -28,6 +28,10 @@ public interface IApiClient
 
     Task DeleteCustomerAsync(int id);
 
+    Task<CustomerDto> ArchiveCustomerAsync(int id);
+
+    Task<CustomerDto> RestoreCustomerAsync(int id);
+
     Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync();
 
     Task<CategoryDto> SaveCategoryAsync(int? id, SaveNameRequest request);
@@ -45,6 +49,8 @@ public interface IApiClient
     Task<ColumnDto> SaveColumnAsync(int? id, SaveNameRequest request);
 
     Task<StorageStatusDto> GetStorageStatusAsync();
+
+    Task<DatabaseStatusDto> GetDatabaseStatusAsync();
 
     Task<SettingsDto> GetSettingsAsync();
 
@@ -78,7 +84,7 @@ public interface IApiClient
 
     Task<JobDto> RestoreJobAsync(int id, int version);
 
-    Task DeleteJobAsync(int id);
+    Task DeleteJobAsync(int id, bool deleteFolder);
 
     Task<IReadOnlyList<OfferDto>> GetOffersAsync(int jobId);
 
@@ -109,6 +115,10 @@ public interface IApiClient
     Task<byte[]> DownloadFileAsync(int jobId, string folder, string name);
 
     Task DeleteFileAsync(int jobId, string folder, string name);
+
+    Task<IReadOnlyList<StorageItemDto>> BrowseAsync(string path);
+
+    Task<byte[]> DownloadStorageFileAsync(string path);
 
     Task<IReadOnlyList<JobLinkDto>> GetLinksAsync(int jobId);
 

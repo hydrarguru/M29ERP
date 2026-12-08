@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using M29.Api.Files;
 using M29.Contracts;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace M29.Api.Tests;
 
@@ -117,6 +120,45 @@ public class JobArchiveTests(ApiFixture fixture) : ApiTest(fixture)
         var all = await ListAsync(admin);
         Assert.Equal([second.Id, third.Id, first.Id], all.Select(j => j.Id));
         Assert.Equal([0, 1, 2], all.Select(j => j.Position));
+    }
+
+    private IFileStore Store => Fixture.Services.GetRequiredService<IFileStore>();
+
+    private static string CustomerFolder(CustomerDto customer) => $"{FolderNames.Root}/{FolderNames.Customer(customer.Number, customer.Name)}";
+
+    [Fact]
+    public async Task Delete_with_folder_removes_the_job_folder_but_keeps_the_customer_folder()
+    {
+        var (admin, customer, job) = await SetupAsync();
+        var jobFolder = FolderNames.Job(job.Number, job.Title);
+        Assert.Contains(await Store.ListAsync(CustomerFolder(customer)), i => i.Name == jobFolder);
+
+        var response = await admin.DeleteAsync($"/api/jobs/{job.Id}?deleteFolder=true", Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.DoesNotContain(await Store.ListAsync(CustomerFolder(customer)), i => i.Name == jobFolder);
+        Assert.Contains(await Store.ListAsync(FolderNames.Root), i => i.Name == FolderNames.Customer(customer.Number, customer.Name));
+    }
+
+    [Fact]
+    public async Task Delete_without_folder_keeps_the_job_folder()
+    {
+        var (admin, customer, job) = await SetupAsync();
+
+        await admin.DeleteAsync($"/api/jobs/{job.Id}", Ct);
+
+        Assert.Contains(await Store.ListAsync(CustomerFolder(customer)), i => i.Name == FolderNames.Job(job.Number, job.Title));
+    }
+
+    [Fact]
+    public async Task Delete_with_folder_keeps_the_job_when_the_file_server_is_down()
+    {
+        var admin = await Fixture.LoginAsync(ApiFixture.AdminUsername, ApiFixture.AdminPassword, services =>
+            services.Replace(ServiceDescriptor.Singleton<IFileStore>(new FailingFileStore())));
+        var job = await FileTests.CreateJobAsync(admin, "Nere AB", "Kvar");
+
+        Assert.Equal(HttpStatusCode.BadGateway, (await admin.DeleteAsync($"/api/jobs/{job.Id}?deleteFolder=true", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/jobs/{job.Id}", Ct)).StatusCode);
     }
 
     [Fact]

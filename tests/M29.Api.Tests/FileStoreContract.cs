@@ -76,6 +76,17 @@ public abstract class FileStoreContract
     }
 
     [Fact]
+    public async Task Delete_removes_a_folder_with_its_contents()
+    {
+        var store = Create();
+        await store.EnsureFolderAsync("f/sub");
+        await store.WriteAsync("f/sub/a.txt", Bytes("x"));
+
+        Assert.True(await store.DeleteAsync("f/sub"));
+        Assert.Empty(await store.ListAsync("f"));
+    }
+
+    [Fact]
     public async Task Swedish_and_special_names_round_trip()
     {
         var store = Create();

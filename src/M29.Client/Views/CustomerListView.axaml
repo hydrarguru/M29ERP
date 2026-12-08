@@ -42,6 +42,7 @@
                                 <TextBlock Text="Ny kund" />
                             </StackPanel>
                         </Button>
+                        <CheckBox Content="Visa arkiverade" IsChecked="{Binding ShowArchived}" />
                     </StackPanel>
                     <ListBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" AutomationProperties.Name="Kunder">
                         <ListBox.ItemTemplate>
@@ -49,6 +50,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Text="{Binding Number}" Classes="num muted" />
                                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="arkiverad" Classes="muted caption" VerticalAlignment="Center" IsVisible="{Binding Archived}" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

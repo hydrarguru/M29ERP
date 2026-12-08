@@ -18,3 +18,5 @@ public record FileDto(string Name, long Size, DateTime ModifiedUtc, string? Subj
 public record JobLinkDto(int Id, int JobId, string Url, string? Description, DateTime CreatedAt);
 
 public record SaveJobLinkRequest(string Url, string? Description);
+
+public record StorageItemDto(string Name, bool IsFolder, long Size, DateTime ModifiedUtc);

@@ -106,4 +106,27 @@ public class CustomerTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/customers/{created.Id}", Ct)).StatusCode);
     }
+
+    [Fact]
+    public async Task Employee_archives_and_restores_a_customer()
+    {
+        var client = await Fixture.LoginAsEmployeeAsync();
+        var created = (await (await client.PostAsJsonAsync("/api/customers", Customer(), Ct)).Content.ReadFromJsonAsync<CustomerDto>(Ct))!;
+        Assert.False(created.Archived);
+
+        var archived = await (await client.PostAsync($"/api/customers/{created.Id}/archive", null, Ct)).Content.ReadFromJsonAsync<CustomerDto>(Ct);
+        Assert.True(archived!.Archived);
+        Assert.True(Assert.Single((await client.GetFromJsonAsync<List<CustomerDto>>("/api/customers", Ct))!).Archived);
+
+        var restored = await (await client.PostAsync($"/api/customers/{created.Id}/restore", null, Ct)).Content.ReadFromJsonAsync<CustomerDto>(Ct);
+        Assert.False(restored!.Archived);
+    }
+
+    [Fact]
+    public async Task Archiving_an_unknown_customer_is_404()
+    {
+        var client = await Fixture.LoginAsEmployeeAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/customers/9999/archive", null, Ct)).StatusCode);
+    }
 }

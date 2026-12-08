@@ -9,7 +9,7 @@ namespace M29.Api.Customers;
 
 public static class CustomerEndpoints
 {
-    private const string Columns = "id, number, name, org_no AS OrgNo, contact_person AS ContactPerson, email, phone, address";
+    private const string Columns = "id, number, name, org_no AS OrgNo, contact_person AS ContactPerson, email, phone, address, archived_at AS ArchivedAt";
 
     public static void MapCustomerEndpoints(this IEndpointRouteBuilder api)
     {
@@ -18,7 +18,7 @@ public static class CustomerEndpoints
         customers.MapGet("/", async (Database db) =>
         {
             await using var connection = await db.OpenAsync();
-            return Results.Ok(await connection.QueryAsync<CustomerDto>($"SELECT {Columns} FROM customers ORDER BY name"));
+            return Results.Ok((await connection.QueryAsync<StoredCustomer>($"SELECT {Columns} FROM customers ORDER BY name")).Select(c => c.ToDto()));
         });
 
         customers.MapGet("/{id:int}", async (Database db, int id) =>
@@ -59,6 +59,10 @@ public static class CustomerEndpoints
             return rows > 0 ? Results.Ok(await FindAsync(connection, id)) : Results.NotFound();
         });
 
+        customers.MapPost("/{id:int}/archive", (Database db, TimeProvider time, int id) => SetArchivedAsync(db, id, time.GetUtcNow().UtcDateTime));
+
+        customers.MapPost("/{id:int}/restore", (Database db, int id) => SetArchivedAsync(db, id, null));
+
         customers.MapDelete("/{id:int}", async (Database db, int id) =>
         {
             await using var connection = await db.OpenAsync();
@@ -73,8 +77,15 @@ public static class CustomerEndpoints
         }).RequireAuthorization(AuthSetup.AdminPolicy);
     }
 
-    internal static Task<CustomerDto?> FindAsync(MySqlConnection connection, int id) =>
-        connection.QuerySingleOrDefaultAsync<CustomerDto>($"SELECT {Columns} FROM customers WHERE id = @id", new { id });
+    private static async Task<IResult> SetArchivedAsync(Database db, int id, DateTime? archivedAt)
+    {
+        await using var connection = await db.OpenAsync();
+        var rows = await connection.ExecuteAsync("UPDATE customers SET archived_at = @archivedAt WHERE id = @id", new { id, archivedAt });
+        return rows > 0 ? Results.Ok(await FindAsync(connection, id)) : Results.NotFound();
+    }
+
+    internal static async Task<CustomerDto?> FindAsync(MySqlConnection connection, int id) =>
+        (await connection.QuerySingleOrDefaultAsync<StoredCustomer>($"SELECT {Columns} FROM customers WHERE id = @id", new { id }))?.ToDto();
 
     private static string? Validate(SaveCustomerRequest request) =>
         string.IsNullOrWhiteSpace(request.Name)
@@ -86,6 +97,11 @@ public static class CustomerEndpoints
         new(0, 0, r.Name.Trim(), Blank(r.OrgNo), Blank(r.ContactPerson), Blank(r.Email), Blank(r.Phone), Blank(r.Address));
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private sealed record StoredCustomer(int Id, int Number, string Name, string? OrgNo, string? ContactPerson, string? Email, string? Phone, string? Address, DateTime? ArchivedAt)
+    {
+        public CustomerDto ToDto() => new(Id, Number, Name, OrgNo, ContactPerson, Email, Phone, Address, ArchivedAt is not null);
+    }
 
     private sealed record CustomerRow(int Id, int Number, string Name, string? OrgNo, string? ContactPerson, string? Email, string? Phone, string? Address);
 }

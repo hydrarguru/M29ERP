@@ -97,12 +97,12 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
             var categories = await _api.GetCategoriesAsync();
             var users = await _api.GetUsersAsync(activeOnly: false);
             var responsibleId = _existing?.ResponsibleUserId;
+            var customerId = _existing?.CustomerId ?? _customerId;
 
-            Replace(CustomerOptions, customers);
+            Replace(CustomerOptions, customers.Where(c => !c.Archived || c.Id == customerId));
             Replace(CategoryOptions, [NoCategory, .. categories]);
             Replace(ResponsibleOptions, [NoResponsible, .. users.Where(u => u.Active || u.Id == responsibleId)]);
 
-            var customerId = _existing?.CustomerId ?? _customerId;
             SelectedCustomer = CustomerOptions.FirstOrDefault(c => c.Id == customerId);
             SelectedCategory = CategoryOptions.FirstOrDefault(c => c.Id == (_existing?.CategoryId ?? 0));
             SelectedResponsible = ResponsibleOptions.FirstOrDefault(u => u.Id == (responsibleId ?? 0));
@@ -173,6 +173,11 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
 
     public string DeleteLabel => ConfirmingDelete ? "Radera permanent?" : "Radera";
 
+    public const string DeleteFolderFailedMessage = "Nextcloud svarar inte, så uppdraget raderades inte. Försök igen, eller radera utan att ta bort mappen.";
+
+    [ObservableProperty]
+    public partial bool DeleteFolder { get; set; }
+
     [RelayCommand(CanExecute = nameof(CanArchive))]
     private Task ArchiveAsync() => ChangeAsync(() => _api.ArchiveJobAsync(_existing!.Id, _existing.Version), ConflictMessage);
 
@@ -189,7 +194,13 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
         }
 
         ConfirmingDelete = false;
-        await ChangeAsync(() => _api.DeleteJobAsync(_existing!.Id), DeleteRefusedMessage);
+        Error = await ErrorMessages.RunAsync(() => _api.DeleteJobAsync(_existing!.Id, DeleteFolder), status => status switch
+        {
+            System.Net.HttpStatusCode.Conflict => DeleteRefusedMessage,
+            System.Net.HttpStatusCode.BadGateway => DeleteFolderFailedMessage,
+            _ => null,
+        });
+        if (Error is null) _close(null);
     }
 
     private async Task ChangeAsync(Func<Task> action, string conflictMessage)

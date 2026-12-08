@@ -93,6 +93,35 @@
             <Setter Property="ColumnSpacing" Value="0" />
         </Style>
 
+        <Style Selector="StackPanel#Busy">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <!-- Delay so requests that finish quickly never flash the indicator. -->
+        <Style Selector="StackPanel#Busy.active">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Delay="0:0:0.25" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="StackPanel#Busy ProgressBar">
+            <Setter Property="MinHeight" Value="4" />
+            <Setter Property="Height" Value="4" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource M29.Focus}" />
+        </Style>
+        <Style Selector="StackPanel#Busy Ellipse">
+            <Style.Animations>
+                <Animation Duration="0:0:1.2" IterationCount="Infinite" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.25" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
         <Style Selector="Border#TopBar, Border#BottomBar">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -128,12 +157,8 @@
                             </Button>
                         </Grid>
                         <StackPanel DockPanel.Dock="Bottom" Margin="8,8,8,16" Spacing="4">
-                            <v:StatusBadge Title="Server" State="{Binding ServerStateText}" Tip="{Binding ServerStatusTooltip}" Level="{Binding ServerLevel}" Margin="4,0"
-                                           IsVisible="{Binding !IsNavCollapsed}" />
-                            <v:StatusBadge Title="Nextcloud" State="{Binding StorageStateText}" Tip="{Binding StorageStatusTooltip}" Level="{Binding StorageLevel}"
-                                           ShowState="{Binding !IsStorageNotConfigured}" Margin="4,0,4,4" IsVisible="{Binding !IsNavCollapsed}" />
                             <v:StatusBadge Title="Status" State="{Binding CombinedStatusText}" Tip="{Binding CombinedStatusTooltip}" Level="{Binding CombinedStatusLevel}"
-                                           ShowState="False" Margin="4,0,4,4" IsVisible="{Binding IsNavCollapsed}" />
+                                           ShowState="{Binding !IsNavCollapsed}" Margin="4,0,4,4" />
                             <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,8,12,12" ToolTip.Tip="{Binding CurrentUser.Name}">
                                 <PathIcon Data="{StaticResource Icon.Person}" Width="16" Height="16" Foreground="{DynamicResource M29.RailText}" />
                                 <TextBlock Text="{Binding CurrentUser.Name}" FontSize="{StaticResource M29.FontBody}" FontWeight="SemiBold"
@@ -207,8 +232,7 @@
                             </Button.Flyout>
                         </Button>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,8,0">
-                            <v:StatusBadge Title="Server" State="{Binding ServerStateText}" Tip="{Binding ServerStatusTooltip}" Level="{Binding ServerLevel}" ShowState="False" />
-                            <v:StatusBadge Title="Nextcloud" State="{Binding StorageStateText}" Tip="{Binding StorageStatusTooltip}" Level="{Binding StorageLevel}" ShowState="False" />
+                            <v:StatusBadge Title="Status" State="{Binding CombinedStatusText}" Tip="{Binding CombinedStatusTooltip}" Level="{Binding CombinedStatusLevel}" ShowState="False" />
                         </StackPanel>
                         <TextBlock Text="{Binding PageTitle}" Classes="h2" VerticalAlignment="Center"
                                    Foreground="{DynamicResource M29.RailTextSelected}" />
@@ -229,7 +253,8 @@
                             <DataTemplate x:DataType="vm:NavItem">
                                 <StackPanel Spacing="2" HorizontalAlignment="Center">
                                     <PathIcon Data="{Binding IconKey, Converter={x:Static v:DisplayText.IconConverter}}" Width="20" Height="20" />
-                                    <TextBlock Text="{Binding Label}" Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding ShortLabel}" Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                               ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -237,7 +262,21 @@
                 </Border>
             </Panel>
 
-            <ContentControl Content="{Binding CurrentPage}" />
+            <Panel>
+                <ContentControl Content="{Binding CurrentPage}" />
+                <StackPanel x:Name="Busy" Classes.active="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <ProgressBar IsIndeterminate="{Binding !HasBusyPercent}" Value="{Binding BusyPercent}" Maximum="100"
+                                 AutomationProperties.Name="{Binding BusyText}" />
+                    <Border HorizontalAlignment="Center" Margin="0,10,0,0" Padding="14,7" CornerRadius="16"
+                            Background="{DynamicResource M29.Primary}" BoxShadow="0 4 12 0 #33000000">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource M29.OnPrimary}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding BusyText}" Foreground="{DynamicResource M29.OnPrimary}" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Panel>
         </DockPanel>
     </Panel>
 </UserControl>

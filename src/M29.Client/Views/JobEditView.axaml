@@ -94,6 +94,8 @@
                                 <Button Content="Återställ" Command="{Binding RestoreCommand}" IsVisible="{Binding IsArchived}" />
                                 <Button Content="{Binding DeleteLabel}" Command="{Binding DeleteCommand}" Classes="danger" IsVisible="{Binding CanDelete}" />
                             </WrapPanel>
+                            <CheckBox Content="Ta även bort uppdragsmappen i Nextcloud med alla filer" IsChecked="{Binding DeleteFolder}"
+                                      IsVisible="{Binding ConfirmingDelete}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
 
