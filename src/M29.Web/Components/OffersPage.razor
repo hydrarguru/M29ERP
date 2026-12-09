@@ -1,0 +1,74 @@
+@inherits ObservingComponent
+@inject BrowserFiles Files
+
+@{ var offers = Watch(Model); }
+<main class="page offers">
+    <JobHeader Page="offers" Back="() => offers.BackCommand.Execute(null)" />
+    @if (offers.Notice is { } notice)
+    {
+        <p class="warning" role="status">@notice</p>
+    }
+    @if (offers.HasUnsavedPrompt)
+    {
+        <div class="card prompt" role="alertdialog" aria-label="Osparade ändringar">
+            <strong>Du har osparade ändringar i offerten. Vad vill du göra?</strong>
+            <div class="actions">
+                <button class="primary" @onclick="() => offers.SaveAndContinueCommand.ExecuteAsync(null)">Spara</button>
+                <button class="danger" @onclick="() => offers.DiscardAndContinueCommand.ExecuteAsync(null)">Kasta ändringar</button>
+                <button @onclick="() => offers.CancelPromptCommand.Execute(null)">Avbryt</button>
+            </div>
+        </div>
+    }
+    <div class="split">
+        <div class="card list-card">
+            <div class="actions">
+                <button disabled="@(!offers.NewOfferCommand.CanExecute(null))" @onclick="() => offers.NewOfferCommand.ExecuteAsync(null)"><Icon Name="Add" /> Ny offert</button>
+                <button disabled="@(!offers.NewVersionCommand.CanExecute(null))" @onclick="() => offers.NewVersionCommand.ExecuteAsync(null)">Ny version</button>
+            </div>
+            <ul class="items" aria-label="Offerter">
+                @foreach (var offer in Watch(offers.Offers))
+                {
+                    <li><button class="item @(offer == offers.SelectedOffer ? "selected" : "")" @onclick="() => offers.SelectedOffer = offer">
+                        <span class="strong">v@(offer.VersionNo)</span>
+                        <span class="chip @StatusClass(offer.Status)">@DisplayText.OfferStatus(offer.Status)</span>
+                        <span class="spacer"></span>
+                        <span class="num muted">@OfferMath.Sek(offer.Total)</span>
+                    </button></li>
+                }
+            </ul>
+        </div>
+        @if (offers.Editor is { } editor)
+        {
+            <OfferEditor @key="editor" Model="editor" />
+        }
+    </div>
+    @if (offers.SupplierQuotes is { } quotes)
+    {
+        <SupplierQuotesPanel Model="quotes" />
+    }
+    @if (offers.MovePrompt is { } move)
+    {
+        <div class="modal"><div class="card dialog" role="alertdialog" aria-label="Flytta ärendet">
+            <h2>Offerten är skickad</h2>
+            <p>@move</p>
+            <div class="actions">
+                <button @onclick="() => offers.DeclineMoveCommand.Execute(null)">Behåll</button>
+                <button class="primary" @onclick="() => offers.AcceptMoveCommand.ExecuteAsync(null)">Flytta</button>
+            </div>
+        </div></div>
+    }
+</main>
+
+@code {
+    [Parameter, EditorRequired] public OffersViewModel Model { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync();
+
+    private static string StatusClass(string status) => status switch
+    {
+        OfferStatus.Approved => "success",
+        OfferStatus.Sent => "warning",
+        OfferStatus.Rejected => "danger",
+        _ => "",
+    };
+}

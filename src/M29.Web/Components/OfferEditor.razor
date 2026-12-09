@@ -1,0 +1,111 @@
+@inherits ObservingComponent
+@inject BrowserFiles Files
+
+@{ var editor = Watch(Model); }
+<section class="detail offer-editor">
+    <h2>Version @editor.Offer.VersionNo · @editor.StatusText</h2>
+    <label class="field">Anteckning på offerten
+        <textarea rows="3" aria-label="Anteckning" readonly="@(!editor.IsEditable)" @bind="editor.Note" @bind:event="oninput"></textarea>
+    </label>
+    <div class="dates">
+        <label class="field">Giltighetstid (dagar)
+            <input type="number" min="1" max="365" step="1" aria-label="Giltighetstid i dagar" readonly="@(!editor.IsEditable)" @bind="editor.ValidDays" @bind:event="onchange" />
+        </label>
+        <label class="field">Betalningsvillkor (dagar netto)
+            <input type="number" min="1" max="365" step="1" aria-label="Betalningsvillkor i dagar netto" readonly="@(!editor.IsEditable)" @bind="editor.PaymentDays" @bind:event="onchange" />
+        </label>
+    </div>
+    @foreach (var row in Watch(editor.Rows))
+    {
+        Watch(row);
+        <div class="card offer-row" @key="row">
+            <div class="row">
+                <span class="label">@row.KindText</span>
+                @if (editor.IsEditable)
+                {
+                    <span class="move">
+                        <button class="icon-button" aria-label="Flytta rad upp" title="Flytta rad upp" disabled="@(!editor.MoveRowUpCommand.CanExecute(row))" @onclick="() => editor.MoveRowUpCommand.Execute(row)"><Icon Name="ChevronUp" /></button>
+                        <button class="icon-button" aria-label="Flytta rad ned" title="Flytta rad ned" disabled="@(!editor.MoveRowDownCommand.CanExecute(row))" @onclick="() => editor.MoveRowDownCommand.Execute(row)"><Icon Name="ChevronDown" /></button>
+                        <button class="icon-button" aria-label="Ta bort rad" title="Ta bort rad" @onclick="() => editor.RemoveRowCommand.Execute(row)"><Icon Name="Delete" /></button>
+                    </span>
+                }
+            </div>
+            <input aria-label="Beskrivning" placeholder="Beskrivning" readonly="@(!editor.IsEditable)" @bind="row.Description" @bind:event="oninput" />
+            <div class="numbers">
+                <label class="field">@(row.IsMaterial ? "Antal" : "Timmar")
+                    <input type="number" min="0" step="0.01" aria-label="Antal" readonly="@(!editor.IsEditable)" @bind="row.Quantity" @bind:event="onchange" />
+                </label>
+                @if (editor.ShowCost)
+                {
+                    <label class="field">@(row.IsMaterial ? "Inköpspris" : "Timpris")
+                        <input type="number" min="0" step="0.01" aria-label="Inköpspris eller timpris" readonly="@(!editor.IsEditable)" @bind="row.Price" @bind:event="onchange" />
+                    </label>
+                    <label class="field">Påslag %
+                        <input type="number" min="0" step="0.01" aria-label="Påslag i procent" disabled="@(!row.IsMaterial)" readonly="@(!editor.IsEditable)" @bind="row.MarkupPercent" @bind:event="onchange" />
+                    </label>
+                }
+                <label class="field">Moms %
+                    <input type="number" min="0" max="100" step="0.01" aria-label="Moms i procent" readonly="@(!editor.IsEditable)" @bind="row.VatPercent" @bind:event="onchange" />
+                </label>
+            </div>
+            @if (row.HasSupplierQuoteChoice)
+            {
+                <div class="actions">
+                    <Choice T="SupplierQuoteDto" Items="editor.SupplierQuoteOptions" Selected="row.SupplierQuote" SelectedChanged="q => row.SupplierQuote = q"
+                            Text="QuoteText" Disabled="!editor.IsEditable" Label="Leverantörsoffert" />
+                    <button disabled="@(!row.UseSupplierQuotePriceCommand.CanExecute(null))" title="Sätter inköpspris per enhet till leverantörsofferten delad på antal" @onclick="() => row.UseSupplierQuotePriceCommand.Execute(null)">Använd som inköpspris</button>
+                    <button disabled="@(!row.ClearSupplierQuoteCommand.CanExecute(null))" @onclick="() => row.ClearSupplierQuoteCommand.Execute(null)">Ta bort koppling</button>
+                </div>
+            }
+            <div class="row"><span class="num muted">á @OfferMath.Sek(row.UnitPrice)</span><span class="num strong">@OfferMath.Sek(row.Amount)</span></div>
+        </div>
+    }
+    @if (editor.IsEditable)
+    {
+        <div class="actions">
+            <button @onclick="() => editor.AddMaterialRowCommand.Execute(null)"><Icon Name="Add" /> Lägg till material</button>
+            <button @onclick="() => editor.AddLabourRowCommand.Execute(null)"><Icon Name="Add" /> Lägg till arbete</button>
+        </div>
+    }
+    <div class="card totals">
+        <div class="row"><span class="muted">Summa exkl. moms</span><span class="num">@OfferMath.Sek(editor.Subtotal)</span></div>
+        @foreach (var line in editor.VatLines)
+        {
+            <div class="row"><span class="muted">@line.Label</span><span class="num">@OfferMath.Sek(line.Amount)</span></div>
+        }
+        <div class="row strong"><span>Att betala</span><span class="num">@OfferMath.Sek(editor.Total)</span></div>
+    </div>
+    @if (editor.Error is { } error)
+    {
+        <p class="danger" role="alert">@error</p>
+    }
+    <div class="actions">
+        @if (editor.IsEditable) { <button class="primary" disabled="@(!editor.SaveCommand.CanExecute(null))" @onclick="() => editor.SaveCommand.ExecuteAsync(null)">Spara</button> }
+        @if (editor.ShowCost)
+        {
+            @foreach (var (status, label) in Statuses)
+            {
+                <button disabled="@(!editor.SetStatusCommand.CanExecute(status))" @onclick="() => editor.SetStatusCommand.ExecuteAsync(status)">@label</button>
+            }
+        }
+        <button @onclick="DownloadPdfAsync"><Icon Name="Download" /> Ladda ner PDF</button>
+        @if (editor.IsEditable) { <button class="danger" @onclick="() => editor.DeleteCommand.ExecuteAsync(null)">Ta bort offert</button> }
+    </div>
+</section>
+
+@code {
+    private static readonly (string Status, string Label)[] Statuses =
+    [
+        (OfferStatus.Sent, "Markera som skickad"), (OfferStatus.Approved, "Godkänd"), (OfferStatus.Rejected, "Avböjd"), (OfferStatus.Draft, "Tillbaka till utkast"),
+    ];
+
+    [Parameter, EditorRequired] public OfferEditViewModel Model { get; set; } = null!;
+
+    private static string QuoteText(SupplierQuoteDto q) => $"{q.Supplier} {OfferMath.Sek(q.Amount)}";
+
+    private async Task DownloadPdfAsync()
+    {
+        if (await Model.DownloadPdfAsync() is not { } file) return;
+        if (!await Files.SaveAsync(file.FileName, file.Content)) Model.Error = BrowserFiles.SaveFailed;
+    }
+}

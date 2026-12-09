@@ -175,3 +175,16 @@ a.button:hover, label.button:hover { background: var(--m29-hover); }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview { max-height: 320px; max-width: 100%; display: block; margin: 8px 0; }
 .items li { list-style: none; }
+
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--m29-text-muted); }
+.field input, .field textarea { font-weight: 400; color: var(--m29-text); }
+.offers .list-card { max-width: none; }
+.offer-editor { max-width: 1000px; }
+.offer-row { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.offer-row .numbers { display: flex; gap: 8px; flex-wrap: wrap; }
+.offer-row .numbers input { width: 110px; text-align: right; }
+.totals { display: flex; flex-direction: column; gap: 4px; }
+.supplier-quotes { margin-top: 24px; display: flex; flex-direction: column; gap: 8px; }
+.modal { position: fixed; inset: 0; z-index: 90; background: #00000099; display: grid; place-items: center; }
+.dialog { max-width: 420px; margin: 24px; display: flex; flex-direction: column; gap: 12px; }
+.icon-button { background: transparent; border: 0; padding: 4px; }

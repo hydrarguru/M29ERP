@@ -1,0 +1,41 @@
+@inherits ObservingComponent
+
+@{ var quotes = Watch(Model); }
+<section class="supplier-quotes">
+    <h2>Leverantörsofferter</h2>
+    <p class="muted">Inköpsdata som bara admin ser. Koppla en leverantörsoffert till en materialrad i offerten ovan.</p>
+    @if (quotes.Items.Count == 0) { <p class="muted">Inga leverantörsofferter ännu.</p> }
+    @foreach (var item in Watch(quotes.Items))
+    {
+        <div class="card line-card">
+            <div class="grow">
+                <div class="row"><span class="strong">@item.Title</span><span class="num strong">@OfferMath.Sek(item.Quote.Amount)</span></div>
+                <div class="caption muted @(item.Expired ? "danger" : "")">@item.ValidityText</div>
+                @if (!string.IsNullOrEmpty(item.Quote.FileName)) { <div class="caption muted">@item.Quote.FileName</div> }
+                @if (!string.IsNullOrEmpty(item.Quote.Note)) { <div class="caption muted">@item.Quote.Note</div> }
+            </div>
+            <button @onclick="() => quotes.EditCommand.Execute(item)">Ändra</button>
+            <button class="danger" @onclick="() => quotes.DeleteCommand.ExecuteAsync(item)">Ta bort</button>
+        </div>
+    }
+    <form class="card form narrow" @onsubmit="() => quotes.SaveCommand.ExecuteAsync(null)">
+        <label>Leverantör * <input maxlength="200" aria-label="Leverantör" @bind="quotes.Supplier" @bind:event="oninput" /></label>
+        <div class="dates">
+            <label>Belopp exkl. moms * <input type="number" min="0" step="0.01" aria-label="Belopp" @bind="quotes.Amount" @bind:event="onchange" /></label>
+            <label>Giltig t.o.m. <input type="date" aria-label="Giltig till och med" @bind="quotes.ValidUntil" /></label>
+        </div>
+        <label>Fil i Leverantörsofferter
+            <Choice T="string" Items="Watch(quotes.FileOptions)" Selected="quotes.FileName" SelectedChanged="f => quotes.FileName = f" Text="f => f" Label="Fil" />
+        </label>
+        <label>Anteckning <input maxlength="500" aria-label="Anteckning" @bind="quotes.Note" @bind:event="oninput" /></label>
+        @if (quotes.Error is { } error) { <p class="danger" role="alert">@error</p> }
+        <div class="actions">
+            <button class="primary">Spara</button>
+            @if (quotes.Editing is not null) { <button type="button" @onclick="() => quotes.CancelEditCommand.Execute(null)">Avbryt</button> }
+        </div>
+    </form>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public SupplierQuotesViewModel Model { get; set; } = null!;
+}
