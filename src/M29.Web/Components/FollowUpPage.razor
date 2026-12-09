@@ -1,0 +1,197 @@
+@inherits ObservingComponent
+@inject BrowserFiles Files
+
+@{ var followUp = Watch(Model); }
+<main class="page followup">
+    <JobHeader Page="followUp" Back="() => followUp.CloseCommand.Execute(null)" />
+    <div class="meter"><BudgetMeter HoursText="@followUp.HoursText" Percent="followUp.BudgetPercent" Level="@followUp.Level" /></div>
+    <p class="muted">@followUp.OverviewText</p>
+    @if (followUp.Error is { } error)
+    {
+        <p class="danger" role="alert">@error</p>
+    }
+    <div class="tabs" role="tablist">
+        @foreach (var (key, label) in Sections)
+        {
+            <button role="tab" class="tab @(_section == key ? "current" : "")" @onclick="() => SelectSection(key)">@label</button>
+        }
+    </div>
+    @if (_section == Report)
+    {
+        <form class="card form narrow" @onsubmit="() => followUp.SaveEntryCommand.ExecuteAsync(null)">
+            <label>Datum <input type="date" aria-label="Datum" max="@followUp.Today.ToString("yyyy-MM-dd")" @bind="followUp.NewEntryDate" /></label>
+            <label>Text <textarea rows="4" aria-label="Text" @bind="followUp.NewEntryText" @bind:event="oninput"></textarea></label>
+            <div class="actions">
+                <button class="primary">Spara post</button>
+                <button type="button" @onclick="() => followUp.CancelEntryEditCommand.Execute(null)">Avbryt</button>
+            </div>
+        </form>
+        @if (followUp.Entries.Count == 0) { <p class="muted">Inga poster än. Skriv den första ovan.</p> }
+        @foreach (var entry in Watch(followUp.Entries))
+        {
+            <div class="card entry-card" @key="entry.Id">
+                <div class="row">
+                    <label class="check"><input type="checkbox" aria-label="Ta med posten i rapporten" checked="@followUp.SelectedForReport.Contains(entry)" @onchange="e => ToggleSelected(entry, e)" />
+                        <span class="num strong">@entry.Date.ToString("yyyy-MM-dd")</span> <span class="muted">@entry.AuthorName</span></label>
+                </div>
+                <div class="pre">@entry.Text</div>
+                @foreach (var image in entry.Images)
+                {
+                    <div class="row">
+                        <span class="muted caption ellipsis">@image</span>
+                        <span>
+                            <button class="ghost" @onclick="() => DownloadImageAsync(entry, image)">Ladda ner</button>
+                            <button class="danger" @onclick="() => DeleteImageAsync(entry, image)">@Label(ImageKey(entry, image))</button>
+                        </span>
+                    </div>
+                }
+                <div class="actions">
+                    <FilePicker Class="ghost" Accept=".png,.jpg,.jpeg,.gif,.webp" Picked="p => followUp.AttachImageAsync(entry, p.Name, p.Content)" Failed="m => followUp.Error = m">Lägg till bild</FilePicker>
+                    <button class="ghost" disabled="@(!followUp.EditEntryCommand.CanExecute(entry))" @onclick="() => followUp.EditEntryCommand.Execute(entry)">Ändra</button>
+                    <button class="danger" disabled="@(!followUp.DeleteEntryCommand.CanExecute(entry))" @onclick="() => Confirm(EntryKey + entry.Id, () => followUp.DeleteEntryCommand.ExecuteAsync(entry))">@Label(EntryKey + entry.Id)</button>
+                </div>
+            </div>
+        }
+        <h2>Rapport till kund</h2>
+        <p class="muted">Kryssa i posterna som ska med och skapa en PDF för kunden. PDF:en sparas även i mappen Rapporter.</p>
+        <div class="actions">
+            <button class="primary" @onclick="CreateReportAsync">Skapa PDF av valda poster</button>
+            <button disabled="@(_report is null)" @onclick="DownloadReportAsync"><Icon Name="Download" /> Ladda ner vald rapport</button>
+        </div>
+        <ul class="items" aria-label="Skapade rapporter">
+            @foreach (var report in Watch(followUp.Reports))
+            {
+                <li><button class="item @(report == _report ? "selected" : "")" @onclick="() => _report = report">
+                    <span>@report.Name</span> <span class="muted num">@report.ModifiedUtc.ToString("yyyy-MM-dd")</span>
+                </button></li>
+            }
+        </ul>
+    }
+    else if (_section == Extra)
+    {
+        <form class="card form narrow" @onsubmit="() => followUp.SaveExtraWorkCommand.ExecuteAsync(null)">
+            <label>Beskrivning <input aria-label="ÄTA-beskrivning" @bind="followUp.ExtraDescription" @bind:event="oninput" /></label>
+            <div class="dates">
+                <label>Timmar <input aria-label="ÄTA-timmar" @bind="followUp.ExtraHours" @bind:event="oninput" /></label>
+                <label>Belopp (kr, exkl. moms) <input aria-label="ÄTA-belopp" @bind="followUp.ExtraAmount" @bind:event="oninput" /></label>
+            </div>
+            <div class="actions">
+                <button class="primary">Spara ÄTA</button>
+                <button type="button" @onclick="() => followUp.CancelExtraEditCommand.Execute(null)">Avbryt</button>
+            </div>
+        </form>
+        @if (followUp.ExtraWorks.Count == 0) { <p class="muted">Inga ÄTA registrerade.</p> }
+        @foreach (var extra in Watch(followUp.ExtraWorks))
+        {
+            <div class="card entry-card" @key="extra.Id">
+                <div class="strong">@extra.Description</div>
+                <div class="row">
+                    <span class="chip @(extra.Status == ExtraWorkStatus.Approved ? "success" : extra.Status == ExtraWorkStatus.Declined ? "danger" : "")">@DisplayText.ExtraWork(extra.Status)</span>
+                    <span class="muted num grow">@TimeBudget.Hours(extra.Hours) · @OfferMath.Sek(extra.Amount) · @extra.CreatedByName</span>
+                </div>
+                <div class="actions">
+                    <button class="ghost" disabled="@(!followUp.EditExtraWorkCommand.CanExecute(extra))" @onclick="() => followUp.EditExtraWorkCommand.Execute(extra)">Ändra</button>
+                    @if (followUp.IsAdmin)
+                    {
+                        <button class="ghost" @onclick="() => followUp.ApproveExtraWorkCommand.ExecuteAsync(extra)">Godkänn</button>
+                        <button class="ghost" @onclick="() => followUp.DeclineExtraWorkCommand.ExecuteAsync(extra)">Avböj</button>
+                        <button class="danger" @onclick="() => Confirm(ExtraKey + extra.Id, () => followUp.DeleteExtraWorkCommand.ExecuteAsync(extra))">@Label(ExtraKey + extra.Id)</button>
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <form class="card form narrow" @onsubmit="() => followUp.SaveClaimCommand.ExecuteAsync(null)">
+            <label>Beskrivning <input aria-label="Reklamationsbeskrivning" @bind="followUp.ClaimDescription" @bind:event="oninput" /></label>
+            <label>Orsak <input aria-label="Orsak" @bind="followUp.ClaimCause" @bind:event="oninput" /></label>
+            <label>Åtgärd <input aria-label="Åtgärd" @bind="followUp.ClaimAction" @bind:event="oninput" /></label>
+            <label>Kostnad (kr) <input aria-label="Kostnad" @bind="followUp.ClaimCost" @bind:event="oninput" /></label>
+            <div class="actions">
+                <button class="primary">Spara reklamation</button>
+                <button type="button" @onclick="() => followUp.CancelClaimEditCommand.Execute(null)">Avbryt</button>
+            </div>
+        </form>
+        @if (followUp.Claims.Count == 0) { <p class="muted">Inga reklamationer registrerade.</p> }
+        @foreach (var claim in Watch(followUp.Claims))
+        {
+            <div class="card entry-card" @key="claim.Id">
+                <div class="strong">@claim.Description</div>
+                <div>Orsak: @claim.Cause</div>
+                @if (!string.IsNullOrEmpty(claim.Action)) { <div>Åtgärd: @claim.Action</div> }
+                <div class="muted num">@OfferMath.Sek(claim.Cost) · @claim.CreatedByName</div>
+                <div class="actions">
+                    <button class="ghost" @onclick="() => followUp.EditClaimCommand.Execute(claim)">Ändra</button>
+                    <button class="danger" @onclick="() => Confirm(ClaimKey + claim.Id, () => followUp.DeleteClaimCommand.ExecuteAsync(claim))">@Label(ClaimKey + claim.Id)</button>
+                </div>
+            </div>
+        }
+    }
+</main>
+
+@code {
+    private const string Report = "report", Extra = "extra", Claim = "claim";
+    private static readonly (string Key, string Label)[] Sections = [(Report, "Lägesrapport"), (Extra, "ÄTA"), (Claim, "Reklamationer")];
+
+    private string _section = Report;
+    private const string EntryKey = "entry:", ExtraKey = "extra:", ClaimKey = "claim:";
+    private string? _armed;
+    private FileDto? _report;
+
+    [Parameter, EditorRequired] public FollowUpViewModel Model { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync();
+
+    private void SelectSection(string section)
+    {
+        _section = section;
+        _armed = null;
+    }
+
+    private static string ImageKey(StatusEntryDto entry, string image) => $"img:{entry.Id}:{image}";
+
+    private string Label(string key) => _armed == key ? "Bekräfta borttagning" : "Ta bort";
+
+    private async Task Confirm(string key, Func<Task> action)
+    {
+        if (_armed != key)
+        {
+            _armed = key;
+            return;
+        }
+
+        _armed = null;
+        await action();
+    }
+
+    private Task DeleteImageAsync(StatusEntryDto entry, string image) => Confirm(ImageKey(entry, image), () => Model.DeleteImageAsync(entry, image));
+
+    private void ToggleSelected(StatusEntryDto entry, ChangeEventArgs e)
+    {
+        if (e.Value is true) Model.SelectedForReport.Add(entry);
+        else Model.SelectedForReport.Remove(entry);
+        _armed = null;
+    }
+
+    private async Task DownloadImageAsync(StatusEntryDto entry, string name)
+    {
+        if (await Model.DownloadImageAsync(entry, name) is { } content) await SaveAsync(content, name);
+    }
+
+    private async Task CreateReportAsync()
+    {
+        if (await Model.CreateReportAsync() is not { } pdf) return;
+        await SaveAsync(pdf, Model.CreatedReportName ?? $"Lägesrapport {Model.Job.Number} {Model.Today:yyyy-MM-dd}.pdf");
+    }
+
+    private async Task DownloadReportAsync()
+    {
+        if (_report is { } report && await Model.DownloadReportAsync(report) is { } content) await SaveAsync(content, report.Name);
+    }
+
+    private async Task SaveAsync(byte[] content, string name)
+    {
+        if (!await Files.SaveAsync(name, content)) Model.Error = BrowserFiles.SaveFailed;
+    }
+}

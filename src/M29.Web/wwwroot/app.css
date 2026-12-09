@@ -188,3 +188,7 @@ a.button:hover, label.button:hover { background: var(--m29-hover); }
 .modal { position: fixed; inset: 0; z-index: 90; background: #00000099; display: grid; place-items: center; }
 .dialog { max-width: 420px; margin: 24px; display: flex; flex-direction: column; gap: 12px; }
 .icon-button { background: transparent; border: 0; padding: 4px; }
+.meter { max-width: 320px; margin-top: 4px; }
+.entry-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; margin-top: 8px; max-width: 800px; }
+.pre { white-space: pre-wrap; }
+.ghost { background: transparent; border-color: transparent; }

@@ -68,15 +68,7 @@
         {
             <aside class="card time">
                 <h2>Tid</h2>
-                @if (job.BudgetPercent is { } percent)
-                {
-                    <div class="bar" aria-label="Andel av budgeterad tid"><div class="fill @LevelClass(job.Level)" style="width:@percent.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
-                }
-                <div class="num strong @(job.Level == BudgetLevel.Over ? "danger" : job.Level == BudgetLevel.Warning ? "warning" : "")">
-                    @if (job.Level == BudgetLevel.Over) { <Icon Name="Over" /> }
-                    else if (job.Level == BudgetLevel.Warning) { <Icon Name="Warning" /> }
-                    @hoursText
-                </div>
+                <BudgetMeter HoursText="@hoursText" Percent="job.BudgetPercent" Level="@job.Level" />
                 @foreach (var entry in Watch(job.TimeEntries))
                 {
                     <div class="entry">
@@ -96,5 +88,4 @@
 
     protected override Task OnInitializedAsync() => Model.LoadAsync();
 
-    private static string LevelClass(string level) => level == BudgetLevel.Over ? "over" : level == BudgetLevel.Warning ? "warning" : "";
 }
