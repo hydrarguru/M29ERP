@@ -98,33 +98,128 @@ API:t vägrar starta utan antingen `Nextcloud__Url` (med `Nextcloud__User` och `
 
 ## Uppdatera
 
-GitHub Actions (`.github/workflows/publish.yml`) bygger och publicerar imagerna till GHCR vid varje push till `main`, så VPS:en bygger inget. Med den automatiska deployen nedan behövs inget av detta. Manuellt, när körningen är grön:
+GitHub Actions (`.github/workflows/publish.yml`) bygger och publicerar imagerna till GHCR vid varje push till `main`, taggade med `latest` och commitens SHA. När båda imagerna är publicerade ansluter jobbet `deploy` till VPS:en med SSH och driftsätter exakt den commiten. VPS:en bygger inget och hämtar inget på egen hand.
+
+På VPS:en tar `deploy/ssh-deploy.sh` emot SHA:n. Skriptet godtar bara en fullständig SHA (40 tecken, `0-9a-f`) som efter `git fetch` finns på `main`, och vägrar om någon har ändrat spårade filer i `/opt/m29erp`. Sedan checkar det ut commiten och startar `deploy/auto-deploy.sh` med `M29_TAG=<sha>`, så compose-filen, Caddyfile och imagerna alltid hör till samma commit.
+
+`auto-deploy.sh` hämtar `api`, `web` och `proxy`. Om någon image, den upplösta compose-konfigurationen (inklusive `deploy/.env`) eller Caddyfile har ändrats sedan förra deployen tar det först en databasbackup i `/var/backups/m29erp` och kör sedan `up -d --force-recreate`. Annars görs ingenting. Misslyckas backupen avbryts deployen och inget startas om. Backuper äldre än 14 dagar rensas. Ett lås (`/tmp/m29erp-deploy.lock`) hindrar två deployer från att köra samtidigt; den andra avbryts med ett fel.
+
+Migreringarna körs automatiskt när API:t startar och kan inte backas, därav backupen före varje omstart.
+
+### Installation på VPS:en (en gång)
+
+Kör som en användare med sudo. Repot ligger i `/opt/m29erp`.
+
+1. Stäng av den gamla timern om den finns:
+
+   ```bash
+   sudo systemctl disable --now m29erp-deploy.timer
+   ```
+
+   ```bash
+   sudo rm -f /etc/systemd/system/m29erp-deploy.timer /etc/systemd/system/m29erp-deploy.service && sudo systemctl daemon-reload
+   ```
+
+2. Skapa användaren `m29deploy` utan lösenord, ge den Docker och gör den till ägare av repot och backupmappen:
+
+   ```bash
+   sudo adduser --disabled-password --gecos "" m29deploy
+   sudo usermod -aG docker m29deploy
+   sudo chown -R m29deploy: /opt/m29erp
+   sudo chmod 600 /opt/m29erp/deploy/.env
+   sudo install -d -o m29deploy -g m29deploy -m 700 /var/backups/m29erp
+   ```
+
+   Användaren behöver skriva i repot (utcheckningen), läsa `deploy/.env` och skriva i backupmappen. Kör från och med nu `git` och skripten i `/opt/m29erp` som `m29deploy` (`sudo -u m29deploy -H ...`), annars vägrar git med "dubious ownership" och filerna får fel ägare.
+
+   **Docker-gruppen motsvarar root.** Den som kan köra `docker` kan montera hela värdens filsystem i en container. Den verkliga gränsen är därför att nyckeln bara kan köra `ssh-deploy.sh` (se steg 5), och att den privata nyckeln bara finns i GitHub-miljön `production`. En sudo-regel i stället för Docker-gruppen ger inget skydd här, eftersom `m29deploy` själv äger och checkar ut skriptet som regeln skulle peka på.
+
+3. Ge `m29deploy` läsrätt till repot på GitHub med en egen deploy-nyckel:
+
+   ```bash
+   sudo -u m29deploy -H ssh-keygen -t ed25519 -N "" -C m29deploy-github -f /home/m29deploy/.ssh/id_ed25519
+   sudo -u m29deploy -H git -C /opt/m29erp remote set-url origin git@github.com:hydrarguru/M29ERP.git
+   ```
+
+   Lägg in innehållet i `/home/m29deploy/.ssh/id_ed25519.pub` under repots Settings → Deploy keys, utan skrivrätt. Kontrollera med `sudo -u m29deploy -H git -C /opt/m29erp fetch origin main` och svara `yes` på frågan om GitHubs värdnyckel efter att ha jämfört fingeravtrycket med [GitHubs publicerade nycklar](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+
+4. Logga in mot GHCR som `m29deploy`, med en personlig åtkomsttoken som bara har `read:packages` (repot är privat, så imagerna också):
+
+   ```bash
+   sudo -u m29deploy -H docker login ghcr.io -u <github-användare>
+   ```
+
+5. Skapa nyckeln som GitHub Actions loggar in med. Gör det på din egen dator, inte på VPS:en:
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C github-actions-deploy -f m29deploy-actions
+   ```
+
+   Lägg den publika nyckeln som enda rad i `/home/m29deploy/.ssh/authorized_keys` (ägd av `m29deploy`, läge `600`), med tvingat kommando:
+
+   ```
+   restrict,command="/opt/m29erp/deploy/ssh-deploy.sh" ssh-ed25519 AAAA... github-actions-deploy
+   ```
+
+   `restrict` stänger av terminal, portvidarebefordran och agent. `command=` gör att nyckeln bara kan köra skriptet, oavsett vad klienten skickar; det klienten skickar hamnar i `SSH_ORIGINAL_COMMAND`, och skriptet godtar bara en SHA där. Den privata nyckeln (`m29deploy-actions`) läggs i GitHub (nedan) och raderas sedan från datorn.
+
+6. Checka ut `main` en gång, så att `ssh-deploy.sh` finns på plats:
+
+   ```bash
+   sudo -u m29deploy -H git -C /opt/m29erp checkout --detach origin/main
+   ```
+
+   Har någon ändrat spårade filer på VPS:en (`git status`) vägrar deployen tills ändringarna är incheckade eller borttagna.
+
+**Brandvägg.** GitHubs egna runners kör från många IP-intervall som byts ut (de listas under `actions` i [GitHubs meta-API](https://api.github.com/meta)), så SSH-porten måste vara nåbar från internet för att jobbet ska komma fram. Tillåt bara nyckelinloggning (`PasswordAuthentication no` i `sshd_config`) och gärna fail2ban. Alternativ om porten inte får vara öppen: en self-hosted runner på VPS:en (ingen inkommande SSH, men runnern kör då på produktionsservern), ett VPN-steg i jobbet (till exempel Tailscale), eller GitHubs större runners med fasta IP-adresser, som kräver Team- eller Enterprise-plan.
+
+### GitHub-miljön (en gång)
+
+1. Repots Settings → Environments → New environment, namn `production`.
+2. Under Deployment branches and tags: välj Selected branches and tags och lägg till `main`.
+3. Lägg till följande som Environment secrets:
+
+   | Secret               | Innehåll                                                                                          |
+   | -------------------- | ------------------------------------------------------------------------------------------------- |
+   | `DEPLOY_SSH_KEY`     | Hela innehållet i den privata nyckeln `m29deploy-actions`                                         |
+   | `DEPLOY_HOST`        | VPS:ens värdnamn eller IP-adress                                                                  |
+   | `DEPLOY_PORT`        | SSH-porten, oftast `22`                                                                           |
+   | `DEPLOY_USER`        | `m29deploy`                                                                                       |
+   | `DEPLOY_KNOWN_HOSTS` | VPS:ens värdnyckel i known_hosts-format, med exakt samma värd som `DEPLOY_HOST` (se nedan)        |
+
+   Ta värdnyckeln från VPS:en själv, inte via nätet, så att den inte kan förfalskas på vägen:
+
+   ```bash
+   awk '{print "<värd>", $1, $2}' /etc/ssh/ssh_host_ed25519_key.pub
+   ```
+
+   Med en annan port än 22 skrivs värden `[<värd>]:<port>`. Jobbet ansluter med `StrictHostKeyChecking=yes` och avbryts om nyckeln inte stämmer.
+
+Är miljön inte klar när den här ändringen slås ihop misslyckas första `deploy`-jobbet. Gör installationen ovan och kör om jobbet (Re-run jobs i körningen).
+
+### Deploya för hand
+
+Kör om jobbet `deploy` i en körning av Publish images under fliken Actions, eller kör skriptet direkt på VPS:en med en SHA från `main`:
 
 ```bash
-git pull
-docker compose -f deploy/docker-compose.yml pull api web proxy
-docker compose -f deploy/docker-compose.yml up -d
+sudo -u m29deploy -H env SSH_ORIGINAL_COMMAND=<commit-sha> /opt/m29erp/deploy/ssh-deploy.sh
 ```
 
-Första gången: repot är privat, så imagerna också. Logga in på VPS:en med en personlig åtkomsttoken med `read:packages` (`docker login ghcr.io -u <användare>`). Vill du köra en viss version sätter du `M29_TAG=<commit-sha>` i `deploy/.env`. `up -d --build` bygger fortfarande lokalt och är avsett för utveckling.
+Efter en ändring i `deploy/.env` kör du skriptet med den SHA som redan körs (`git -C /opt/m29erp rev-parse HEAD`). Det ser att konfigurationen har ändrats, tar backup och startar om.
 
-Migreringarna körs automatiskt när API:t startar och kan inte backas. Ta därför en backup (se nedan) före varje uppdatering. Vid fel: återställ backupen och starta den tidigare versionen (`M29_TAG=<tidigare commit-sha>`).
+Första deployen efter bytet startar om containrarna även om inget har ändrats, eftersom det inte finns någon sparad konfiguration (`deploy/.deployed`) än.
 
-## Automatisk deploy
+### Gå tillbaka till en tidigare version
 
-En systemd-timer kör `deploy/auto-deploy.sh` var 5:e minut. Skriptet hämtar `api`, `web` och `proxy`. Om någon bild har ändrats tar det först en databasbackup i `/var/backups/m29erp` och kör sedan `up -d`. Misslyckas backupen avbryts deployen och inget startas om. Backuper äldre än 14 dagar rensas. Fel syns i `journalctl -u m29erp-deploy`.
+Kör skriptet ovan med en tidigare SHA från `main`. Varje commit på `main` har egna imagar i GHCR, taggade med sin SHA. Har en nyare version kört migreringar som den gamla inte klarar: stoppa API:t (`docker compose -f deploy/docker-compose.yml stop api`), återställ backupen som togs före den deployen (se Backup) och kör sedan skriptet med den gamla SHA:n. Nästa push till `main` driftsätter den nya versionen igen.
 
-Installera på VPS:en (förutsätter att repot ligger i `/opt/m29erp` och att `docker login ghcr.io` är gjort):
+### Loggar
 
-```bash
-sudo cp deploy/systemd/m29erp-deploy.* /etc/systemd/system/
-```
-
-```bash
-sudo systemctl daemon-reload && sudo systemctl enable --now m29erp-deploy.timer
-```
-
-Kör en deploy direkt med `sudo systemctl start m29erp-deploy.service`. Skriptet läser `DB_*` ur `deploy/.env` och dumpar via en tillfällig `mariadb:11.4`-container, så ingen klient behöver installeras. Ändringar i compose-filen, Caddyfile eller skriptet kommer inte med automatiskt: kör `git pull` på VPS:en.
+- Deployens utdata, inklusive fel från VPS:en, syns i jobbet `deploy` i körningen av Publish images. Jobbet blir rött om skriptet misslyckas.
+- Vilken commit som körs: `git -C /opt/m29erp log -1 --oneline` (som `m29deploy`).
+- SSH-inloggningarna: `journalctl -u ssh` (eller `sshd`, beroende på distribution).
+- Containrarna: `docker compose -f /opt/m29erp/deploy/docker-compose.yml logs api web proxy`.
+- Backuperna: `/var/backups/m29erp`.
 
 ## Webbklienten och sessioner
 
@@ -133,17 +228,6 @@ Inloggningen sparas krypterad i webbläsarens `localStorage`. Nyckelringen som k
 Varje öppen flik har en anslutning (en krets) till webbcontainern. En deploy eller omstart av `web` stänger alla kretsar: användarna ser rutan för återanslutning och sidan laddas om. Osparade ändringar i ett formulär går då förlorade, så deploya helst när ingen arbetar.
 
 Inloggningsspärren (10 försök per minut) räknas per webbläsarens IP-adress. Caddy skickar adressen vidare i `X-Forwarded-For` (bakom nginx, se ovan), och webbklienten lägger den på sina anrop till API:t. Både `api` och `web` litar bara på den rubriken från nätet i `TrustedProxyNetwork`, som compose-filen sätter till Compose-nätverket (`x-subnet`). Byts intervallet ändras det på ett ställe. Utan inställningen litar de bara på `localhost`, och då delar alla användare en gräns.
-
-### Byte från WASM-klienten
-
-Den gamla `web`-imagen innehöll Caddy och WASM-filerna. Nu är `web` Blazor-appen och Caddy är en egen tjänst, `proxy`, med `deploy/Caddyfile` monterad från repot. Den nya imagen fungerar bara med den nya compose-filen, och tvärtom, så byt i den här ordningen:
-
-1. Stoppa timern: `sudo systemctl stop m29erp-deploy.timer`.
-2. Vänta tills körningen av `publish.yml` för sammanslagningen är grön.
-3. Kör `git pull` i `/opt/m29erp`.
-4. Bakom nginx: lägg till `PROXY_TRUSTED_FROM=172.28.0.1/32` i `deploy/.env`, ändra nginx-filens rad till `proxy_set_header X-Forwarded-For $remote_addr;` och ladda om nginx (se Bakom en befintlig nginx).
-5. Kör `sudo systemctl start m29erp-deploy.service`, som tar backup och startar `api`, `web` och `proxy`.
-6. Kontrollera `https://<domän>/api/health` och logga in. Starta timern igen: `sudo systemctl start m29erp-deploy.timer`.
 
 ## Backup
 

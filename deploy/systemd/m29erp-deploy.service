@@ -1,8 +1,0 @@
-[Unit]
-Description=Pull new M29 ERP images, back up the database and restart changed containers
-After=docker.service
-Requires=docker.service
-
-[Service]
-Type=oneshot
-ExecStart=/opt/m29erp/deploy/auto-deploy.sh
