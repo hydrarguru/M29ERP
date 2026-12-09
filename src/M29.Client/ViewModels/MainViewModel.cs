@@ -332,6 +332,8 @@ public partial class MainViewModel : ViewModelBase
         _ = _live?.ViewAsync(value is IJobPage { Job: { } job } ? job.Id : null);
     }
 
+    public const string JobNotFoundNotice = "Uppdraget finns inte längre.";
+
     private void Leave(Action proceed, Action? cancelled = null)
     {
         if (CurrentPage is IUnsavedGuard guard) guard.ConfirmLeave(proceed, cancelled);
@@ -454,14 +456,56 @@ public partial class MainViewModel : ViewModelBase
     private void ShowJobTab(JobDto job, JobTab tab)
     {
         if (CurrentPage is IJobPage { } page && page.Tab == tab) return;
+        Leave(() => SetJobTab(job, tab));
+    }
+
+    private void SetJobTab(JobDto job, JobTab tab)
+    {
         Action<JobTab> showTab = next => ShowJobTab(job, next);
-        Leave(() => CurrentPage = tab switch
+        CurrentPage = tab switch
         {
             JobTab.Offers => new OffersViewModel(_api, job, IsAdmin, BackToJobOrigin, showTab),
             JobTab.Files => new FilesViewModel(_api, job, BackToJobOrigin, showTab),
             JobTab.FollowUp => new FollowUpViewModel(_api, job, CurrentUser!, BackToJobOrigin, null, showTab),
             _ => _jobOverview!,
-        });
+        };
+    }
+
+    private Task<bool> ConfirmLeaveAsync() => CurrentPage is IUnsavedGuard guard ? guard.ConfirmLeaveAsync() : Task.FromResult(true);
+
+    public async Task<bool> GoToSectionAsync(NavSection section)
+    {
+        if (section == NavSection.Admin && !IsAdmin) section = NavSection.Board;
+        if (IsSectionRoot(section)) return true;
+        if (!await ConfirmLeaveAsync()) return false;
+        Open(section);
+        return true;
+    }
+
+    public async Task<bool> GoToJobAsync(string number, JobTab tab)
+    {
+        if (CurrentPage is IJobPage { Job: { } current } page && current.Number == number)
+        {
+            if (page.Tab == tab) return true;
+            if (!await ConfirmLeaveAsync()) return false;
+            SetJobTab(current, tab);
+            return true;
+        }
+
+        if (!await ConfirmLeaveAsync()) return false;
+        JobDto? job = null;
+        var error = await ErrorMessages.RunAsync(async () =>
+            job = (await _api.GetJobsAsync(null)).Concat(await _api.GetArchivedJobsAsync()).FirstOrDefault(j => j.Number == number));
+        ShowBoard();
+        if (job is null)
+        {
+            ((BoardViewModel)CurrentPage).NoticeOnLoad = error ?? JobNotFoundNotice;
+            return true;
+        }
+
+        OpenJob(job, null);
+        if (tab != JobTab.Overview) SetJobTab(job, tab);
+        return true;
     }
 
     private void BackToJobOrigin() => Leave(() => CurrentPage = _jobOrigin!);

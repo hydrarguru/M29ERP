@@ -1,3 +1,9 @@
 @page "/"
+@page "/{*path}"
 
 <Shell />
+
+@code {
+    // The address is read from NavigationManager; the parameter only lets the catch-all route match.
+    [Parameter] public string? Path { get; set; }
+}

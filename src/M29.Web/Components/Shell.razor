@@ -1,6 +1,7 @@
 @inherits ObservingComponent
 @inject IConfiguration Configuration
 @inject IJSRuntime Js
+@inject NavigationManager Navigation
 @inject Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage.ProtectedLocalStorage ProtectedStorage
 
 @if (_app is null)
@@ -16,7 +17,7 @@ else
     }
     else
     {
-        <NavigationLock ConfirmExternalNavigation="@(Watch(main.CurrentPage) is IUnsavedGuard { HasUnsavedChanges: true })" />
+        <NavigationLock ConfirmExternalNavigation="@(Watch(main.CurrentPage) is IUnsavedGuard { HasUnsavedChanges: true })" OnBeforeInternalNavigation="OnBeforeNavigationAsync" />
         <div class="shell @(main.IsNavCollapsed ? "collapsed" : "")">
             <nav class="rail" aria-label="Huvudmeny">
                 <div class="rail-header">
@@ -83,6 +84,9 @@ else
 @code {
     private WebApp? _app;
     private bool _accountOpen;
+    private bool _routed;
+    private bool _handling;
+    private string? _requested;
 
     protected override async Task OnInitializedAsync()
     {
@@ -90,8 +94,66 @@ else
         _app = await WebApp.CreateAsync(api, Js, ProtectedStorage, action => InvokeAsync(action));
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_handling || _app?.Main is not { CurrentUser: not null } main) return;
+        if (!_routed)
+        {
+            _routed = true;
+            _handling = true;
+            try
+            {
+                if (CurrentPath != PageRoutes.PathFor(main.CurrentPage)) await PageRoutes.GoToAsync(main, PageRoutes.Parse(CurrentPath));
+            }
+            finally
+            {
+                _handling = false;
+            }
+
+            SyncAddress(replace: true);
+            return;
+        }
+
+        SyncAddress(replace: false);
+    }
+
+    private void SyncAddress(bool replace)
+    {
+        if (_app?.Main is not { CurrentUser: not null } main) return;
+        var desired = PageRoutes.PathFor(main.CurrentPage);
+        if (desired == CurrentPath) _requested = null;
+        else if (desired is not null && desired != _requested)
+        {
+            _requested = desired;
+            Navigation.NavigateTo(Navigation.ToAbsoluteUri(desired).ToString(), replace: replace);
+        }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(() => SyncAddress(replace: true));
+
+    private string CurrentPath => Navigation.ToBaseRelativePath(Navigation.Uri);
+
+    private async Task OnBeforeNavigationAsync(LocationChangingContext context)
+    {
+        if (_app?.Main is not { CurrentUser: not null } main) return;
+        var path = Navigation.ToBaseRelativePath(context.TargetLocation);
+        if (path == PageRoutes.PathFor(main.CurrentPage)) return;
+        _handling = true;
+        try
+        {
+            if (!await PageRoutes.GoToAsync(main, PageRoutes.Parse(path))) context.PreventNavigation();
+        }
+        finally
+        {
+            _handling = false;
+        }
+    }
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
     public override void Dispose()
     {
+        Navigation.LocationChanged -= OnLocationChanged;
         base.Dispose();
         _app?.Shutdown();
     }
