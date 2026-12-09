@@ -20,6 +20,12 @@
     case ArchiveViewModel archive:
         <ArchivePage @key="archive" Model="archive" />
         break;
+    case FilesViewModel files:
+        <FilesPage @key="files" Model="files" />
+        break;
+    case NextcloudViewModel nextcloud:
+        <NextcloudPage @key="nextcloud" Model="nextcloud" />
+        break;
     default:
         <main class="page"><p class="muted">Sidan är inte portad ännu.</p></main>
         break;

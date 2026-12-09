@@ -1,0 +1,153 @@
+@inherits ObservingComponent
+@implements IAsyncDisposable
+@inject BrowserFiles Files
+
+@{ var files = Watch(Model); }
+<main class="page">
+    <JobHeader Page="files" Back="() => files.CloseCommand.Execute(null)" />
+    @if (files.Error is { } error)
+    {
+        <p class="danger" role="alert">@error</p>
+    }
+    <div class="tabs" role="tablist">
+        @foreach (var (key, label) in Folders)
+        {
+            <button role="tab" class="tab @(_folder == key ? "current" : "")" @onclick="() => SelectFolder(key)">@label</button>
+        }
+        <button role="tab" class="tab @(_folder == Links ? "current" : "")" @onclick="() => SelectFolder(Links)">Länkar</button>
+    </div>
+    @if (_folder == Links)
+    {
+        <form class="card form narrow" @onsubmit="() => files.AddLinkCommand.ExecuteAsync(null)">
+            <label>Webbadress <input aria-label="Webbadress" @bind="files.NewLinkUrl" @bind:event="oninput" /></label>
+            <label>Beskrivning <input aria-label="Beskrivning" @bind="files.NewLinkDescription" @bind:event="oninput" /></label>
+            <div class="actions"><button class="primary" disabled="@(!files.AddLinkCommand.CanExecute(null))"><Icon Name="Add" /> Lägg till länk</button></div>
+        </form>
+        @if (files.Links.Count == 0) { <p class="muted">Inga länkar än.</p> }
+        @foreach (var link in Watch(files.Links))
+        {
+            <div class="card line-card">
+                <div class="grow">
+                    @if (!string.IsNullOrEmpty(link.Description)) { <div class="strong">@link.Description</div> }
+                    <div class="muted ellipsis">@link.Url</div>
+                </div>
+                @if (link.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || link.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                {
+                    <a class="button" href="@link.Url" target="_blank" rel="noopener noreferrer">Öppna</a>
+                }
+                <button class="danger" @onclick="() => files.DeleteLinkCommand.ExecuteAsync(link)">Ta bort</button>
+            </div>
+        }
+    }
+    else
+    {
+        var list = FolderList(files);
+        <div class="actions">
+            <FilePicker Class="primary" Accept="@(_folder == FileFolder.Mail ? ".eml,.msg" : null)" Picked="p => UploadAsync(p.Name, p.Content)" Failed="m => files.Error = m">
+                @(_folder == FileFolder.Mail ? "Ladda upp mejl (.eml, .msg)" : "Ladda upp")
+            </FilePicker>
+            <button disabled="@(Selected is null)" @onclick="DownloadAsync"><Icon Name="Download" /> Ladda ner</button>
+            <button class="danger" disabled="@(Selected is null)" @onclick="DeleteAsync">@(_armed == Selected && Selected is not null ? "Bekräfta borttagning" : "Ta bort")</button>
+        </div>
+        @if (list.Count == 0) { <p class="muted">@EmptyText</p> }
+        @if (_folder == FileFolder.Images && _previewUrl is { } preview)
+        {
+            <img class="preview" src="@preview" alt="@Selected?.Name" />
+        }
+        <ul class="items" aria-label="@FolderLabel">
+            @foreach (var file in Watch(list))
+            {
+                <li><button class="item @(file == Selected ? "selected" : "")" @onclick="() => SelectFileAsync(file)">
+                    @if (_folder == FileFolder.Mail)
+                    {
+                        <span class="grow">
+                            @if (!string.IsNullOrEmpty(file.Subject)) { <div class="strong">@file.Subject</div> }
+                            @if (!string.IsNullOrEmpty(file.Sender)) { <div>@file.Sender</div> }
+                            <div class="muted caption">@file.Name@(file.SentAt is { } sent ? $" · {sent:yyyy-MM-dd HH:mm}" : "")</div>
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="grow">
+                            <div>@file.Name</div>
+                            <div class="muted caption">@DisplayText.FileSize(file.Size) · @file.ModifiedUtc.ToString("yyyy-MM-dd")</div>
+                        </span>
+                    }
+                </button></li>
+            }
+        </ul>
+    }
+</main>
+
+@code {
+    private const string Links = "links";
+    private static readonly (string Key, string Label)[] Folders =
+        [(FileFolder.Images, "Bilder"), (FileFolder.Mail, "Mejl"), (FileFolder.SupplierOffers, "Leverantörsofferter")];
+
+    private string _folder = FileFolder.Images;
+    private readonly Dictionary<string, FileDto?> _selected = [];
+    private FileDto? _armed;
+    private string? _previewUrl;
+
+    [Parameter, EditorRequired] public FilesViewModel Model { get; set; } = null!;
+
+    private FileDto? Selected => _selected.GetValueOrDefault(_folder);
+
+    private string FolderLabel => Folders.First(f => f.Key == _folder).Label;
+
+    private string EmptyText => _folder switch
+    {
+        FileFolder.Images => "Inga bilder än. Ladda upp bilder här.",
+        FileFolder.Mail => "Inga mejl än. Ladda upp .eml- eller .msg-filer.",
+        _ => "Inga leverantörsofferter än.",
+    };
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync();
+
+    private IList<FileDto> FolderList(FilesViewModel files) => _folder switch
+    {
+        FileFolder.Images => files.Images,
+        FileFolder.Mail => files.Mail,
+        _ => files.SupplierOffers,
+    };
+
+    private void SelectFolder(string folder)
+    {
+        _folder = folder;
+        _armed = null;
+    }
+
+    private async Task SelectFileAsync(FileDto file)
+    {
+        _selected[_folder] = file;
+        _armed = null;
+        await Files.RevokeAsync(_previewUrl);
+        _previewUrl = null;
+        if (_folder != FileFolder.Images) return;
+        if (await Model.DownloadAsync(FileFolder.Images, file) is { } content) _previewUrl = await Files.ObjectUrlAsync(content);
+    }
+
+    private Task UploadAsync(string name, byte[] content) => Model.UploadAsync(_folder, name, content);
+
+    private async Task DownloadAsync()
+    {
+        if (Selected is not { } file || await Model.DownloadAsync(_folder, file) is not { } content) return;
+        if (!await Files.SaveAsync(file.Name, content)) Model.Error = BrowserFiles.SaveFailed;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (Selected is not { } file) return;
+        if (_armed != file)
+        {
+            _armed = file;
+            return;
+        }
+
+        _armed = null;
+        _selected[_folder] = null;
+        await Model.DeleteAsync(_folder, file);
+    }
+
+    public async ValueTask DisposeAsync() => await Files.RevokeAsync(_previewUrl);
+}
