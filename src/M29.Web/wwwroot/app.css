@@ -192,3 +192,7 @@ a.button:hover, label.button:hover { background: var(--m29-hover); }
 .entry-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; margin-top: 8px; max-width: 800px; }
 .pre { white-space: pre-wrap; }
 .ghost { background: transparent; border-color: transparent; }
+.user-line { padding: 6px 0; border-top: 1px solid var(--m29-border); }
+.logo { display: flex; flex-direction: column; gap: 8px; align-self: flex-start; }
+.logo img { max-width: 240px; max-height: 120px; object-fit: contain; }
+.admin .row .item { width: auto; }

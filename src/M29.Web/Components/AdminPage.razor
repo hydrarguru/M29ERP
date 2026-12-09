@@ -1,0 +1,176 @@
+@inherits ObservingComponent
+
+@{ var admin = Watch(Model); }
+<main class="page admin">
+    <h1>Admin</h1>
+    <div class="tabs" role="tablist">
+        @foreach (var (key, label) in Sections)
+        {
+            <button role="tab" class="tab @(_section == key ? "current" : "")" @onclick="() => _section = key">@label</button>
+        }
+    </div>
+    @switch (_section)
+    {
+        case Users:
+            var users = Watch(admin.Users);
+            <div class="split">
+                <div class="list-card card">
+                    @if (users.Message is { } msg0) { <p class="danger" role="alert">@msg0</p> }
+                    <ul class="items" aria-label="Användare">
+                        @foreach (var user in Watch(users.Users))
+                        {
+                            <li class="user-line">
+                                <button class="item @(user == users.Selected ? "selected" : "")" @onclick="() => users.Selected = user">
+                                    <span class="grow">
+                                        <span class="strong">@user.Name</span>
+                                        <span class="chip @(user.Role == Roles.Admin ? "success" : "")">@DisplayText.Role(user.Role)</span>
+                                        <span class="chip @(user.Active ? "" : "warning")">@DisplayText.Active(user.Active)</span>
+                                        <div class="muted ellipsis">@user.Username</div>
+                                    </span>
+                                </button>
+                                <div class="actions">
+                                    <button @onclick="() => users.ToggleAdminCommand.ExecuteAsync(user)">Växla admin</button>
+                                    <button @onclick="() => users.ToggleActiveCommand.ExecuteAsync(user)">Aktivera/inaktivera</button>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <div class="card form">
+                    <h2>Ny användare</h2>
+                    <label>Användarnamn (3–50 tecken: a–ö, 0–9, . _ -) <input maxlength="50" aria-label="Användarnamn för ny användare" @bind="users.NewUsername" @bind:event="oninput" /></label>
+                    <label>Namn <input maxlength="200" aria-label="Namn för ny användare" @bind="users.NewName" @bind:event="oninput" /></label>
+                    <label>Lösenord (minst 8 tecken) <input type="password" autocomplete="new-password" aria-label="Lösenord för ny användare" @bind="users.NewPassword" @bind:event="oninput" /></label>
+                    <label class="check"><input type="checkbox" @bind="users.NewIsAdmin" /> Admin</label>
+                    <div class="actions"><button class="primary" @onclick="() => users.CreateCommand.ExecuteAsync(null)">Skapa användare</button></div>
+                    <h2>Nytt lösenord för vald användare</h2>
+                    <input type="password" autocomplete="new-password" aria-label="Nytt lösenord" @bind="users.ResetPassword" @bind:event="oninput" />
+                    <div class="actions"><button disabled="@(!users.ResetPasswordCommand.CanExecute(null))" @onclick="() => users.ResetPasswordCommand.ExecuteAsync(null)">Sätt lösenord</button></div>
+                </div>
+            </div>
+            break;
+        case Categories:
+            var categories = Watch(admin.Categories);
+            <div class="narrow">
+                @if (categories.Message is { } msg1) { <p class="danger" role="alert">@msg1</p> }
+                <div class="card">
+                    <ul class="items" aria-label="Kategorier">
+                        @foreach (var category in Watch(categories.Categories))
+                        {
+                            <li class="row"><button class="item grow @(category == categories.Selected ? "selected" : "")" @onclick="() => categories.Selected = category">@category.Name</button>
+                                <button class="danger" @onclick="() => categories.DeleteCommand.ExecuteAsync(category)">Ta bort</button></li>
+                        }
+                    </ul>
+                </div>
+                <form class="form" @onsubmit="() => categories.RenameCommand.ExecuteAsync(null)">
+                    <label>Nytt namn på vald kategori <input maxlength="100" aria-label="Nytt namn på vald kategori" @bind="categories.EditName" @bind:event="oninput" /></label>
+                    <div class="actions"><button>Byt namn</button></div>
+                </form>
+                <form class="form" @onsubmit="() => categories.AddCommand.ExecuteAsync(null)">
+                    <label>Ny kategori <input maxlength="100" aria-label="Ny kategori" @bind="categories.NewName" @bind:event="oninput" /></label>
+                    <div class="actions"><button class="primary">Lägg till</button></div>
+                </form>
+            </div>
+            break;
+        case Activities:
+            var activities = Watch(admin.Activities);
+            <div class="narrow">
+                @if (activities.Message is { } msg2) { <p class="danger" role="alert">@msg2</p> }
+                <div class="card">
+                    <ul class="items" aria-label="Aktiviteter">
+                        @foreach (var activity in Watch(activities.Activities))
+                        {
+                            <li class="row"><button class="item grow @(activity == activities.Selected ? "selected" : "")" @onclick="() => activities.Selected = activity">@activity.Name</button>
+                                <button class="danger" @onclick="() => activities.DeleteCommand.ExecuteAsync(activity)">Ta bort</button></li>
+                        }
+                    </ul>
+                </div>
+                <form class="form" @onsubmit="() => activities.RenameCommand.ExecuteAsync(null)">
+                    <label>Nytt namn på vald aktivitet <input maxlength="100" aria-label="Nytt namn på vald aktivitet" @bind="activities.EditName" @bind:event="oninput" /></label>
+                    <div class="actions"><button>Byt namn</button></div>
+                </form>
+                <form class="form" @onsubmit="() => activities.AddCommand.ExecuteAsync(null)">
+                    <label>Ny aktivitet <input maxlength="100" aria-label="Ny aktivitet" @bind="activities.NewName" @bind:event="oninput" /></label>
+                    <div class="actions"><button class="primary">Lägg till</button></div>
+                </form>
+            </div>
+            break;
+        case Columns:
+            var columns = Watch(admin.Columns);
+            <div class="narrow">
+                @if (columns.Message is { } msg3) { <p class="danger" role="alert">@msg3</p> }
+                <div class="card">
+                    <ul class="items" aria-label="Kolumner">
+                        @foreach (var column in Watch(columns.Columns))
+                        {
+                            <li class="row"><button class="item grow @(column == columns.Selected ? "selected" : "")" @onclick="() => columns.Selected = column">@column.Name</button>
+                                <button disabled="@(!columns.MoveUpCommand.CanExecute(column))" @onclick="() => columns.MoveUpCommand.ExecuteAsync(column)">Upp</button>
+                                <button disabled="@(!columns.MoveDownCommand.CanExecute(column))" @onclick="() => columns.MoveDownCommand.ExecuteAsync(column)">Ned</button>
+                                <button class="danger" @onclick="() => columns.DeleteCommand.ExecuteAsync(column)">Ta bort</button></li>
+                        }
+                    </ul>
+                </div>
+                <form class="form" @onsubmit="() => columns.RenameCommand.ExecuteAsync(null)">
+                    <label>Nytt namn på vald kolumn <input maxlength="100" aria-label="Nytt namn på vald kolumn" @bind="columns.EditName" @bind:event="oninput" /></label>
+                    <div class="actions"><button>Byt namn</button></div>
+                </form>
+                <div class="form">
+                    <strong>Egenskaper för vald kolumn</strong>
+                    <label class="check"><input type="checkbox" @bind="columns.EditIsDone" /> Klar: kort här visas inte som försenade</label>
+                    <label class="check"><input type="checkbox" @bind="columns.EditIsApproved" /> Godkänd: kort flyttas hit när en offert godkänns</label>
+                    <div class="actions"><button @onclick="() => columns.SaveFlagsCommand.ExecuteAsync(null)">Spara egenskaper</button></div>
+                </div>
+                <form class="form" @onsubmit="() => columns.AddCommand.ExecuteAsync(null)">
+                    <label>Ny kolumn <input maxlength="100" aria-label="Ny kolumn" @bind="columns.NewName" @bind:event="oninput" /></label>
+                    <div class="actions"><button class="primary">Lägg till</button></div>
+                </form>
+            </div>
+            break;
+        default:
+            var settings = Watch(admin.Settings);
+            <form class="form narrow" @onsubmit="() => settings.SaveCommand.ExecuteAsync(null)">
+                @if (settings.Message is { } msg4) { <p role="status">@msg4</p> }
+                <h2>Nya offerter</h2>
+                <label>Moms (%) <input type="number" min="0" max="100" step="0.01" aria-label="Moms i procent" @bind="settings.VatPercent" @bind:event="onchange" /></label>
+                <label>Giltighetstid (dagar) <input type="number" min="1" max="365" step="1" aria-label="Giltighetstid i dagar" @bind="settings.ValidDays" @bind:event="onchange" /></label>
+                <label>Betalningsvillkor (dagar netto) <input type="number" min="1" max="365" step="1" aria-label="Betalningsvillkor i dagar netto" @bind="settings.PaymentDays" @bind:event="onchange" /></label>
+                <h2>M29 på offert-PDF:en</h2>
+                <div class="card logo">
+                    @if (settings.Logo is { } logo)
+                    {
+                        <img src="@LogoUrl(logo)" alt="Uppladdad logga" />
+                    }
+                    else
+                    {
+                        <p class="muted">Ingen logga uppladdad. Standardloggan används.</p>
+                    }
+                    <div class="actions">
+                        <FilePicker MaxBytes="SettingsDto.MaxLogoBytes" Accept=".png,.jpg,.jpeg" Picked="p => settings.UploadLogoAsync(p.Content)" Failed="m => settings.Message = SettingsAdminViewModel.LogoInvalidMessage">Välj logga…</FilePicker>
+                        <button type="button" class="danger" disabled="@(!settings.RemoveLogoCommand.CanExecute(null))" @onclick="() => settings.RemoveLogoCommand.ExecuteAsync(null)">Ta bort</button>
+                    </div>
+                    <p class="muted">PNG eller JPEG, högst 1 MB.</p>
+                </div>
+                <label>Namn <input maxlength="200" aria-label="Företagsnamn" @bind="settings.CompanyName" @bind:event="oninput" /></label>
+                <label>Adress <textarea rows="3" maxlength="500" aria-label="Adress" @bind="settings.CompanyAddress" @bind:event="oninput"></textarea></label>
+                <label>Organisationsnummer <input maxlength="50" aria-label="Organisationsnummer" @bind="settings.CompanyOrgNo" @bind:event="oninput" /></label>
+                <label>Telefon <input maxlength="50" aria-label="Telefon" @bind="settings.CompanyPhone" @bind:event="oninput" /></label>
+                <label>E-post <input maxlength="254" aria-label="E-post" @bind="settings.CompanyEmail" @bind:event="oninput" /></label>
+                <div class="actions"><button class="primary">Spara</button></div>
+            </form>
+            break;
+    }
+</main>
+
+@code {
+    private const string Users = "users", Categories = "categories", Activities = "activities", Columns = "columns", Company = "company";
+    private static readonly (string Key, string Label)[] Sections =
+        [(Users, "Användare"), (Categories, "Kategorier"), (Activities, "Aktiviteter"), (Columns, "Tavlans kolumner"), (Company, "Företag och offert")];
+
+    private string _section = Users;
+
+    [Parameter, EditorRequired] public AdminViewModel Model { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync();
+
+    private static string LogoUrl(byte[] logo) => $"data:{(logo.Length > 0 && logo[0] == 0x89 ? "image/png" : "image/jpeg")};base64,{Convert.ToBase64String(logo)}";
+}

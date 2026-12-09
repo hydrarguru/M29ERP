@@ -32,6 +32,12 @@
     case FollowUpViewModel followUp:
         <FollowUpPage @key="followUp" Model="followUp" />
         break;
+    case TimeReportViewModel time:
+        <TimeReportPage @key="time" Model="time" />
+        break;
+    case AdminViewModel admin:
+        <AdminPage @key="admin" Model="admin" />
+        break;
     default:
         <main class="page"><p class="muted">Sidan är inte portad ännu.</p></main>
         break;
