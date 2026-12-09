@@ -487,6 +487,13 @@ public partial class MainViewModel : ViewModelBase
         _live = null;
     }
 
+    public void Shutdown()
+    {
+        _api.Unauthorized -= OnUnauthorized;
+        StopStoragePolling();
+        StopLive();
+    }
+
     private void OnUnauthorized()
     {
         StopStoragePolling();

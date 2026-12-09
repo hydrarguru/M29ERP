@@ -1,0 +1,97 @@
+@inherits ObservingComponent
+@inject IConfiguration Configuration
+@inject IJSRuntime Js
+@inject Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage.ProtectedLocalStorage ProtectedStorage
+
+@if (_app is null)
+{
+    <p class="loading">Laddar…</p>
+}
+else
+{
+    var main = Watch(_app.Main);
+    @if (main.CurrentUser is null)
+    {
+        <PageHost Main="main" />
+    }
+    else
+    {
+        <div class="shell @(main.IsNavCollapsed ? "collapsed" : "")">
+            <nav class="rail" aria-label="Huvudmeny">
+                <div class="rail-header">
+                    <span class="brand" aria-label="M29 Projektverktyg">M29</span>
+                    <button class="ghost onrail nav-toggle" title="@main.NavToggleLabel" aria-label="@main.NavToggleLabel" @onclick="() => main.ToggleNavCommand.Execute(null)">
+                        <Icon Name="@(main.IsNavCollapsed ? "NextFrame" : "PreviousFrame")" Size="18" />
+                    </button>
+                </div>
+                <ul class="nav">
+                    @foreach (var item in main.NavItems)
+                    {
+                        <li><button class="nav-item @(item == main.SelectedNav ? "selected" : "")" title="@item.Label" @onclick="() => main.NavigateCommand.Execute(item)">
+                            <Icon Name="@item.IconKey" Size="18" /><span class="nav-label">@item.Label</span>
+                        </button></li>
+                    }
+                </ul>
+                <div class="rail-footer">
+                    <StatusBadge Title="Status" State="@main.CombinedStatusText" Tip="@main.CombinedStatusTooltip" Level="main.CombinedStatusLevel" ShowState="!main.IsNavCollapsed" />
+                    <div class="account" title="@main.CurrentUser.Name"><Icon Name="Person" /><span class="nav-label">@main.CurrentUser.Name</span></div>
+                    <button class="ghost onrail" title="@main.ThemeToggleLabel" aria-label="@main.ThemeToggleLabel" @onclick="() => main.ToggleThemeCommand.Execute(null)">
+                        <Icon Name="@(main.IsDarkTheme ? "Sun" : "Moon")" /><span class="nav-label">Tema</span>
+                    </button>
+                    <button class="ghost onrail" title="Logga ut" @onclick="() => main.LogoutCommand.Execute(null)">
+                        <Icon Name="Logout" /><span class="nav-label">Logga ut</span>
+                    </button>
+                    <span class="caption version" aria-label="Programversion">@main.VersionText</span>
+                </div>
+            </nav>
+            <header class="topbar">
+                <h2>@main.PageTitle</h2>
+                <StatusBadge Title="Status" State="@main.CombinedStatusText" Tip="@main.CombinedStatusTooltip" Level="main.CombinedStatusLevel" ShowState="false" />
+                <button class="icon onrail" title="Konto" aria-label="Konto och utloggning" @onclick="() => _accountOpen = !_accountOpen"><Icon Name="Person" /></button>
+                @if (_accountOpen)
+                {
+                    <div class="flyout">
+                        <strong>@main.CurrentUser.Name</strong>
+                        <button @onclick="() => main.ToggleThemeCommand.Execute(null)"><Icon Name="@(main.IsDarkTheme ? "Sun" : "Moon")" /> @main.ThemeToggleLabel</button>
+                        <button @onclick="() => main.LogoutCommand.Execute(null)"><Icon Name="Logout" /> Logga ut</button>
+                    </div>
+                }
+            </header>
+            <main class="content">
+                <PageHost Main="main" />
+                @if (main.IsBusy)
+                {
+                    <div class="busy" aria-live="polite">
+                        <progress max="100" value="@(main.HasBusyPercent ? main.BusyPercent : null)"></progress>
+                        <span class="busy-pill">@main.BusyText</span>
+                    </div>
+                }
+            </main>
+            <nav class="bottombar" aria-label="Huvudmeny">
+                @foreach (var item in main.NavItems)
+                {
+                    <button class="nav-item @(item == main.SelectedNav ? "selected" : "")" title="@item.Label" aria-label="@item.Label" @onclick="() => main.NavigateCommand.Execute(item)">
+                        <Icon Name="@item.IconKey" Size="20" /><span class="caption">@item.ShortLabel</span>
+                    </button>
+                }
+            </nav>
+        </div>
+    }
+}
+
+@code {
+    private WebApp? _app;
+    private bool _accountOpen;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var api = new Uri(Configuration["ApiUrl"]!);
+        _app = await WebApp.CreateAsync(api, Js, ProtectedStorage, action => InvokeAsync(action));
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        _app?.Shutdown();
+    }
+}

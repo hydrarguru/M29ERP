@@ -1,0 +1,20 @@
+@inherits ObservingComponent
+
+<form class="login" @onsubmit="() => Watch(Model).LoginCommand.ExecuteAsync(null)">
+    <h1>M29 ERP</h1>
+    <label>Användarnamn <input @bind="Model.Username" @bind:event="oninput" autocomplete="username" /></label>
+    <label>Lösenord <input type="password" @bind="Model.Password" @bind:event="oninput" autocomplete="current-password" /></label>
+    <button class="primary" disabled="@(!Model.LoginCommand.CanExecute(null))">Logga in</button>
+    @if (Model.Error is { } error)
+    {
+        <p class="danger" role="alert">@error</p>
+    }
+    <p class="caption muted connection @(Model.IsConnected ? "ok" : Model.IsOffline ? "down" : "")">@Model.ConnectionText</p>
+    <p class="caption muted">@Model.VersionText</p>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public LoginViewModel Model { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => Model.CheckConnectionCommand.ExecuteAsync(null);
+}

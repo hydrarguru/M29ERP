@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Components;
 
-namespace M29.BlazorBoardPrototype.Components;
+namespace M29.Web.Components;
 
 public abstract class ObservingComponent : ComponentBase, IDisposable
 {

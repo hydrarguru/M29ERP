@@ -1,0 +1,39 @@
+@using Microsoft.AspNetCore.Components.Web
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
+    <script>
+        const theme = localStorage.getItem('m29.theme');
+        if (theme === 'Light' || theme === 'Dark') document.documentElement.dataset.theme = theme.toLowerCase();
+    </script>
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="app.css" />
+    <title>M29 ERP</title>
+    <HeadOutlet @rendermode="NoPrerender" />
+</head>
+<body>
+    <Routes @rendermode="NoPrerender" />
+    <div id="components-reconnect-modal" class="reconnect" aria-live="assertive">
+        <div class="reconnect-box">
+            <p class="reconnect-retrying">Anslutningen bröts. Försöker ansluta igen…</p>
+            <div class="reconnect-failed">
+                <p>Det gick inte att ansluta. Osparade ändringar kan ha gått förlorade.</p>
+                <button class="primary" onclick="Blazor.reconnect()">Försök igen</button>
+            </div>
+            <div class="reconnect-rejected">
+                <p>Servern har startats om. Ladda om sidan för att fortsätta. Osparade ändringar har gått förlorade.</p>
+                <button class="primary" onclick="location.reload()">Ladda om</button>
+            </div>
+        </div>
+    </div>
+    <script src="m29.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
+
+@code {
+    private static readonly IComponentRenderMode NoPrerender = new InteractiveServerRenderMode(prerender: false);
+}

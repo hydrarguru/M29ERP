@@ -1,0 +1,13 @@
+@inherits ObservingComponent
+
+<p id="name">@Watch(Model).Name</p>
+<ul>
+    @foreach (var item in Watch(Model.Items))
+    {
+        <li>@item</li>
+    }
+</ul>
+
+@code {
+    [Parameter] public ProbeModel Model { get; set; } = null!;
+}

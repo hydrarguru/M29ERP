@@ -1,0 +1,18 @@
+@inherits ObservingComponent
+
+@switch (Watch(Main).CurrentPage)
+{
+    case LoginViewModel login:
+        <LoginPage @key="login" Model="login" />
+        break;
+    case BoardViewModel board:
+        <BoardPage @key="board" Model="board" />
+        break;
+    default:
+        <main class="page"><p class="muted">Sidan är inte portad ännu.</p></main>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public MainViewModel Main { get; set; } = null!;
+}
