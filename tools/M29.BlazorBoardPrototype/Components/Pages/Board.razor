@@ -1,5 +1,5 @@
 @page "/"
-@implements IDisposable
+@inherits ObservingComponent
 @inject IApiClient Api
 @inject Session Session
 @inject NavigationManager Nav
@@ -8,6 +8,7 @@
 {
 <main class="page">
     <h1>Tavla</h1>
+    @{ Watch(_board); }
     <div class="toolbar">
         <input class="search" placeholder="Sök nummer, titel eller kund" aria-label="Sök på tavlan"
                value="@_board.Filter" @oninput="e => _board.Filter = e.Value?.ToString() ?? string.Empty" />
@@ -18,14 +19,14 @@
         <p class="warning">@notice</p>
     }
     <div class="columns">
-        @foreach (var column in _board.Columns)
+        @foreach (var column in Watch(_board.Columns))
         {
             <section class="column" @ondragover:preventDefault @ondrop="() => DropAsync(column)"
                      @ondragenter="() => DragEnterAsync(column)">
-                <header class="colhead s@(column.HeaderStep)">@column.Name · @column.VisibleCount</header>
-                @foreach (var card in column.Cards.Where(c => c.IsVisible))
+                <header class="colhead s@(column.HeaderStep)">@column.Name · @Watch(column).VisibleCount</header>
+                @foreach (var card in Watch(column.Cards).Where(c => c.IsVisible))
                 {
-                    <article class="jobcard @(card.IsBeingMoved ? "moving" : "")" draggable="true"
+                    <article class="jobcard @(Watch(card).IsBeingMoved ? "moving" : "")" draggable="true"
                              @ondragstart="() => _dragged = card" @ondragend="EndDragAsync">
                         <div class="edge @(card.IsOver ? "over" : card.IsWarning ? "warning" : "")"></div>
                         <div class="body">
@@ -70,14 +71,10 @@
         }
 
         _board = new BoardViewModel(Api, TimeProvider.System, job => Nav.NavigateTo($"/job/{job!.Id}"), Api.CreateBoardLive());
-        _board.Columns.CollectionChanged += OnColumnsChanged;
         await _board.AttachLiveAsync();
         _ready = true;
         await _board.LoadAsync();
     }
-
-    private void OnColumnsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) =>
-        InvokeAsync(StateHasChanged);
 
     private Task DragEnterAsync(BoardColumnViewModel column) => _dragged is { } card ? _board.DragOverAsync(card, column.Id) : Task.CompletedTask;
 
@@ -95,10 +92,9 @@
         await _board.EndDragAsync();
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
-        if (_board is null) return;
-        _board.Columns.CollectionChanged -= OnColumnsChanged;
-        _board.DetachLive();
+        base.Dispose();
+        if (_ready) _board.DetachLive();
     }
 }

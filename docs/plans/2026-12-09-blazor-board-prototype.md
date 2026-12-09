@@ -15,7 +15,7 @@ None. `BoardViewModel`, `LoginViewModel`, `HttpApiClient`, `ErrorMessages`, `Bud
 
 1. The project references `M29.Client`, so the Avalonia packages are restored and copied to the server output (14 files). Harmless on a server. For a WASM Blazor client the view models and `Api/` would have to move to a UI-free project, otherwise the Avalonia assemblies are in the trim graph.
 2. `HttpApiClient` keeps the bearer token on its `HttpClient`, so it is registered as one instance per circuit (`AddScoped`). `Session` holds the logged-in user.
-3. Blazor does not render on `INotifyPropertyChanged`. The board component subscribes to `Columns.CollectionChanged` and calls `StateHasChanged`. Card-level properties (`ViewersText`, `DragText`) change without a collection change, so presence text is rendered but does not refresh until the next rebuild. A real port needs a small change-notification bridge.
+3. Blazor does not render on `INotifyPropertyChanged`. The first version only hooked `Columns.CollectionChanged`, which missed card-level changes (`ViewersText`, `DragText`). Fixed by the bridge described in the job-edit section below.
 4. `ISessionStore` is synchronous. Browser storage in Blazor is async, so the prototype keeps the session in circuit memory and a page refresh logs out. A real port needs a cookie or `ProtectedSessionStorage` and a changed interface.
 5. Not verified: that live updates arrive from the API hub while the board is open (the hub connection is created and started, no second client was used to trigger a change).
 6. Drop position is always the end of the target column. The Avalonia view computes the position from the pointer.
@@ -40,6 +40,39 @@ Notes on the numbers:
 - Localhost hides the real cost of Blazor Server: every click, keystroke in the search box and drag event is a WebSocket round trip, and opening a job costs the API calls plus one round trip. On a 30 ms office link expect roughly the localhost figures plus 30 to 60 ms per interaction. Not measured.
 - Native features that depended on canvas workarounds (password manager, text selection, browser find, accessibility, copy and paste) are plain DOM here. The login form needed no overlay.
 
+## Job edit page (second step)
+
+`/job/{id}` is now the job edit page, Overview tab: customer, title, description, category, responsible, start and delivery dates, Save, Cancel, Archive, Restore, Delete (two-step, with the Nextcloud folder checkbox) and the hours box with time entries. The other tabs are stubs. Code: `Components/Pages/Job.razor`.
+
+**Size.** `Job.razor` is 146 lines plus about 13 lines of CSS, against `JobEditView.axaml` 146 + `JobEditView.axaml.cs` 16 + `JobHeader.axaml` 57 + `JobHeader.axaml.cs` 19 = 238 lines. The saving is smaller than on the board (about 33%) because forms are mostly the same number of fields in either markup. Both leave out the offers/files/follow-up tabs.
+
+**View model changes: none to `JobEditViewModel`.** It is used through a 41-line subclass, `GuardedJobEditViewModel`, because of the guard (below). Everything else, including validation (`Leveransdatum kan inte vara före startdatum.`), `CanSave`, version handling and the delete confirmation, comes from the view model unchanged. Needed on the Blazor side:
+
+- Selects work on `Id` and look the object up in the option list (a 3-line `Pick` helper), because HTML selects carry strings, not objects.
+- `@bind:event="oninput"` on text fields so the view model sees each keystroke and `Save` enables as it does in Avalonia. `DateTime?` binds to `<input type="date">` directly.
+- `ICommand.CanExecute` is read at render time for `disabled`. `CanExecuteChanged` is not observed; it works because the property changes that affect it re-render the page anyway.
+
+**Change-notification bridge.** `ObservingComponent` (27 lines) is a base class with one method, `Watch(x)`. It subscribes once per object (tracked in a `ConditionalWeakTable`) to `INotifyPropertyChanged` and `INotifyCollectionChanged` and calls `InvokeAsync(StateHasChanged)`. Markup calls it where it reads an object: `@foreach (var card in Watch(column.Cards))`, `@Watch(card).IsBeingMoved`. Objects created by a view-model rebuild are subscribed when first rendered, so nothing has to know about them up front, and no unsubscribing is needed because the view models are owned by the component and die with it (a `_disposed` flag stops late events). It replaced the board's own `CollectionChanged` handler, and both pages use it. Limit: it re-renders the whole component on any change; fine at this size.
+
+**Unsaved-changes guard.** The Avalonia `JobEditViewModel` has no unsaved guard today: only `OffersViewModel` implements `IUnsavedGuard`, and the browser's `beforeunload` flag is set only from `UnsavedChanges.Set`, which only the offers view model calls. To exercise the guard, `GuardedJobEditViewModel` adds `IUnsavedGuard` to the job edit view model: it marks the form dirty on any change to a form field after load (also if the change is reverted) and clears it on save. Mapping to Blazor:
+
+- Back link, nav links, browser back and Cancel: `NavigationLock.OnBeforeInternalNavigation` asks with `confirm()` through JS interop and calls `PreventNavigation()` on a no.
+- Closing the tab or reloading: the same `NavigationLock` with `ConfirmExternalNavigation` bound to `HasUnsavedChanges`, which makes Blazor register `beforeunload` only while the form is dirty.
+- `IUnsavedGuard.ConfirmLeave(Action, Action?)` is callback-style and does not fit `OnBeforeInternalNavigation`, which wants an awaited decision, so the page uses the awaited `confirm` directly and `ConfirmLeave` is only implemented for interface parity. In a port the interface would become `Task<bool> CanLeaveAsync()`. There is no separate `m29HasUnsavedChanges` JS flag or `Program.cs` hook, which makes the Avalonia browser glue unnecessary.
+
+**Verified** (headless Chrome, two to three logged-in sessions against the throwaway stack):
+
+- Form loads with the right customer and title; hours box shows `Tid: 12,00 h av 60,00 h (20 %)` with its time entries; opening the page takes 16 to 25 ms of main-thread time and no long task.
+- Empty title disables Save; start after delivery shows the view-model error and stays on the page.
+- Dirty form: Back link shows a confirm; dismissing keeps the page, accepting leaves. Navigating away with a dirty form triggers a `beforeunload` dialog and stays when dismissed. A clean form raised no dialog.
+- Save returns to the board and the board shows the new title.
+- Version conflict: two sessions open the same job, the first saves, the second gets `Uppdraget har ändrats av någon annan. Stäng och öppna det igen.` and stays on the page.
+- Delete: first click changes the label to `Radera permanent?` and shows the folder checkbox. Not confirmed through to an actual delete.
+- Tab buttons switch to the stub text.
+- Live board update through the bridge: one session moved a card and a second session's open board updated its column counts without a reload (this also confirms the SignalR hub connection works from the server-side client).
+
+**Not verified:** actual delete and archive/restore; the card-level presence texts (`ViewersText`, `DragText`) appearing on another user's board (nothing calls `ViewAsync` from the Blazor job page, and the drag text was not asserted); the guard when using the browser's own back button; native date picker typing (the test set the value directly); create-new-job; the offers, files and follow-up tabs; behaviour over a slow network.
+
 ## Recommendation
 
 Replace the web client with Blazor, but decide Server vs WebAssembly first; the board result says the UI toolkit is the problem, not the view models.
@@ -48,7 +81,7 @@ Replace the web client with Blazor, but decide Server vs WebAssembly first; the 
 - Blazor Server fits this product: desktop-browser users on an office or home connection, a server that already runs, no 16 MB first load, no AOT build. Costs: every interaction needs a live connection (a dropped connection freezes the page until it reconnects), server memory per open circuit, and the circuit state is lost on a server restart or deploy, which auto-deploy would trigger. The Caddy config needs WebSocket support.
 - Blazor WebAssembly removes those costs but brings back a runtime download (about 2 to 3 MB gzip for the .NET runtime plus app, unverified) and a build that is far lighter than Avalonia's but not free. It needs the UI-free project split from point 1 above. Pick it only if offline or high-latency use matters.
 - Not decided by this prototype: the other 20 view models (forms, offers, files with upload, PDF download), the desktop client (it would stay on Avalonia only if it is still wanted), and touch support (none, by design).
-- Suggested next step if going ahead: port one form-heavy view (job edit) to check data entry and unsaved-changes handling, since the board is the easy case.
+- The job edit port did not change the recommendation. Data entry, validation, optimistic concurrency and the unsaved guard all work with the existing view models and about a third less markup; the two seams found (control-to-object mapping in selects, change notification) are solved in under 40 lines. The guard maps cleanly to `NavigationLock`, and is simpler than the Avalonia browser glue. What is still open is the heavier views (offers editor, files, PDF download) and behaviour over real network latency, which is the main risk of Server.
 
 ## How it was run
 

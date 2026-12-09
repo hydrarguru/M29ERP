@@ -26,3 +26,14 @@ button.primary { background:#2e3a46; color:#fff; }
 a { color:inherit; }
 .login { max-width:320px; margin:80px auto; display:flex; flex-direction:column; gap:12px; }
 .login label { display:flex; flex-direction:column; gap:4px; } .login input { padding:6px 10px; border:1px solid var(--border); border-radius:6px; }
+.tabs { display:flex; gap:4px; margin:8px 0 16px; } .tabs .active { background:#e3eaf2; font-weight:600; }
+.job { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; }
+.form { width:640px; display:flex; flex-direction:column; gap:10px; } .time { width:360px; display:flex; flex-direction:column; gap:8px; }
+.form label { display:flex; flex-direction:column; gap:4px; font-weight:600; font-size:13px; }
+.form input, .form select, .form textarea { padding:6px 10px; border:1px solid var(--border); border-radius:6px; font:inherit; font-weight:400; }
+.form label.check { flex-direction:row; align-items:center; font-weight:400; }
+.dates { display:flex; gap:16px; } .actions { display:flex; gap:8px; flex-wrap:wrap; }
+.danger-button { color:#fff; background:var(--danger); border-color:var(--danger); }
+.time h2 { margin:0; font-size:16px; } .entry { border-top:1px solid var(--border); padding:6px 0; font-size:13px; }
+button:disabled { opacity:.5; cursor:default; }
