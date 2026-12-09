@@ -1,6 +1,6 @@
 # Drift på VPS:en
 
-API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api/*` vidare till API:t. MariaDB körs direkt på VPS:en, utanför Docker.
+API:t, webbklienten och Caddy körs i Docker. Caddy (tjänsten `proxy`) tar hand om HTTPS, skickar `/api/*` vidare till API:t och allt annat till webbklienten. Webbklienten är en Blazor Server-app som håller en WebSocket (SignalR, `/_blazor`) öppen mot varje webbläsare och själv anropar API:t på `http://api:8080/` inne i Compose-nätverket. MariaDB körs direkt på VPS:en, utanför Docker.
 
 ## Krav
 
@@ -30,7 +30,7 @@ API:t och webbklienten körs i Docker. Caddy tar hand om HTTPS och skickar `/api
    cp deploy/.env.example deploy/.env
    ```
 
-   Fyll i följande. Filen checkas aldrig in, och bara `DOMAIN` når webbcontainern.
+   Fyll i följande. Filen checkas aldrig in, och bara `DOMAIN` når Caddy-containern.
 
    | Variabel                                                      | Innehåll                                                                                       |
    | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -72,7 +72,7 @@ Om VPS:en redan kör nginx på port 80 och 443 kan inte Caddy ta samma portar. L
    }
    ```
 
-   `Upgrade` och `Connection` behövs för liveuppdateringen (`/api/hubs/board`).
+   `Upgrade` och `Connection` behövs för webbklientens anslutning (`/_blazor`) och liveuppdateringen (`/api/hubs/board`).
 
 3. Kontrollera med `sudo nginx -t` och ladda om med `sudo systemctl reload nginx`.
 
@@ -96,7 +96,7 @@ GitHub Actions (`.github/workflows/publish.yml`) bygger och publicerar imagerna 
 
 ```bash
 git pull
-docker compose -f deploy/docker-compose.yml pull api web
+docker compose -f deploy/docker-compose.yml pull api web proxy
 docker compose -f deploy/docker-compose.yml up -d
 ```
 
@@ -106,7 +106,7 @@ Migreringarna körs automatiskt när API:t startar och kan inte backas. Ta därf
 
 ## Automatisk deploy
 
-En systemd-timer kör `deploy/auto-deploy.sh` var 5:e minut. Skriptet hämtar `api` och `web`. Om någon bild har ändrats tar det först en databasbackup i `/var/backups/m29erp` och kör sedan `up -d`. Misslyckas backupen avbryts deployen och inget startas om. Backuper äldre än 14 dagar rensas. Fel syns i `journalctl -u m29erp-deploy`.
+En systemd-timer kör `deploy/auto-deploy.sh` var 5:e minut. Skriptet hämtar `api`, `web` och `proxy`. Om någon bild har ändrats tar det först en databasbackup i `/var/backups/m29erp` och kör sedan `up -d`. Misslyckas backupen avbryts deployen och inget startas om. Backuper äldre än 14 dagar rensas. Fel syns i `journalctl -u m29erp-deploy`.
 
 Installera på VPS:en (förutsätter att repot ligger i `/opt/m29erp` och att `docker login ghcr.io` är gjort):
 
@@ -119,6 +119,23 @@ sudo systemctl daemon-reload && sudo systemctl enable --now m29erp-deploy.timer
 ```
 
 Kör en deploy direkt med `sudo systemctl start m29erp-deploy.service`. Skriptet läser `DB_*` ur `deploy/.env` och dumpar via en tillfällig `mariadb:11.4`-container, så ingen klient behöver installeras. Ändringar i compose-filen, Caddyfile eller skriptet kommer inte med automatiskt: kör `git pull` på VPS:en.
+
+## Webbklienten och sessioner
+
+Inloggningen sparas krypterad i webbläsarens `localStorage`. Nyckelringen som krypterar den ligger i volymen `web_keys` (monterad på `/keys`, satt med `DataProtection__KeysPath`). Volymen överlever omstarter och nya imagar, så användarna förblir inloggade. Tas volymen bort (`down -v`) måste alla logga in igen.
+
+Varje öppen flik har en anslutning (en krets) till webbcontainern. En deploy eller omstart av `web` stänger alla kretsar: användarna ser rutan för återanslutning och sidan laddas om. Osparade ändringar i ett formulär går då förlorade, så deploya helst när ingen arbetar.
+
+Alla anrop till API:t kommer nu från webbcontainern, så inloggningsspärren (10 försök per minut och klient-IP) delas av alla användare. Detta är inte åtgärdat.
+
+### Byte från WASM-klienten
+
+Den gamla `web`-imagen innehöll Caddy och WASM-filerna. Nu är `web` Blazor-appen och Caddy är en egen tjänst, `proxy`, med `deploy/Caddyfile` monterad från repot. Den nya imagen fungerar bara med den nya compose-filen, och tvärtom, så byt i den här ordningen:
+
+1. Stoppa timern: `sudo systemctl stop m29erp-deploy.timer`.
+2. Vänta tills körningen av `publish.yml` för sammanslagningen är grön.
+3. Kör `git pull` i `/opt/m29erp` och sedan `sudo systemctl start m29erp-deploy.service`, som tar backup och startar `api`, `web` och `proxy`.
+4. Kontrollera `https://<domän>/api/health` och logga in. Starta timern igen: `sudo systemctl start m29erp-deploy.timer`.
 
 ## Backup
 
@@ -145,12 +162,12 @@ Desktop-klienten ansluter till API:t via miljövariabeln `M29_API_URL`, till exe
 ## Lokal utveckling
 
 - Starta API:t med `dotnet run --project src/M29.Api`. Det lyssnar på `http://localhost:5080` och behöver `ConnectionStrings:Default`, `Jwt:Key` och `Admin:*`, till exempel via `dotnet user-secrets`.
-- Webbklienten kräver workloaden `wasm-tools` (`sudo dotnet workload install wasm-tools`).
+- Starta webbklienten med `dotnet run --project src/M29.Web`. Den anropar API:t på `ApiUrl` (standard `http://localhost:5080/`).
 - Testerna (`dotnet test`) startar en egen MariaDB i Docker.
 
 ### Lokal stack med databas
 
-Profilen `local-db` lägger till en MariaDB-container (`db`) i Docker Compose, så att hela appen startar med ett kommando. Utan profilen startar bara `api` och `web`, som i drift, där databasen är den på VPS:en.
+Profilen `local-db` lägger till en MariaDB-container (`db`) i Docker Compose, så att hela appen startar med ett kommando. Utan profilen startar bara `api`, `web` och `proxy`, som i drift, där databasen är den på VPS:en.
 
 1. Sätt följande i `deploy/.env`, utöver `DOMAIN=http://localhost`, `Jwt__Key`, `Admin__*` och `Files__Root`:
 

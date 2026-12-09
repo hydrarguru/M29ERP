@@ -42,16 +42,27 @@ services:
       dockerfile: deploy/Dockerfile.web
     restart: unless-stopped
     networks: [m29]
+    volumes:
+      # Blazor's protected session storage is encrypted with this key ring, so losing it logs everyone out.
+      - web_keys:/keys
+    depends_on:
+      - api
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    networks: [m29]
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env}
     ports:
       - "${WEB_HTTP_BIND:-80}:80"
       - "${WEB_HTTPS_BIND:-443}:443"
     volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - api
+      - web
 
 networks:
   m29:
@@ -63,3 +74,4 @@ volumes:
   db_data:
   caddy_data:
   caddy_config:
+  web_keys:

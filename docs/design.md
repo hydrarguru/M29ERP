@@ -8,7 +8,7 @@ M29 Kreateam behöver ett internt verktyg för produktions- och projektledning: 
 
 - **Server:** ASP.NET Core-API (.NET 10 LTS) på egen Linux-VPS i Docker bakom Caddy (HTTPS). MariaDB finns redan. Klienter når aldrig databasen direkt.
 - **Databasåtkomst:** Dapper + MySqlConnector med handskriven SQL. Schemat versioneras som numrerade SQL-skript som API:t kör vid start. EF Core valdes bort eftersom Pomelo (MariaDB-providern) bara finns för EF Core 9.
-- **Klient:** en Avalonia-app (MVVM) med tre mål: Desktop (Windows, macOS) och Browser (WASM via `Avalonia.Browser` 12.x, serveras statiskt av Caddy på samma domän, så ingen CORS behövs).
+- **Klient:** delade vymodeller (MVVM) i `M29.Client`. Användarna kör webbklienten, en Blazor Server-app (`M29.Web`) som Caddy skickar vidare till på samma domän och som anropar API:t inne i Compose-nätverket, så ingen CORS behövs. Avalonia-appen för Desktop (Windows, macOS) finns kvar för lokal testning. WASM-klienten (`Avalonia.Browser`) är borttagen.
 - **Inloggning:** egna konton med hashade lösenord och JWT. Roller: **Admin** (ser inköpspris och påslag, hanterar användare, kolumner och kategorier) och **Anställd** (ser inte marginaler).
 - **Numrering:** kund får löpnummer från 1001. Uppdrag = `kundnr-ÅÅMM-löp`, t.ex. `1042-2611-01`. Löpnumret räknas per kund och månad. ÅÅMM tas från datumet uppdraget skapas.
 - **Kanban:** standardkolumnerna Förfrågan, Offert skickad, Godkänd, Produktion, Levererad, Fakturerad. Admin kan byta namn på, sortera, lägga till och ta bort kolumner. Varje kolumn har två flaggor som Admin sätter: _klar_ (kort där är aldrig försenade) och _godkänd_ (högst en kolumn; dit flyttas ett kort när uppdragets offert godkänns, men bara framåt, aldrig bakåt från t.ex. Produktion). Standardkolumnerna Levererad och Fakturerad är klara och Godkänd är godkänd. Utan flaggad kolumn flyttas inget.
@@ -44,7 +44,7 @@ src/M29.Contracts        DTO:er delade av API och klient
 src/M29.Api              ASP.NET Core, Dapper, SQL-migreringar, QuestPDF, IFileStore
 src/M29.Client           Avalonia-vyer och ViewModels (CommunityToolkit.Mvvm), API-klient
 src/M29.Client.Desktop   Desktop-värd
-src/M29.Client.Browser   WASM-värd
+src/M29.Web              Blazor Server-webbklient
 tests/M29.Api.Tests      xUnit, enhetstester + integrationstester (WebApplicationFactory + Testcontainers MariaDB)
 tests/M29.Client.Tests   ViewModel-tester mot fejkad API-klient
 deploy/                  docker-compose.yml, Caddyfile

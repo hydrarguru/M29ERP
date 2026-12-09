@@ -27,7 +27,7 @@ Daily use, often several times a day. Office work at wide screens with dense dat
 ## Capabilities and Constraints
 
 - UI in Swedish, code in English.
-- Avalonia 12 with compiled bindings, CommunityToolkit.Mvvm, desktop and browser (WASM). WASM must stay trim-safe: source-generated JSON, explicit `ViewLocator`, trim analyzer on.
+- Avalonia 12 desktop client with compiled bindings and CommunityToolkit.Mvvm, kept for local testing. The web client is Blazor Server (`src/M29.Web`) on the same view models.
 - Budget warning: yellow at 80 %, red at 100 % of quoted hours.
 
 ## Brand Commitments

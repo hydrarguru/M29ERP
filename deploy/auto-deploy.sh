@@ -14,7 +14,7 @@ env_value() {
 }
 
 running_images() {
-  for service in api web; do
+  for service in api web proxy; do
     "${compose[@]}" ps -q "$service" | xargs -r docker inspect -f '{{.Image}}'
   done | sort
 }
@@ -35,7 +35,7 @@ backup_database() {
   find "$backup_dir" -name 'm29erp-*.sql.gz' -mtime "+$keep_days" -delete
 }
 
-"${compose[@]}" pull api web
+"${compose[@]}" pull api web proxy
 
 if [ "$(running_images)" = "$(wanted_images)" ]; then
   exit 0

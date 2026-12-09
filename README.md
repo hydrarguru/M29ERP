@@ -5,9 +5,10 @@ Internal production and project tool for M29 Kreateam, a small Swedish creative 
 ## Stack
 
 - **API:** ASP.NET Core on .NET 10, Dapper and MySqlConnector, MariaDB 10.6+, numbered SQL migrations run at startup, QuestPDF for PDFs.
-- **Client:** Avalonia 12 (MVVM, compiled bindings) as a desktop app (Windows, macOS) and in the browser (WASM).
+- **Web client:** Blazor Server (`src/M29.Web`) on the shared view models. This is what users run.
+- **Desktop client:** Avalonia 12 (MVVM, compiled bindings), kept for local testing.
 - **Files:** Nextcloud over WebDAV, or local disk for development.
-- **Deploy:** Docker Compose behind Caddy (HTTPS). MariaDB runs on the VPS host.
+- **Deploy:** Docker Compose behind Caddy (HTTPS, WebSockets). MariaDB runs on the VPS host.
 
 ## Layout
 
@@ -15,7 +16,8 @@ Internal production and project tool for M29 Kreateam, a small Swedish creative 
 | -------------------------------------------------- | --------------------------------------- |
 | `src/M29.Api`                                      | HTTP API, auth, migrations, PDFs        |
 | `src/M29.Client`                                   | Shared Avalonia views and view models   |
-| `src/M29.Client.Desktop`, `src/M29.Client.Browser` | Client hosts                            |
+| `src/M29.Client.Desktop`                           | Desktop host                            |
+| `src/M29.Web`                                      | Blazor Server web client                |
 | `src/M29.Contracts`                                | DTOs shared by API and client           |
 | `tests/`                                           | API and client tests                    |
 | `tools/M29.DevSeed`                                | Seeds Swedish test data through the API |
