@@ -21,7 +21,7 @@ else
         <div class="shell @(main.IsNavCollapsed ? "collapsed" : "")">
             <nav class="rail" aria-label="Huvudmeny">
                 <div class="rail-header">
-                    <span class="brand" aria-label="M29 Projektverktyg">M29</span>
+                    <span class="brand" aria-label="M29 Projects">M29</span>
                     <button class="ghost onrail nav-toggle" title="@main.NavToggleLabel" aria-label="@main.NavToggleLabel" @onclick="() => main.ToggleNavCommand.Execute(null)">
                         <Icon Name="@(main.IsNavCollapsed ? "NextFrame" : "PreviousFrame")" Size="18" />
                     </button>
@@ -38,7 +38,7 @@ else
                     <StatusBadge Title="Status" State="@main.CombinedStatusText" Tip="@main.CombinedStatusTooltip" Level="main.CombinedStatusLevel" ShowState="!main.IsNavCollapsed" />
                     <div class="account" title="@main.CurrentUser.Name"><Icon Name="Person" /><span class="nav-label">@main.CurrentUser.Name</span></div>
                     <button class="ghost onrail" title="@main.ThemeToggleLabel" aria-label="@main.ThemeToggleLabel" @onclick="() => main.ToggleThemeCommand.Execute(null)">
-                        <Icon Name="@(main.IsDarkTheme ? "Sun" : "Moon")" /><span class="nav-label">Tema</span>
+                        <ThemeIcon Dark="main.IsDarkTheme" /><span class="nav-label">Tema</span>
                     </button>
                     <button class="ghost onrail" title="Logga ut" @onclick="() => main.LogoutCommand.Execute(null)">
                         <Icon Name="Logout" /><span class="nav-label">Logga ut</span>
@@ -54,7 +54,7 @@ else
                 {
                     <div class="flyout">
                         <strong>@main.CurrentUser.Name</strong>
-                        <button @onclick="() => main.ToggleThemeCommand.Execute(null)"><Icon Name="@(main.IsDarkTheme ? "Sun" : "Moon")" /> @main.ThemeToggleLabel</button>
+                        <button @onclick="() => main.ToggleThemeCommand.Execute(null)"><ThemeIcon Dark="main.IsDarkTheme" /> @main.ThemeToggleLabel</button>
                         <button @onclick="() => main.LogoutCommand.Execute(null)"><Icon Name="Logout" /> Logga ut</button>
                     </div>
                 }

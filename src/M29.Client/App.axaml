@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:M29.Client"
              x:Class="M29.Client.App"
+             Name="M29 Projects"
              RequestedThemeVariant="Default">
     <Application.DataTemplates>
         <local:ViewLocator />
@@ -15,6 +16,12 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
+
+    <NativeMenu.Menu>
+        <NativeMenu>
+            <NativeMenuItem Header="Om M29 Projects" Click="OnAboutClick" />
+        </NativeMenu>
+    </NativeMenu.Menu>
 
     <Application.Styles>
         <FluentTheme />

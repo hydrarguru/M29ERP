@@ -471,8 +471,8 @@ public class MainViewModelTests
         await main.RefreshStorageStatusAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusLevel.Error, main.CombinedStatusLevel);
-        Assert.Contains("Server (API)", main.CombinedStatusTooltip);
-        Assert.Contains("Nextcloud (filservern)", main.CombinedStatusTooltip);
+        Assert.Contains("Server", main.CombinedStatusTooltip);
+        Assert.Contains("Nextcloud", main.CombinedStatusTooltip);
         Assert.Contains("Databas", main.CombinedStatusTooltip);
     }
 

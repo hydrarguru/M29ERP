@@ -9,7 +9,9 @@ public sealed class SignalRBoardLive : IBoardLive
     private const string BoardChanged = "BoardChanged";
     private const string PresenceChangedMethod = "PresenceChanged";
     private readonly HubConnection _connection;
+    private static readonly TimeSpan StartRetryDelay = TimeSpan.FromSeconds(5);
     private int? _viewing;
+    private bool _disposed;
 
     public SignalRBoardLive(Uri hubUrl, Func<string?> token)
     {
@@ -42,11 +44,20 @@ public sealed class SignalRBoardLive : IBoardLive
         }
         catch (Exception e) when (e is HttpRequestException or InvalidOperationException or OperationCanceledException or ObjectDisposedException)
         {
-            // The board still reloads on focus and by hand, so a failed connection is not an error; the next start retries.
+            _ = RetryStartAsync();
             return;
         }
 
         await AnnounceViewAsync();
+    }
+
+    // Automatic reconnect only covers a connection that was once up, so a failed first start is retried here.
+    private async Task RetryStartAsync()
+    {
+        await Task.Delay(StartRetryDelay);
+        if (_disposed) return;
+        await StartAsync();
+        if (_connection.State == HubConnectionState.Connected) Changed?.Invoke();
     }
 
     public Task ViewAsync(int? jobId)
@@ -76,7 +87,11 @@ public sealed class SignalRBoardLive : IBoardLive
         }
     }
 
-    public ValueTask DisposeAsync() => _connection.DisposeAsync();
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        return _connection.DisposeAsync();
+    }
 
     private sealed class KeepRetrying : IRetryPolicy
     {

@@ -77,13 +77,20 @@
         <Style Selector="Border#Rail.collapsed">
             <Setter Property="Width" Value="64" />
         </Style>
+        <Style Selector="Border#Rail Grid#RailHeader">
+            <Setter Property="Margin" Value="20,20,8,16" />
+        </Style>
+        <Style Selector="Border#Rail Button#NavToggle">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
         <Style Selector="Border#Rail.collapsed Grid#RailHeader">
-            <Setter Property="Margin" Value="0,20,0,16" />
+            <Setter Property="Margin" Value="8,20,0,16" />
         </Style>
         <Style Selector="Border#Rail.collapsed Button#NavToggle">
             <Setter Property="Grid.Column" Value="0" />
             <Setter Property="Grid.ColumnSpan" Value="2" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Padding" Value="12,5" />
         </Style>
         <Style Selector="Border#Rail.collapsed :is(Panel) > TextBlock">
             <Setter Property="IsVisible" Value="False" />
@@ -145,10 +152,10 @@
                         </Transitions>
                     </Border.Transitions>
                     <DockPanel>
-                        <Grid x:Name="RailHeader" DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="20,20,8,16">
+                        <Grid x:Name="RailHeader" DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
                             <TextBlock Text="M29" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource M29.RailTextSelected}" AutomationProperties.Name="M29 Projektverktyg" />
-                            <Button x:Name="NavToggle" Grid.Column="1" Classes="ghost onrail" Command="{Binding ToggleNavCommand}" ToolTip.Tip="{Binding NavToggleLabel}"
+                                       Foreground="{DynamicResource M29.RailTextSelected}" AutomationProperties.Name="M29 Projects" />
+                            <Button x:Name="NavToggle" Classes="ghost onrail" Command="{Binding ToggleNavCommand}" ToolTip.Tip="{Binding NavToggleLabel}"
                                     AutomationProperties.Name="{Binding NavToggleLabel}">
                                 <Panel>
                                     <PathIcon Data="{StaticResource Icon.PreviousFrame}" Width="18" Height="18" IsVisible="{Binding !IsNavCollapsed}" />

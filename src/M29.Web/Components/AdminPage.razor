@@ -59,15 +59,15 @@
                         {
                             <li class="row">
                                 <span class="grow ellipsis">@category.Name</span>
-                                <button @onclick="() => { categories.Selected = category; _editing = true; }">Ändra</button>
-                                <button class="danger" @onclick="() => categories.DeleteCommand.ExecuteAsync(category)">Ta bort</button>
+                                <button @onclick="() => { categories.Selected = category; _editing = true; }"><Icon Name="Edit" /> Ändra</button>
+                                <button class="danger" @onclick="() => categories.DeleteCommand.ExecuteAsync(category)"><Icon Name="Delete" /> Ta bort</button>
                             </li>
                         }
                     </ul>
                 </div>
                 <form class="card form" @onsubmit="() => categories.AddCommand.ExecuteAsync(null)">
                     <label>Ny kategori <input maxlength="100" aria-label="Ny kategori" @bind="categories.NewName" @bind:event="oninput" /></label>
-                    <div class="actions"><button class="primary">Lägg till</button></div>
+                    <div class="actions"><button class="primary"><Icon Name="Add" /> Lägg till</button></div>
                 </form>
             </div>
             if (_editing)
@@ -86,15 +86,15 @@
                         {
                             <li class="row">
                                 <span class="grow ellipsis">@activity.Name</span>
-                                <button @onclick="() => { activities.Selected = activity; _editing = true; }">Ändra</button>
-                                <button class="danger" @onclick="() => activities.DeleteCommand.ExecuteAsync(activity)">Ta bort</button>
+                                <button @onclick="() => { activities.Selected = activity; _editing = true; }"><Icon Name="Edit" /> Ändra</button>
+                                <button class="danger" @onclick="() => activities.DeleteCommand.ExecuteAsync(activity)"><Icon Name="Delete" /> Ta bort</button>
                             </li>
                         }
                     </ul>
                 </div>
                 <form class="card form" @onsubmit="() => activities.AddCommand.ExecuteAsync(null)">
                     <label>Ny aktivitet <input maxlength="100" aria-label="Ny aktivitet" @bind="activities.NewName" @bind:event="oninput" /></label>
-                    <div class="actions"><button class="primary">Lägg till</button></div>
+                    <div class="actions"><button class="primary"><Icon Name="Add" /> Lägg till</button></div>
                 </form>
             </div>
             if (_editing)
@@ -113,17 +113,17 @@
                         {
                             <li class="row">
                                 <span class="grow ellipsis">@column.Name</span>
-                                <button disabled="@(!columns.MoveUpCommand.CanExecute(column))" @onclick="() => columns.MoveUpCommand.ExecuteAsync(column)">Upp</button>
-                                <button disabled="@(!columns.MoveDownCommand.CanExecute(column))" @onclick="() => columns.MoveDownCommand.ExecuteAsync(column)">Ned</button>
-                                <button @onclick="() => { columns.Selected = column; _editing = true; }">Ändra</button>
-                                <button class="danger" @onclick="() => columns.DeleteCommand.ExecuteAsync(column)">Ta bort</button>
+                                <button disabled="@(!columns.MoveUpCommand.CanExecute(column))" @onclick="() => columns.MoveUpCommand.ExecuteAsync(column)"><Icon Name="ArrowUp" /> Upp</button>
+                                <button disabled="@(!columns.MoveDownCommand.CanExecute(column))" @onclick="() => columns.MoveDownCommand.ExecuteAsync(column)"><Icon Name="ArrowDown" /> Ned</button>
+                                <button @onclick="() => { columns.Selected = column; _editing = true; }"><Icon Name="Edit" /> Ändra</button>
+                                <button class="danger" @onclick="() => columns.DeleteCommand.ExecuteAsync(column)"><Icon Name="Delete" /> Ta bort</button>
                             </li>
                         }
                     </ul>
                 </div>
                 <form class="card form" @onsubmit="() => columns.AddCommand.ExecuteAsync(null)">
                     <label>Ny kolumn <input maxlength="100" aria-label="Ny kolumn" @bind="columns.NewName" @bind:event="oninput" /></label>
-                    <div class="actions"><button class="primary">Lägg till</button></div>
+                    <div class="actions"><button class="primary"><Icon Name="Add" /> Lägg till</button></div>
                 </form>
             </div>
             if (_editing)
@@ -137,33 +137,39 @@
             break;
         default:
             var settings = Watch(admin.Settings);
-            <form class="form narrow" @onsubmit="() => settings.SaveCommand.ExecuteAsync(null)">
+            <form class="settings" @onsubmit="() => settings.SaveCommand.ExecuteAsync(null)">
                 @if (settings.Message is { } msg4) { <p role="status">@msg4</p> }
-                <h2>Nya offerter</h2>
-                <label>Moms (%) <input type="number" min="0" max="100" step="0.01" aria-label="Moms i procent" @bind="settings.VatPercent" @bind:event="onchange" /></label>
-                <label>Giltighetstid (dagar) <input type="number" min="1" max="365" step="1" aria-label="Giltighetstid i dagar" @bind="settings.ValidDays" @bind:event="onchange" /></label>
-                <label>Betalningsvillkor (dagar netto) <input type="number" min="1" max="365" step="1" aria-label="Betalningsvillkor i dagar netto" @bind="settings.PaymentDays" @bind:event="onchange" /></label>
-                <h2>M29 på offert-PDF:en</h2>
-                <div class="card logo">
-                    @if (settings.Logo is { } logo)
-                    {
-                        <img src="@LogoUrl(logo)" alt="Uppladdad logga" />
-                    }
-                    else
-                    {
-                        <p class="muted">Ingen logga uppladdad. Standardloggan används.</p>
-                    }
-                    <div class="actions">
-                        <FilePicker MaxBytes="SettingsDto.MaxLogoBytes" Accept=".png,.jpg,.jpeg" Picked="p => settings.UploadLogoAsync(p.Content)" Failed="m => settings.Message = SettingsAdminViewModel.LogoInvalidMessage">Välj logga…</FilePicker>
-                        <button type="button" class="danger" disabled="@(!settings.RemoveLogoCommand.CanExecute(null))" @onclick="() => settings.RemoveLogoCommand.ExecuteAsync(null)">Ta bort</button>
+                <div class="split pair">
+                    <div class="card form">
+                        <h2>Nya offerter</h2>
+                        <label>Moms (%) <input type="number" min="0" max="100" step="0.01" aria-label="Moms i procent" @bind="settings.VatPercent" @bind:event="onchange" /></label>
+                        <label>Giltighetstid (dagar) <input type="number" min="1" max="365" step="1" aria-label="Giltighetstid i dagar" @bind="settings.ValidDays" @bind:event="onchange" /></label>
+                        <label>Betalningsvillkor (dagar netto) <input type="number" min="1" max="365" step="1" aria-label="Betalningsvillkor i dagar netto" @bind="settings.PaymentDays" @bind:event="onchange" /></label>
                     </div>
-                    <p class="muted">PNG eller JPEG, högst 1 MB.</p>
+                    <div class="card form">
+                        <h2>M29 på offert-PDF:en</h2>
+                        <div class="logo">
+                            @if (settings.Logo is { } logo)
+                            {
+                                <img src="@LogoUrl(logo)" alt="Uppladdad logga" />
+                            }
+                            else
+                            {
+                                <p class="muted">Ingen logga uppladdad. Standardloggan används.</p>
+                            }
+                            <div class="actions">
+                                <FilePicker MaxBytes="SettingsDto.MaxLogoBytes" Accept=".png,.jpg,.jpeg" Picked="p => settings.UploadLogoAsync(p.Content)" Failed="m => settings.Message = SettingsAdminViewModel.LogoInvalidMessage">Välj logga…</FilePicker>
+                                <button type="button" class="danger" disabled="@(!settings.RemoveLogoCommand.CanExecute(null))" @onclick="() => settings.RemoveLogoCommand.ExecuteAsync(null)">Ta bort</button>
+                            </div>
+                            <p class="muted">PNG eller JPEG, högst 1 MB.</p>
+                        </div>
+                        <label>Namn <input maxlength="200" aria-label="Företagsnamn" @bind="settings.CompanyName" @bind:event="oninput" /></label>
+                        <label>Adress <textarea rows="3" maxlength="500" aria-label="Adress" @bind="settings.CompanyAddress" @bind:event="oninput"></textarea></label>
+                        <label>Organisationsnummer <input maxlength="50" aria-label="Organisationsnummer" @bind="settings.CompanyOrgNo" @bind:event="oninput" /></label>
+                        <label>Telefon <input maxlength="50" aria-label="Telefon" @bind="settings.CompanyPhone" @bind:event="oninput" /></label>
+                        <label>E-post <input maxlength="254" aria-label="E-post" @bind="settings.CompanyEmail" @bind:event="oninput" /></label>
+                    </div>
                 </div>
-                <label>Namn <input maxlength="200" aria-label="Företagsnamn" @bind="settings.CompanyName" @bind:event="oninput" /></label>
-                <label>Adress <textarea rows="3" maxlength="500" aria-label="Adress" @bind="settings.CompanyAddress" @bind:event="oninput"></textarea></label>
-                <label>Organisationsnummer <input maxlength="50" aria-label="Organisationsnummer" @bind="settings.CompanyOrgNo" @bind:event="oninput" /></label>
-                <label>Telefon <input maxlength="50" aria-label="Telefon" @bind="settings.CompanyPhone" @bind:event="oninput" /></label>
-                <label>E-post <input maxlength="254" aria-label="E-post" @bind="settings.CompanyEmail" @bind:event="oninput" /></label>
                 <div class="actions"><button class="primary">Spara</button></div>
             </form>
             break;

@@ -7,7 +7,6 @@
         <input class="search" placeholder="Sök nummer, titel eller kund" aria-label="Sök på tavlan"
                value="@board.Filter" @oninput="e => board.Filter = e.Value?.ToString() ?? string.Empty" />
         <span class="spacer"></span>
-        <button @onclick="() => board.LoadAsync()"><Icon Name="Refresh" /> Ladda om</button>
         <button class="primary" @onclick="() => board.NewJobCommand.Execute(null)"><Icon Name="Add" /> Nytt uppdrag</button>
     </div>
     @if (board.Notice is { } notice)
@@ -29,7 +28,7 @@
                 <header class="colhead s@(column.HeaderStep)">@column.Name · @Watch(column).VisibleCount</header>
                 @foreach (var card in Watch(column.Cards).Where(c => c.IsVisible))
                 {
-                    <article class="jobcard @(Watch(card).IsBeingMoved ? "moving" : "")" draggable="true"
+                    <article @key="card" class="jobcard @(Watch(card).IsBeingMoved ? "moving" : "")" draggable="true"
                              @ondragstart="() => _dragged = card" @ondragend="EndDragAsync">
                         <div class="edge @(card.IsOver ? "over" : card.IsWarning ? "warning" : "")"></div>
                         <div class="body">
