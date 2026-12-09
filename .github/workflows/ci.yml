@@ -19,3 +19,9 @@ jobs:
           global-json-file: global.json
       - run: dotnet build M29ERP.slnx -c Release
       - run: dotnet test M29ERP.slnx -c Release --no-build
+
+  deploy-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/deploy/ssh-deploy.test.sh

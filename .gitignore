@@ -485,3 +485,6 @@ deploy/.env
 
 # Screenshot tool output
 screenshots/
+
+# Fingerprint of the last configuration deploy/auto-deploy.sh applied
+deploy/.deployed
