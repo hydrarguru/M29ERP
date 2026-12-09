@@ -130,26 +130,11 @@ Kör som en användare med sudo. Repot ligger i `/opt/m29erp`.
    sudo install -d -o m29deploy -g m29deploy -m 700 /var/backups/m29erp
    ```
 
-   Användaren behöver skriva i repot (utcheckningen), läsa `deploy/.env` och skriva i backupmappen. Kör från och med nu `git` och skripten i `/opt/m29erp` som `m29deploy` (`sudo -u m29deploy -H ...`), annars vägrar git med "dubious ownership" och filerna får fel ägare.
+   Användaren behöver skriva i repot (utcheckningen), läsa `deploy/.env` och skriva i backupmappen. Repot och imagerna i GHCR är publika, så `git fetch` över HTTPS och `docker compose pull` fungerar utan inloggning. Görs repot eller paketen privata behöver `m29deploy` en deploy-nyckel med bara läsrätt (repots Settings → Deploy keys) och en `docker login ghcr.io` med en token som bara har `read:packages`. Kör från och med nu `git` och skripten i `/opt/m29erp` som `m29deploy` (`sudo -u m29deploy -H ...`), annars vägrar git med "dubious ownership" och filerna får fel ägare.
 
-   **Docker-gruppen motsvarar root.** Den som kan köra `docker` kan montera hela värdens filsystem i en container. Den verkliga gränsen är därför att nyckeln bara kan köra `ssh-deploy.sh` (se steg 5), och att den privata nyckeln bara finns i GitHub-miljön `production`. En sudo-regel i stället för Docker-gruppen ger inget skydd här, eftersom `m29deploy` själv äger och checkar ut skriptet som regeln skulle peka på.
+   **Docker-gruppen motsvarar root.** Den som kan köra `docker` kan montera hela värdens filsystem i en container. Den verkliga gränsen är därför att nyckeln bara kan köra `ssh-deploy.sh` (se steg 3), och att den privata nyckeln bara finns i GitHub-miljön `production`. En sudo-regel i stället för Docker-gruppen ger inget skydd här, eftersom `m29deploy` själv äger och checkar ut skriptet som regeln skulle peka på.
 
-3. Ge `m29deploy` läsrätt till repot på GitHub med en egen deploy-nyckel:
-
-   ```bash
-   sudo -u m29deploy -H ssh-keygen -t ed25519 -N "" -C m29deploy-github -f /home/m29deploy/.ssh/id_ed25519
-   sudo -u m29deploy -H git -C /opt/m29erp remote set-url origin git@github.com:hydrarguru/M29ERP.git
-   ```
-
-   Lägg in innehållet i `/home/m29deploy/.ssh/id_ed25519.pub` under repots Settings → Deploy keys, utan skrivrätt. Kontrollera med `sudo -u m29deploy -H git -C /opt/m29erp fetch origin main` och svara `yes` på frågan om GitHubs värdnyckel efter att ha jämfört fingeravtrycket med [GitHubs publicerade nycklar](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
-
-4. Logga in mot GHCR som `m29deploy`, med en personlig åtkomsttoken som bara har `read:packages` (repot är privat, så imagerna också):
-
-   ```bash
-   sudo -u m29deploy -H docker login ghcr.io -u <github-användare>
-   ```
-
-5. Skapa nyckeln som GitHub Actions loggar in med. Gör det på din egen dator, inte på VPS:en:
+3. Skapa nyckeln som GitHub Actions loggar in med. Gör det på din egen dator, inte på VPS:en:
 
    ```bash
    ssh-keygen -t ed25519 -N "" -C github-actions-deploy -f m29deploy-actions
@@ -163,10 +148,10 @@ Kör som en användare med sudo. Repot ligger i `/opt/m29erp`.
 
    `restrict` stänger av terminal, portvidarebefordran och agent. `command=` gör att nyckeln bara kan köra skriptet, oavsett vad klienten skickar; det klienten skickar hamnar i `SSH_ORIGINAL_COMMAND`, och skriptet godtar bara en SHA där. Den privata nyckeln (`m29deploy-actions`) läggs i GitHub (nedan) och raderas sedan från datorn.
 
-6. Checka ut `main` en gång, så att `ssh-deploy.sh` finns på plats:
+4. Checka ut `main` en gång, så att `ssh-deploy.sh` finns på plats:
 
    ```bash
-   sudo -u m29deploy -H git -C /opt/m29erp checkout --detach origin/main
+   sudo -u m29deploy -H git -C /opt/m29erp fetch origin main && sudo -u m29deploy -H git -C /opt/m29erp checkout --detach origin/main
    ```
 
    Har någon ändrat spårade filer på VPS:en (`git status`) vägrar deployen tills ändringarna är incheckade eller borttagna.
