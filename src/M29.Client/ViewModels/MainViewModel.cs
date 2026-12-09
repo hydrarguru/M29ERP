@@ -104,7 +104,7 @@ public partial class MainViewModel : ViewModelBase
     public string StorageStatusText => $"Nextcloud: {StorageStateText.ToLowerInvariant()}";
 
     public string StorageStatusTooltip => string.Join('\n',
-        "Nextcloud (filservern)",
+        "Nextcloud",
         $"Status: {StorageStateText}",
         !StorageConfigured ? "Nextcloud är inte konfigurerat. Filer sparas lokalt på servern." : StorageOnline switch
         {
@@ -112,8 +112,7 @@ public partial class MainViewModel : ViewModelBase
             false => "Filer kan inte öppnas eller sparas just nu.",
             _ => "Det går inte att avgöra uppkopplingen just nu.",
         },
-        StorageCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu",
-        $"Kontrolleras var {StatusInterval.TotalSeconds:0}:e sekund");
+        StorageCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu");
 
     public bool IsStorageOnline => StorageConfigured && StorageOnline == true;
 
@@ -189,12 +188,11 @@ public partial class MainViewModel : ViewModelBase
 
     public string ServerStatusTooltip => string.Join('\n', new[]
     {
-        "Server (API)",
+        "Server",
         $"Status: {ServerStateText}",
         $"Adress: {_api.ServerAddress}",
         ServerResponseMs is { } ms ? $"Svarstid: {ms} ms" : null,
         ServerCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu",
-        $"Kontrolleras var {StatusInterval.TotalSeconds:0}:e sekund",
     }.OfType<string>());
 
     public async Task RefreshStorageStatusAsync(CancellationToken token = default)
@@ -238,8 +236,7 @@ public partial class MainViewModel : ViewModelBase
             false => "Servern når inte databasen. Inget kan läsas eller sparas just nu.",
             _ => "Det går inte att avgöra uppkopplingen just nu.",
         },
-        DatabaseCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu",
-        $"Kontrolleras var {StatusInterval.TotalSeconds:0}:e sekund");
+        DatabaseCheckedAt is { } checkedAt ? $"Senast kontrollerad: {checkedAt:HH:mm:ss}" : "Inte kontrollerad ännu");
 
     public async Task RefreshDatabaseStatusAsync(CancellationToken token = default)
     {
@@ -441,6 +438,8 @@ public partial class MainViewModel : ViewModelBase
     }
 
     private ViewModelBase? _jobOrigin;
+
+    public ViewModelBase? JobOrigin => _jobOrigin;
     private JobEditViewModel? _jobOverview;
 
     private void OpenJobFrom(JobDto? job) => OpenJob(job, null);

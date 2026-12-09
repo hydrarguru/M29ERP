@@ -2,8 +2,8 @@
 
 <div class="login-page">
     <form class="card login" @onsubmit="() => Watch(Model).LoginCommand.ExecuteAsync(null)">
-        <h1 aria-label="M29 Projektverktyg">M29</h1>
-        <p class="muted subtitle">Projektverktyg</p>
+        <h1 aria-label="M29 Projects">M29</h1>
+        <p class="muted subtitle">Projects</p>
         <label>Användarnamn <input @bind="Model.Username" @bind:event="oninput" autocomplete="username" /></label>
         <label>Lösenord <input type="password" @bind="Model.Password" @bind:event="oninput" autocomplete="current-password" /></label>
         @if (Model.Error is { } error)

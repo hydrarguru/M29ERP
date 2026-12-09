@@ -7,6 +7,6 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="M29.Client.Views.MainWindow"
         Icon="/Assets/m29.ico"
-        Title="M29 Projektverktyg" Width="1280" Height="800">
+        Title="M29 Projects" Width="1280" Height="800">
         <views:MainView />
 </Window>

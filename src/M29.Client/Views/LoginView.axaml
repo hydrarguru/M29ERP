@@ -18,8 +18,8 @@
     <ScrollViewer>
         <Border Classes="card" Padding="24" MaxWidth="360" Margin="16" HorizontalAlignment="Stretch" VerticalAlignment="Center">
             <StackPanel Spacing="6">
-                <TextBlock Text="M29" FontSize="24" FontWeight="SemiBold" AutomationProperties.Name="M29 Projektverktyg" />
-                <TextBlock Text="Projektverktyg" Classes="muted" Margin="0,0,0,16" />
+                <TextBlock Text="M29" FontSize="24" FontWeight="SemiBold" AutomationProperties.Name="M29 Projects" />
+                <TextBlock Text="Projects" Classes="muted" Margin="0,0,0,16" />
                 <TextBlock Text="Användarnamn" Classes="label" />
                 <TextBox Text="{Binding Username}" AutomationProperties.Name="Användarnamn" />
                 <TextBlock Text="Lösenord" Classes="label" Margin="0,6,0,0" />

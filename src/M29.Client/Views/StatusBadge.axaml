@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="using:M29.Client.Views"
+             xmlns:vm="using:M29.Client.ViewModels"
              x:Name="Root"
              x:Class="M29.Client.Views.StatusBadge"
              x:DataType="v:StatusBadge">
@@ -21,7 +22,23 @@
         </Style>
     </UserControl.Styles>
 
-    <Border x:Name="Badge" Classes="badge" ToolTip.Tip="{Binding Tip, ElementName=Root}" AutomationProperties.Name="{Binding Title, ElementName=Root}">
+    <Border x:Name="Badge" Classes="badge" AutomationProperties.Name="{Binding Title, ElementName=Root}">
+        <ToolTip.Tip>
+            <ItemsControl ItemsSource="{Binding Sections, ElementName=Root}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StatusTipSection">
+                        <StackPanel Spacing="2">
+                            <Border Height="1" Margin="0,8" Background="{DynamicResource M29.Border}" IsVisible="{Binding ShowDivider}" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{Binding IconKey, Converter={x:Static v:DisplayText.IconConverter}}" Width="16" Height="16" />
+                                <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Body}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ToolTip.Tip>
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
             <Ellipse Width="8" Height="8" VerticalAlignment="Center" />
             <TextBlock Grid.Column="1" Text="{Binding Title, ElementName=Root}" FontSize="{StaticResource M29.FontCaption}" FontWeight="SemiBold" VerticalAlignment="Center" />

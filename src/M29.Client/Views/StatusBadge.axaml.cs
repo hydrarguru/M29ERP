@@ -12,6 +12,8 @@ public partial class StatusBadge : UserControl
     public static readonly StyledProperty<bool> ShowStateProperty = AvaloniaProperty.Register<StatusBadge, bool>(nameof(ShowState), true);
     public static readonly StyledProperty<StatusLevel> LevelProperty = AvaloniaProperty.Register<StatusBadge, StatusLevel>(nameof(Level));
 
+    public static readonly StyledProperty<IReadOnlyList<StatusTipSection>> SectionsProperty = AvaloniaProperty.Register<StatusBadge, IReadOnlyList<StatusTipSection>>(nameof(Sections), []);
+
     public StatusBadge()
     {
         InitializeComponent();
@@ -24,6 +26,8 @@ public partial class StatusBadge : UserControl
 
     public string? Tip { get => GetValue(TipProperty); set => SetValue(TipProperty, value); }
 
+    public IReadOnlyList<StatusTipSection> Sections { get => GetValue(SectionsProperty); private set => SetValue(SectionsProperty, value); }
+
     public bool ShowState { get => GetValue(ShowStateProperty); set => SetValue(ShowStateProperty, value); }
 
     public StatusLevel Level { get => GetValue(LevelProperty); set => SetValue(LevelProperty, value); }
@@ -32,6 +36,7 @@ public partial class StatusBadge : UserControl
     {
         base.OnPropertyChanged(change);
         if (change.Property == LevelProperty) UpdateLevel();
+        if (change.Property == TipProperty) Sections = StatusTipSection.Parse(Tip);
     }
 
     private void UpdateLevel()

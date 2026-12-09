@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="M29.Client.Views.AboutWindow"
+        Icon="/Assets/m29.ico"
+        Title="Om M29 Projects" Width="360" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="8" HorizontalAlignment="Center">
+        <Image Source="/Assets/m29.png" Width="64" Height="64" />
+        <TextBlock Text="M29 Projects" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock x:Name="Version" Classes="muted" HorizontalAlignment="Center" />
+        <TextBlock Text="Uppdrag, kunder, offerter och tid på ett ställe." TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
+        <TextBlock Text="Ikoner från Lucide (ISC). Gränssnitt med Avalonia (MIT)." Classes="caption muted" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
+        <Button Content="Stäng" HorizontalAlignment="Center" Margin="0,12,0,0" Click="OnCloseClick" />
+    </StackPanel>
+</Window>

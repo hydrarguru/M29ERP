@@ -25,6 +25,11 @@ public partial class App : Application
 #endif
     }
 
+    private void OnAboutClick(object? sender, EventArgs e)
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner }) _ = new AboutWindow().ShowDialog(owner);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         var theme = new ThemeService(ThemeStore, variant => RequestedThemeVariant = variant,

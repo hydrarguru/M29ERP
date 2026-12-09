@@ -1,6 +1,20 @@
 @inherits ObservingComponent
 
-@switch (Watch(Main).CurrentPage)
+@{
+    var current = Watch(Main).CurrentPage;
+    var newJob = current is JobEditViewModel { Job: null } created && Main.JobOrigin is not null ? created : null;
+}
+@Page(newJob is null ? current : Main.JobOrigin)
+@if (newJob is not null)
+{
+    <JobEditPage @key="newJob" Model="newJob" Modal="true" />
+}
+
+@code {
+    [Parameter, EditorRequired] public MainViewModel Main { get; set; } = null!;
+
+    private RenderFragment Page(ViewModelBase? page) => @<text>
+@switch (page)
 {
     case LoginViewModel login:
         <LoginPage @key="login" Model="login" />
@@ -43,6 +57,5 @@
         break;
 }
 
-@code {
-    [Parameter, EditorRequired] public MainViewModel Main { get; set; } = null!;
+</text>;
 }

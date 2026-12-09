@@ -1,5 +1,14 @@
-<span class="badge @Class" title="@Tip" aria-label="@Title">
+<span class="badge @Class" tabindex="0" aria-label="@Title">
     <span class="dot"></span>
+    <span class="tip" role="tooltip">
+        @foreach (var section in StatusTipSection.Parse(Tip))
+        {
+            <span class="tip-section">
+                <strong><Icon Name="@section.IconKey" /> @section.Heading</strong>
+                @foreach (var line in section.Body.Split('\n')) { <span>@line</span> }
+            </span>
+        }
+    </span>
     <span class="badge-title">@Title</span>
     @if (ShowState)
     {
