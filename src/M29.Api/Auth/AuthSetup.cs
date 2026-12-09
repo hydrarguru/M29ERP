@@ -39,12 +39,11 @@ public static class AuthSetup
                     },
                 };
             });
-        services.Configure<ForwardedHeadersOptions>(options =>
+        services.AddOptions<ForwardedHeadersOptions>().Configure<IConfiguration>((options, configuration) =>
         {
-            // Only Caddy can reach the API (no published port), so its X-Forwarded-For is trusted.
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
-            options.KnownIPNetworks.Clear();
-            options.KnownProxies.Clear();
+            // Caddy and the web app forward the browser's address from this network; anyone else could forge it.
+            if (configuration["TrustedProxyNetwork"] is { Length: > 0 } network) options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
         });
         services.AddRateLimiter(options =>
         {

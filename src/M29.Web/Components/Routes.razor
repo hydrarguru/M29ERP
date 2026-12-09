@@ -1,5 +1,11 @@
-<Router AppAssembly="typeof(Program).Assembly">
-    <Found Context="routeData">
-        <RouteView RouteData="routeData" />
-    </Found>
-</Router>
+<CascadingValue Name="ClientAddress" Value="ClientAddress" IsFixed="true">
+    <Router AppAssembly="typeof(Program).Assembly">
+        <Found Context="routeData">
+            <RouteView RouteData="routeData" />
+        </Found>
+    </Router>
+</CascadingValue>
+
+@code {
+    [Parameter] public string? ClientAddress { get; set; }
+}

@@ -15,7 +15,7 @@ public sealed class WebApp
 
     public MainViewModel Main { get; }
 
-    public static async Task<WebApp> CreateAsync(Uri apiAddress, IJSRuntime js, ProtectedLocalStorage protectedStorage, Func<Action, Task> onUiThread)
+    public static async Task<WebApp> CreateAsync(Uri apiAddress, string? clientAddress, IJSRuntime js, ProtectedLocalStorage protectedStorage, Func<Action, Task> onUiThread)
     {
         var session = new PrimedStore(await ReadSessionAsync(protectedStorage), value => _ = WriteSessionAsync(protectedStorage, value));
         var storedTheme = await js.InvokeAsync<string?>("localStorage.getItem", ThemeKey);
@@ -25,10 +25,18 @@ public sealed class WebApp
         theme.Load();
 
         var busy = new BusyTracker { InnerHandler = new HttpClientHandler() };
-        var api = new HttpApiClient(new HttpClient(busy) { BaseAddress = apiAddress }, session);
+        var api = new HttpApiClient(CreateApiHttp(apiAddress, clientAddress, busy), session);
         var main = new MainViewModel(api, theme);
         busy.Changed += () => _ = onUiThread(() => main.ShowBusy(busy.IsBusy, busy.Percent));
         return new WebApp(main);
+    }
+
+    public static HttpClient CreateApiHttp(Uri apiAddress, string? clientAddress, HttpMessageHandler handler)
+    {
+        var http = new HttpClient(handler) { BaseAddress = apiAddress };
+        // The API limits logins per client address, and every call reaches it from this server.
+        if (clientAddress is not null) http.DefaultRequestHeaders.Add("X-Forwarded-For", clientAddress);
+        return http;
     }
 
     public void Shutdown() => Main.Shutdown();

@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/M29.Api/M29.Api.csproj" />
-    <Project Path="src/M29.Client.Browser/M29.Client.Browser.csproj" />
     <Project Path="src/M29.Client.Desktop/M29.Client.Desktop.csproj" />
     <Project Path="src/M29.Client/M29.Client.csproj" />
     <Project Path="src/M29.Contracts/M29.Contracts.csproj" />

@@ -15,7 +15,7 @@
     <HeadOutlet @rendermode="NoPrerender" />
 </head>
 <body>
-    <Routes @rendermode="NoPrerender" />
+    <Routes @rendermode="NoPrerender" ClientAddress="@HttpContext?.Connection.RemoteIpAddress?.ToString()" />
     <div id="components-reconnect-modal" class="reconnect" aria-live="assertive">
         <div class="reconnect-box">
             <p class="reconnect-retrying">Anslutningen bröts. Försöker ansluta igen…</p>
@@ -35,5 +35,8 @@
 </html>
 
 @code {
+    // A circuit has no HttpContext, so the address is captured on the page request and handed to it.
+    [CascadingParameter] public HttpContext? HttpContext { get; set; }
+
     private static readonly IComponentRenderMode NoPrerender = new InteractiveServerRenderMode(prerender: false);
 }

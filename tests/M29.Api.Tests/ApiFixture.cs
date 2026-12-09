@@ -19,6 +19,7 @@ public sealed class ApiFixture : IAsyncLifetime
 {
     public const string AdminUsername = "admin";
     public const string AdminPassword = "admin-password-1";
+    public const string TrustedProxyNetwork = "10.9.0.0/16";
     public static readonly DateTimeOffset DefaultNow = new(2026, 11, 15, 12, 0, 0, TimeSpan.Zero);
 
     private readonly MariaDbContainer _db = new MariaDbBuilder("mariadb:11.4").Build();
@@ -39,6 +40,7 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("Jwt:Key", "test-signing-key-that-is-long-enough-for-hs256");
             builder.UseSetting("Admin:Username", AdminUsername);
             builder.UseSetting("Admin:Password", AdminPassword);
+            builder.UseSetting("TrustedProxyNetwork", TrustedProxyNetwork);
             builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time)));
         });
         _ = _factory.Server;
@@ -59,7 +61,10 @@ public sealed class ApiFixture : IAsyncLifetime
     public IServiceProvider Services => _factory.Services;
 
     public HttpClient CreateClient(Action<IServiceCollection>? configure = null) =>
-        configure is null ? _factory.CreateClient() : _factory.WithWebHostBuilder(b => b.ConfigureTestServices(configure)).CreateClient();
+        configure is null ? _factory.CreateClient() : WithServices(configure).CreateClient();
+
+    public WebApplicationFactory<Program> WithServices(Action<IServiceCollection> configure) =>
+        _factory.WithWebHostBuilder(b => b.ConfigureTestServices(configure));
 
     public HttpMessageHandler CreateHandler() => _factory.Server.CreateHandler();
 
