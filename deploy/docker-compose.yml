@@ -60,6 +60,7 @@ services:
     networks: [m29]
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env}
+      PROXY_TRUSTED_FROM: ${PROXY_TRUSTED_FROM:-}
     ports:
       - "${WEB_HTTP_BIND:-80}:80"
       - "${WEB_HTTPS_BIND:-443}:443"

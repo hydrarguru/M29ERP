@@ -52,7 +52,13 @@ API:t, webbklienten och Caddy körs i Docker. Caddy (tjänsten `proxy`) tar hand
 
 Om VPS:en redan kör nginx på port 80 och 443 kan inte Caddy ta samma portar. Låt nginx ta emot trafiken och köra Caddy på en lokal port:
 
-1. Sätt i `deploy/.env`: `DOMAIN=http://<domän>` (Caddy serverar då ren HTTP och hämtar inget certifikat), `WEB_HTTP_BIND=127.0.0.1:8081` och `WEB_HTTPS_BIND=127.0.0.1:8444`. Välj andra portar om de är upptagna (`ss -ltn`).
+1. Sätt i `deploy/.env`: `DOMAIN=http://<domän>` (Caddy serverar då ren HTTP och hämtar inget certifikat), `WEB_HTTP_BIND=127.0.0.1:8081` och `WEB_HTTPS_BIND=127.0.0.1:8444`. Välj andra portar om de är upptagna (`ss -ltn`). Lägg också till:
+
+   ```
+   PROXY_TRUSTED_FROM=172.28.0.1/32
+   ```
+
+   nginx når Caddy via den publicerade porten, och då ser Caddy Compose-nätverkets gateway (`172.28.0.1`) som avsändare, inte `127.0.0.1`. Raden låter Caddy tro på adressen som nginx skickar i `X-Forwarded-For`. Använd den bara när portarna är bundna till `127.0.0.1`, annars kan vem som helst som når porten ange en falsk adress. Byts nätverkets intervall (`x-subnet`) ändras gatewayen också.
 2. Lägg en egen nginx-fil för domänen, och ta ut certifikatet på samma sätt som för övriga sajter:
 
    ```nginx
@@ -63,7 +69,7 @@ Om VPS:en redan kör nginx på port 80 och 443 kan inte Caddy ta samma portar. L
        location / {
            proxy_pass http://127.0.0.1:8081;
            proxy_set_header Host $host;
-           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-For $remote_addr;
            proxy_set_header X-Forwarded-Proto $scheme;
            proxy_http_version 1.1;
            proxy_set_header Upgrade $http_upgrade;
@@ -72,11 +78,11 @@ Om VPS:en redan kör nginx på port 80 och 443 kan inte Caddy ta samma portar. L
    }
    ```
 
-   `Upgrade` och `Connection` behövs för webbklientens anslutning (`/_blazor`) och liveuppdateringen (`/api/hubs/board`).
+   `X-Forwarded-For` skrivs över med `$remote_addr` i stället för att läggas till, så att en klient inte kan skicka med en egen adress. `Upgrade` och `Connection` behövs för webbklientens anslutning (`/_blazor`) och liveuppdateringen (`/api/hubs/board`).
 
 3. Kontrollera med `sudo nginx -t` och ladda om med `sudo systemctl reload nginx`.
 
-Inloggningsspärren räknar per klient-IP. Bakom nginx ser API:t nginx-adressen i stället för användarens, så alla användare delar då gränsen på 10 försök per minut. Detta är inte åtgärdat.
+Inloggningsspärren räknar då per webbläsare: Caddy tar den högra adressen i `X-Forwarded-For` som inte är betrodd (`trusted_proxies_strict`) och skickar den vidare till `web` och `api`. Saknas `PROXY_TRUSTED_FROM` delar alla användare nginx-adressens gräns på 10 försök per minut, men ingen kan ange en falsk adress. Kontrollera efter installationen: 11 felaktiga inloggningar från en dator ger "För många inloggningsförsök", medan en annan dator fortfarande kan logga in.
 
 ## Nextcloud
 
@@ -126,7 +132,7 @@ Inloggningen sparas krypterad i webbläsarens `localStorage`. Nyckelringen som k
 
 Varje öppen flik har en anslutning (en krets) till webbcontainern. En deploy eller omstart av `web` stänger alla kretsar: användarna ser rutan för återanslutning och sidan laddas om. Osparade ändringar i ett formulär går då förlorade, så deploya helst när ingen arbetar.
 
-Inloggningsspärren (10 försök per minut) räknas per webbläsarens IP-adress. Caddy skickar adressen vidare i `X-Forwarded-For`, och webbklienten lägger den på sina anrop till API:t. Både `api` och `web` litar bara på den rubriken från nätet i `TrustedProxyNetwork`, som compose-filen sätter till Compose-nätverket (`x-subnet`). Byts intervallet ändras det på ett ställe. Utan inställningen litar de bara på `localhost`, och då delar alla användare en gräns.
+Inloggningsspärren (10 försök per minut) räknas per webbläsarens IP-adress. Caddy skickar adressen vidare i `X-Forwarded-For` (bakom nginx, se ovan), och webbklienten lägger den på sina anrop till API:t. Både `api` och `web` litar bara på den rubriken från nätet i `TrustedProxyNetwork`, som compose-filen sätter till Compose-nätverket (`x-subnet`). Byts intervallet ändras det på ett ställe. Utan inställningen litar de bara på `localhost`, och då delar alla användare en gräns.
 
 ### Byte från WASM-klienten
 
@@ -134,8 +140,10 @@ Den gamla `web`-imagen innehöll Caddy och WASM-filerna. Nu är `web` Blazor-app
 
 1. Stoppa timern: `sudo systemctl stop m29erp-deploy.timer`.
 2. Vänta tills körningen av `publish.yml` för sammanslagningen är grön.
-3. Kör `git pull` i `/opt/m29erp` och sedan `sudo systemctl start m29erp-deploy.service`, som tar backup och startar `api`, `web` och `proxy`.
-4. Kontrollera `https://<domän>/api/health` och logga in. Starta timern igen: `sudo systemctl start m29erp-deploy.timer`.
+3. Kör `git pull` i `/opt/m29erp`.
+4. Bakom nginx: lägg till `PROXY_TRUSTED_FROM=172.28.0.1/32` i `deploy/.env`, ändra nginx-filens rad till `proxy_set_header X-Forwarded-For $remote_addr;` och ladda om nginx (se Bakom en befintlig nginx).
+5. Kör `sudo systemctl start m29erp-deploy.service`, som tar backup och startar `api`, `web` och `proxy`.
+6. Kontrollera `https://<domän>/api/health` och logga in. Starta timern igen: `sudo systemctl start m29erp-deploy.timer`.
 
 ## Backup
 

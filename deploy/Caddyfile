@@ -1,11 +1,25 @@
+{
+	servers {
+		# Empty by default, so nobody may set the client address. Behind nginx, PROXY_TRUSTED_FROM names it.
+		trusted_proxies static {$PROXY_TRUSTED_FROM}
+		# Clients can prepend to X-Forwarded-For, so only the rightmost untrusted address is believed.
+		trusted_proxies_strict
+	}
+}
+
 {$DOMAIN} {
 	encode zstd gzip
 
+	# api and web read only the last X-Forwarded-For entry, so send them the one resolved address.
 	handle /api/* {
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	handle {
-		reverse_proxy web:8080
+		reverse_proxy web:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }
