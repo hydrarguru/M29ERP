@@ -16,6 +16,7 @@ else
     }
     else
     {
+        <NavigationLock ConfirmExternalNavigation="@(Watch(main.CurrentPage) is IUnsavedGuard { HasUnsavedChanges: true })" />
         <div class="shell @(main.IsNavCollapsed ? "collapsed" : "")">
             <nav class="rail" aria-label="Huvudmeny">
                 <div class="rail-header">

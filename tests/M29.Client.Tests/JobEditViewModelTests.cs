@@ -274,4 +274,96 @@ public class JobEditViewModelTests
         Assert.Null(vm.Error);
         Assert.Equal("Tid: 12,00 h (ingen godkänd offert)", vm.HoursText);
     }
+
+    private static async Task<JobEditViewModel> ExistingJob(FakeApiClient api, Action<JobDto?>? close = null)
+    {
+        var job = await api.CreateJobAsync(new SaveJobRequest(1, "Mässmonter", null, null, null, null, null));
+        var vm = new JobEditViewModel(api, job, null, close ?? (_ => { }));
+        await vm.LoadAsync();
+        return vm;
+    }
+
+    [Fact]
+    public async Task Loading_the_form_is_not_an_unsaved_change()
+    {
+        var vm = await ExistingJob(Api());
+
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.True(await vm.ConfirmLeaveAsync());
+        Assert.False(vm.HasLeavePrompt);
+    }
+
+    [Fact]
+    public async Task Editing_a_field_marks_the_form_unsaved()
+    {
+        var vm = await ExistingJob(Api());
+
+        vm.Title = "Ny titel";
+
+        Assert.True(vm.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public async Task Leaving_with_unsaved_changes_waits_for_the_answer()
+    {
+        var vm = await ExistingJob(Api());
+        vm.Description = "Ändrad";
+
+        var decision = vm.ConfirmLeaveAsync();
+
+        Assert.False(decision.IsCompleted);
+        Assert.True(vm.HasLeavePrompt);
+        vm.LeaveAnywayCommand.Execute(null);
+        Assert.True(await decision);
+        Assert.False(vm.HasLeavePrompt);
+    }
+
+    [Fact]
+    public async Task Staying_cancels_the_leave()
+    {
+        var vm = await ExistingJob(Api());
+        vm.Description = "Ändrad";
+
+        var decision = vm.ConfirmLeaveAsync();
+        vm.StayCommand.Execute(null);
+
+        Assert.False(await decision);
+        Assert.True(vm.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public async Task A_second_leave_request_cancels_the_first()
+    {
+        var vm = await ExistingJob(Api());
+        vm.Description = "Ändrad";
+
+        var first = vm.ConfirmLeaveAsync();
+        _ = vm.ConfirmLeaveAsync();
+
+        Assert.False(await first);
+    }
+
+    [Fact]
+    public async Task Saving_clears_the_unsaved_flag_before_closing()
+    {
+        bool? dirtyWhenClosed = null;
+        JobEditViewModel? vm = null;
+        vm = await ExistingJob(Api(), _ => dirtyWhenClosed = vm!.HasUnsavedChanges);
+        vm.Title = "Sparad titel";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(dirtyWhenClosed);
+    }
+
+    [Fact]
+    public async Task The_callback_form_proceeds_at_once_when_nothing_is_unsaved()
+    {
+        var vm = await ExistingJob(Api());
+        var left = false;
+
+        ((IUnsavedGuard)vm).ConfirmLeave(() => left = true);
+
+        Assert.True(left);
+    }
 }

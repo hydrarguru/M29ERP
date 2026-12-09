@@ -6,7 +6,7 @@ using M29.Contracts;
 
 namespace M29.Client.ViewModels;
 
-public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobTab>? showTab = null, bool isAdmin = false) : ViewModelBase, IJobPage
+public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? customerId, Action<JobDto?> close, Action<JobTab>? showTab = null, bool isAdmin = false) : ViewModelBase, IJobPage, IUnsavedGuard
 {
     private readonly IApiClient _api = api;
     private readonly JobDto? _existing = existing;
@@ -74,7 +74,54 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
 
     public string Heading => _existing is null ? "Nytt uppdrag" : $"Uppdrag {_existing.Number}";
 
+    private static readonly string[] FormFields =
+    [
+        nameof(SelectedCustomer), nameof(Title), nameof(Description), nameof(SelectedCategory),
+        nameof(SelectedResponsible), nameof(StartDate), nameof(DeliveryDate),
+    ];
+
     private bool _loaded;
+    private bool _formLoaded;
+    private TaskCompletionSource<bool>? _leaving;
+
+    [ObservableProperty]
+    public partial bool IsDirty { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasLeavePrompt { get; set; }
+
+    public bool HasUnsavedChanges => IsDirty && !IsArchived;
+
+    partial void OnIsDirtyChanged(bool value) => UnsavedChanges.Set(value);
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (_formLoaded && e.PropertyName is { } name && FormFields.Contains(name)) IsDirty = true;
+    }
+
+    public Task<bool> ConfirmLeaveAsync()
+    {
+        if (!HasUnsavedChanges) return Task.FromResult(true);
+        _leaving?.TrySetResult(false);
+        _leaving = new TaskCompletionSource<bool>();
+        HasLeavePrompt = true;
+        return _leaving.Task;
+    }
+
+    [RelayCommand]
+    private void LeaveAnyway() => ResolveLeaving(true);
+
+    [RelayCommand]
+    private void Stay() => ResolveLeaving(false);
+
+    private void ResolveLeaving(bool leave)
+    {
+        HasLeavePrompt = false;
+        var leaving = _leaving;
+        _leaving = null;
+        leaving?.TrySetResult(leave);
+    }
 
     public async Task LoadAsync()
     {
@@ -113,6 +160,8 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
             DeliveryDate = _existing.DeliveryDate?.ToDateTime(TimeOnly.MinValue);
         });
         _loaded = Error is null;
+        IsDirty = false;
+        _formLoaded = _loaded;
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
@@ -135,9 +184,11 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
             DeliveryDate is { } delivery ? DateOnly.FromDateTime(delivery) : null);
         try
         {
-            _close(_existing is null
+            var saved = _existing is null
                 ? await _api.CreateJobAsync(request)
-                : await _api.UpdateJobAsync(_existing.Id, new UpdateJobRequest(request, _existing.Version)));
+                : await _api.UpdateJobAsync(_existing.Id, new UpdateJobRequest(request, _existing.Version));
+            IsDirty = false;
+            _close(saved);
         }
         catch (ApiException e) when (e.Status == System.Net.HttpStatusCode.Conflict)
         {
@@ -200,12 +251,18 @@ public partial class JobEditViewModel(IApiClient api, JobDto? existing, int? cus
             System.Net.HttpStatusCode.BadGateway => DeleteFolderFailedMessage,
             _ => null,
         });
-        if (Error is null) _close(null);
+        if (Error is null) CloseClean();
     }
 
     private async Task ChangeAsync(Func<Task> action, string conflictMessage)
     {
         Error = await ErrorMessages.RunAsync(action, status => status == System.Net.HttpStatusCode.Conflict ? conflictMessage : null);
-        if (Error is null) _close(null);
+        if (Error is null) CloseClean();
+    }
+
+    private void CloseClean()
+    {
+        IsDirty = false;
+        _close(null);
     }
 }

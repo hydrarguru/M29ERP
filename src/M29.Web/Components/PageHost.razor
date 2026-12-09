@@ -8,6 +8,9 @@
     case BoardViewModel board:
         <BoardPage @key="board" Model="board" />
         break;
+    case JobEditViewModel job:
+        <JobEditPage @key="job" Model="job" />
+        break;
     default:
         <main class="page"><p class="muted">Sidan är inte portad ännu.</p></main>
         break;

@@ -1,0 +1,26 @@
+@if (Page.Job is { } job)
+{
+    <div class="job-header">
+        <button class="ghost back" @onclick="Back"><Icon Name="ArrowLeft" /> Tillbaka</button>
+        <div class="caption num muted">@job.Number</div>
+        <h1>@job.Title</h1>
+        <div class="muted">@job.CustomerName</div>
+        <div class="tabs" role="tablist" aria-label="Uppdragets flikar">
+            @foreach (var (tab, label) in Tabs)
+            {
+                <button role="tab" class="tab @(Page.Tab == tab ? "current" : "")" aria-selected="@(Page.Tab == tab)"
+                        disabled="@(!Page.ShowTabCommand.CanExecute(tab))" @onclick="() => Page.ShowTabCommand.Execute(tab)">@label</button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly (JobTab Tab, string Label)[] Tabs =
+    [
+        (JobTab.Overview, "Översikt"), (JobTab.Offers, "Offerter"), (JobTab.Files, "Filer och länkar"), (JobTab.FollowUp, "Uppföljning"),
+    ];
+
+    [Parameter, EditorRequired] public IJobPage Page { get; set; } = null!;
+    [Parameter] public EventCallback Back { get; set; }
+}
