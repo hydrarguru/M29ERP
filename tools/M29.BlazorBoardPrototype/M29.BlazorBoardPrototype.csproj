@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../../src/M29.Client/M29.Client.csproj" />
+    <ProjectReference Include="../../src/M29.Contracts/M29.Contracts.csproj" />
+  </ItemGroup>
+</Project>

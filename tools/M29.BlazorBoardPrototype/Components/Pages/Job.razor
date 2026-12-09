@@ -1,0 +1,29 @@
+@page "/job/{Id:int}"
+@inject IApiClient Api
+@inject Session Session
+@inject NavigationManager Nav
+
+<main class="page">
+    <a href="/">← Tillbaka till tavlan</a>
+    @if (_job is { } job)
+    {
+        <h1>@job.Number</h1>
+        <p>@job.Title</p>
+    }
+</main>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private JobDto? _job;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Session.User is null)
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        _job = (await Api.GetJobsAsync(null)).FirstOrDefault(j => j.Id == Id);
+    }
+}

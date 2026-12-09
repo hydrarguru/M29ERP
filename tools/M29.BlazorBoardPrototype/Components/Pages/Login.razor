@@ -1,0 +1,26 @@
+@page "/login"
+@inject IApiClient Api
+@inject Session Session
+@inject NavigationManager Nav
+
+<form class="login" @onsubmit="() => _login.LoginCommand.ExecuteAsync(null)">
+    <h1>M29 ERP</h1>
+    <label>Användarnamn <input @bind="_login.Username" @bind:event="oninput" autocomplete="username" /></label>
+    <label>Lösenord <input type="password" @bind="_login.Password" @bind:event="oninput" autocomplete="current-password" /></label>
+    <button class="primary" disabled="@(!_login.LoginCommand.CanExecute(null))">Logga in</button>
+    @if (_login.Error is { } error)
+    {
+        <p class="warning">@error</p>
+    }
+</form>
+
+@code {
+    private LoginViewModel _login = null!;
+
+    protected override void OnInitialized() =>
+        _login = new LoginViewModel(Api, user =>
+        {
+            Session.User = user;
+            Nav.NavigateTo("/");
+        });
+}

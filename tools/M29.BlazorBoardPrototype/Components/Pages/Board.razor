@@ -1,0 +1,104 @@
+@page "/"
+@implements IDisposable
+@inject IApiClient Api
+@inject Session Session
+@inject NavigationManager Nav
+
+@if (_ready)
+{
+<main class="page">
+    <h1>Tavla</h1>
+    <div class="toolbar">
+        <input class="search" placeholder="Sök nummer, titel eller kund" aria-label="Sök på tavlan"
+               value="@_board.Filter" @oninput="e => _board.Filter = e.Value?.ToString() ?? string.Empty" />
+        <button @onclick="() => _board.LoadAsync()">Ladda om</button>
+    </div>
+    @if (_board.Notice is { } notice)
+    {
+        <p class="warning">@notice</p>
+    }
+    <div class="columns">
+        @foreach (var column in _board.Columns)
+        {
+            <section class="column" @ondragover:preventDefault @ondrop="() => DropAsync(column)"
+                     @ondragenter="() => DragEnterAsync(column)">
+                <header class="colhead s@(column.HeaderStep)">@column.Name · @column.VisibleCount</header>
+                @foreach (var card in column.Cards.Where(c => c.IsVisible))
+                {
+                    <article class="jobcard @(card.IsBeingMoved ? "moving" : "")" draggable="true"
+                             @ondragstart="() => _dragged = card" @ondragend="EndDragAsync">
+                        <div class="edge @(card.IsOver ? "over" : card.IsWarning ? "warning" : "")"></div>
+                        <div class="body">
+                            <div class="row">
+                                <span class="num">@card.Number</span>
+                                <span class="initials @(card.HasResponsible ? "" : "none")" title="@card.ResponsibleLabel">@card.ResponsibleInitials</span>
+                            </div>
+                            <a href="/job/@card.Id" @onclick="() => _board.OpenJobCommand.Execute(card)" @onclick:preventDefault>@card.Title</a>
+                            <div>@card.CustomerName</div>
+                            @if (card.BudgetPercent is { } percent)
+                            {
+                                <div class="bar"><div class="fill @(card.IsOver ? "over" : card.IsWarning ? "warning" : "")" style="width:@percent.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
+                            }
+                            @if (card.HoursText is { } hours)
+                            {
+                                <div class="num muted @(card.IsOver ? "danger" : card.IsWarning ? "warning" : "")">@(card.IsOver ? "⛔ " : card.IsWarning ? "⚠ " : "")@hours</div>
+                            }
+                            @if (card.DragText is { } drag) { <div class="strong">@drag</div> }
+                            @if (card.ViewersText is { } viewers) { <div class="muted">@viewers</div> }
+                            @if (card.IsOverdue) { <div class="danger strong">Försenad</div> }
+                            @if (card.DeliveryDate is { } date) { <div class="num muted">Leverans @date.ToString("yyyy-MM-dd")</div> }
+                        </div>
+                    </article>
+                }
+            </section>
+        }
+    </div>
+</main>
+}
+
+@code {
+    private BoardViewModel _board = null!;
+    private JobCardViewModel? _dragged;
+    private bool _ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Session.User is null)
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        _board = new BoardViewModel(Api, TimeProvider.System, job => Nav.NavigateTo($"/job/{job!.Id}"), Api.CreateBoardLive());
+        _board.Columns.CollectionChanged += OnColumnsChanged;
+        await _board.AttachLiveAsync();
+        _ready = true;
+        await _board.LoadAsync();
+    }
+
+    private void OnColumnsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) =>
+        InvokeAsync(StateHasChanged);
+
+    private Task DragEnterAsync(BoardColumnViewModel column) => _dragged is { } card ? _board.DragOverAsync(card, column.Id) : Task.CompletedTask;
+
+    private async Task DropAsync(BoardColumnViewModel column)
+    {
+        if (_dragged is not { } card) return;
+        _dragged = null;
+        await _board.EndDragAsync();
+        if (card.Column != column) await _board.MoveAsync(card, column.Id, column.Cards.Count);
+    }
+
+    private async Task EndDragAsync()
+    {
+        _dragged = null;
+        await _board.EndDragAsync();
+    }
+
+    public void Dispose()
+    {
+        if (_board is null) return;
+        _board.Columns.CollectionChanged -= OnColumnsChanged;
+        _board.DetachLive();
+    }
+}
