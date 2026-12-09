@@ -43,10 +43,11 @@ public sealed class BusyTracker : DelegatingHandler
         }
     }
 
-    // The status badges poll every 30 s; showing a busy bar for them would flash for no user action.
+    // Status polls run every 30 s and card moves finish in milliseconds; a busy bar for either would only flash.
     private static bool IsBackgroundPoll(HttpRequestMessage request) =>
         request.RequestUri?.AbsolutePath is { } path &&
-        (path.EndsWith("/api/health") || path.EndsWith("/api/status/storage") || path.EndsWith("/api/status/database"));
+        (path.EndsWith("/api/health") || path.EndsWith("/api/status/storage") || path.EndsWith("/api/status/database") ||
+         (path.StartsWith("/api/jobs/") && path.EndsWith("/move")));
 
     private async Task<HttpContent> UploadAsync(HttpContent content, CancellationToken cancellationToken)
     {

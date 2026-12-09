@@ -1,0 +1,22 @@
+<div class="modal">
+    <form class="card dialog form" role="dialog" aria-label="@Title" @onsubmit="() => Save.InvokeAsync()">
+        <h2>@Title</h2>
+        <label>Namn <input maxlength="100" aria-label="Namn" @bind="Name" @bind:event="oninput" @bind:after="() => NameChanged.InvokeAsync(Name)" /></label>
+        @ChildContent
+        @if (Message is { } message) { <p class="danger" role="alert">@message</p> }
+        <div class="actions">
+            <button type="button" @onclick="() => Close.InvokeAsync()">Avbryt</button>
+            <button class="primary">Spara</button>
+        </div>
+    </form>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public EventCallback<string> NameChanged { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public EventCallback Save { get; set; }
+    [Parameter] public EventCallback Close { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
