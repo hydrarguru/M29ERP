@@ -1,0 +1,63 @@
+@inherits ObservingComponent
+
+@{ var report = Watch(Model); }
+<main class="page narrow-form">
+    <h1>Tidrapport</h1>
+    <div class="toolbar">
+        @if (report.CanPickPerson)
+        {
+            <label class="field">Person
+                <Choice T="UserDto" Items="Watch(report.People)" Selected="report.SelectedPerson" SelectedChanged="u => report.SelectedPerson = u" Text="u => u.Name" Label="Person" />
+            </label>
+        }
+        <div class="field">Datum
+            <div class="actions">
+                <button class="icon-button" aria-label="Föregående dag" title="Föregående dag" @onclick="() => report.PreviousDayCommand.Execute(null)"><Icon Name="ChevronLeft" /></button>
+                <input type="date" aria-label="Datum" max="@report.Today.ToString("yyyy-MM-dd")" @bind="report.Date" />
+                <button class="icon-button" aria-label="Nästa dag" title="Nästa dag" disabled="@(!report.NextDayCommand.CanExecute(null))" @onclick="() => report.NextDayCommand.Execute(null)"><Icon Name="ChevronRight" /></button>
+            </div>
+        </div>
+    </div>
+    @if (report.Entries.Count == 0) { <p class="muted">Ingen tid rapporterad den här dagen.</p> }
+    @foreach (var entry in Watch(report.Entries))
+    {
+        <div class="card entry-card" @key="entry.Id">
+            <div class="row">
+                <span><span class="muted num">@entry.JobNumber</span> <span class="strong">@entry.JobTitle</span></span>
+                <span class="num strong">@TimeBudget.Hours(entry.Hours)</span>
+            </div>
+            <div>@entry.Activity</div>
+            @if (!string.IsNullOrEmpty(entry.Comment)) { <div class="muted caption">@entry.Comment</div> }
+            <div class="actions">
+                <button @onclick="() => report.EditCommand.Execute(entry)">Ändra</button>
+                <button class="danger" @onclick="() => report.DeleteCommand.ExecuteAsync(entry)">Ta bort</button>
+            </div>
+        </div>
+    }
+    <h2 class="num">Summa: @TimeBudget.Hours(report.DayTotal)</h2>
+    <form class="card form" @onsubmit="() => report.SaveCommand.ExecuteAsync(null)">
+        <label>Uppdrag *
+            <Choice T="JobDto" Items="Watch(report.JobOptions)" Selected="report.SelectedJob" SelectedChanged="j => report.SelectedJob = j" Text="JobText" Label="Uppdrag" />
+        </label>
+        <div class="dates">
+            <label>Timmar * <input type="number" min="0" max="24" step="0.5" aria-label="Timmar" @bind="report.Hours" @bind:event="oninput" /></label>
+            <label>Aktivitet *
+                <Choice T="string" Items="Watch(report.ActivityOptions)" Selected="report.Activity" SelectedChanged="a => report.Activity = a ?? string.Empty" Text="a => a" Label="Aktivitet" />
+            </label>
+        </div>
+        <label>Kommentar <textarea rows="2" maxlength="2000" aria-label="Kommentar" @bind="report.Comment" @bind:event="oninput"></textarea></label>
+        @if (report.Error is { } error) { <p class="danger" role="alert">@error</p> }
+        <div class="actions">
+            <button class="primary" disabled="@(!report.SaveCommand.CanExecute(null))">Spara</button>
+            @if (report.Editing is not null) { <button type="button" @onclick="() => report.CancelEditCommand.Execute(null)">Avbryt</button> }
+        </div>
+    </form>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public TimeReportViewModel Model { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync();
+
+    private static string JobText(JobDto job) => $"{job.Number} {job.Title}";
+}

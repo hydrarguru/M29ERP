@@ -33,6 +33,16 @@
                 <v:JobHeader IsVisible="{Binding !CanChangeCustomer}" BackCommand="{Binding CancelCommand}" />
                 <TextBlock Text="{Binding Heading}" Classes="h1" IsVisible="{Binding CanChangeCustomer}" />
 
+                <Border Classes="card" Padding="12" IsVisible="{Binding HasLeavePrompt}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Du har osparade ändringar i uppdraget. Vill du lämna sidan?" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <WrapPanel ItemSpacing="8" LineSpacing="8">
+                            <Button Content="Lämna utan att spara" Classes="danger" Command="{Binding LeaveAnywayCommand}" />
+                            <Button Content="Stanna kvar" Classes="primary" Command="{Binding StayCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
                 <DockPanel LastChildFill="False">
                     <Border x:Name="FormCard" Classes="card">
                         <StackPanel Spacing="6">

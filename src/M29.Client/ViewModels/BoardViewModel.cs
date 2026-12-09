@@ -59,9 +59,11 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
 
     partial void OnFilterChanged(string value) => ApplyFilter();
 
+    public string? NoticeOnLoad { get; set; }
+
     public async Task LoadAsync()
     {
-        Notice = await ErrorMessages.RunAsync(async () =>
+        var error = await ErrorMessages.RunAsync(async () =>
         {
             var columns = await _api.GetColumnsAsync();
             var jobs = await _api.GetJobsAsync(null);
@@ -72,6 +74,8 @@ public partial class BoardViewModel(IApiClient api, TimeProvider time, Action<Jo
             (_columns, _jobs, _hours, _users) = (columns, jobs, hours, users);
             Rebuild();
         });
+        Notice = error ?? NoticeOnLoad;
+        NoticeOnLoad = null;
     }
 
     public async Task AttachLiveAsync()

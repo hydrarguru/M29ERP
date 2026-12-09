@@ -1,0 +1,91 @@
+@inherits ObservingComponent
+
+@{ var job = Watch(Model); }
+<main class="page job">
+    @if (!job.CanChangeCustomer)
+    {
+        <JobHeader Page="job" Back="() => job.CancelCommand.Execute(null)" />
+    }
+    else
+    {
+        <h1>@job.Heading</h1>
+    }
+    @if (job.HasLeavePrompt)
+    {
+        <div class="card prompt" role="alertdialog" aria-label="Osparade ändringar">
+            <strong>Du har osparade ändringar i uppdraget. Vill du lämna sidan?</strong>
+            <div class="actions">
+                <button class="danger" @onclick="() => job.LeaveAnywayCommand.Execute(null)">Lämna utan att spara</button>
+                <button class="primary" @onclick="() => job.StayCommand.Execute(null)">Stanna kvar</button>
+            </div>
+        </div>
+    }
+    <div class="job-body">
+        <form class="card form" @onsubmit="() => job.SaveCommand.ExecuteAsync(null)">
+            <label>Kund *
+                <Choice T="CustomerDto" Items="Watch(job.CustomerOptions)" Selected="job.SelectedCustomer" SelectedChanged="c => job.SelectedCustomer = c"
+                        Text="CustomerText" Disabled="!job.CanChangeCustomer" Label="Kund" />
+            </label>
+            <label>Titel *
+                <input maxlength="200" aria-label="Titel" @bind="job.Title" @bind:event="oninput" />
+            </label>
+            <label>Beskrivning
+                <textarea rows="5" maxlength="20000" aria-label="Beskrivning" @bind="job.Description" @bind:event="oninput"></textarea>
+            </label>
+            <label>Kategori
+                <Choice T="CategoryDto" Items="Watch(job.CategoryOptions)" Selected="job.SelectedCategory" SelectedChanged="c => job.SelectedCategory = c" Text="c => c.Name" Label="Kategori" />
+            </label>
+            <label>Ansvarig
+                <Choice T="UserDto" Items="Watch(job.ResponsibleOptions)" Selected="job.SelectedResponsible" SelectedChanged="u => job.SelectedResponsible = u" Text="u => u.Name" Label="Ansvarig" />
+            </label>
+            <div class="dates">
+                <label>Start <input type="date" aria-label="Startdatum" @bind="job.StartDate" /></label>
+                <label>Leverans <input type="date" aria-label="Leveransdatum" @bind="job.DeliveryDate" /></label>
+            </div>
+            @if (job.Error is { } error)
+            {
+                <p class="danger" role="alert">@error</p>
+            }
+            <div class="actions">
+                <button class="primary" disabled="@(!job.SaveCommand.CanExecute(null))">Spara</button>
+                <button type="button" @onclick="() => job.CancelCommand.Execute(null)">Avbryt</button>
+            </div>
+            @if (job.IsArchived)
+            {
+                <p class="muted">Uppdraget är arkiverat och kan inte ändras. Återställ det för att redigera.</p>
+            }
+            <div class="actions">
+                @if (job.CanArchive) { <button type="button" @onclick="() => job.ArchiveCommand.ExecuteAsync(null)">Arkivera</button> }
+                @if (job.IsArchived) { <button type="button" @onclick="() => job.RestoreCommand.ExecuteAsync(null)">Återställ</button> }
+                @if (job.CanDelete) { <button type="button" class="danger" @onclick="() => job.DeleteCommand.ExecuteAsync(null)">@job.DeleteLabel</button> }
+            </div>
+            @if (job.ConfirmingDelete)
+            {
+                <label class="check"><input type="checkbox" @bind="job.DeleteFolder" /> Ta även bort uppdragsmappen i Nextcloud med alla filer</label>
+            }
+        </form>
+        @if (job.HoursText is { } hoursText)
+        {
+            <aside class="card time">
+                <h2>Tid</h2>
+                <BudgetMeter HoursText="@hoursText" Percent="job.BudgetPercent" Level="@job.Level" />
+                @foreach (var entry in Watch(job.TimeEntries))
+                {
+                    <div class="entry">
+                        <div class="row"><span class="muted num">@entry.Date.ToString("yyyy-MM-dd") @entry.UserName</span><span class="num strong">@TimeBudget.Hours(entry.Hours)</span></div>
+                        <div class="caption">@entry.Activity @entry.Comment</div>
+                    </div>
+                }
+            </aside>
+        }
+    </div>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public JobEditViewModel Model { get; set; } = null!;
+
+    private static string CustomerText(CustomerDto customer) => $"{customer.Number} {customer.Name}";
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync();
+
+}

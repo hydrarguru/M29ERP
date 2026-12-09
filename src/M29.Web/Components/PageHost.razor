@@ -1,0 +1,48 @@
+@inherits ObservingComponent
+
+@switch (Watch(Main).CurrentPage)
+{
+    case LoginViewModel login:
+        <LoginPage @key="login" Model="login" />
+        break;
+    case BoardViewModel board:
+        <BoardPage @key="board" Model="board" />
+        break;
+    case JobEditViewModel job:
+        <JobEditPage @key="job" Model="job" />
+        break;
+    case CustomerListViewModel customers:
+        <CustomerListPage @key="customers" Model="customers" />
+        break;
+    case CustomerEditViewModel customer:
+        <CustomerEditPage @key="customer" Model="customer" />
+        break;
+    case ArchiveViewModel archive:
+        <ArchivePage @key="archive" Model="archive" />
+        break;
+    case FilesViewModel files:
+        <FilesPage @key="files" Model="files" />
+        break;
+    case NextcloudViewModel nextcloud:
+        <NextcloudPage @key="nextcloud" Model="nextcloud" />
+        break;
+    case OffersViewModel offers:
+        <OffersPage @key="offers" Model="offers" />
+        break;
+    case FollowUpViewModel followUp:
+        <FollowUpPage @key="followUp" Model="followUp" />
+        break;
+    case TimeReportViewModel time:
+        <TimeReportPage @key="time" Model="time" />
+        break;
+    case AdminViewModel admin:
+        <AdminPage @key="admin" Model="admin" />
+        break;
+    default:
+        <main class="page"><p class="muted">Sidan finns inte.</p></main>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public MainViewModel Main { get; set; } = null!;
+}

@@ -1,0 +1,32 @@
+@inherits ObservingComponent
+
+@{ var archive = Watch(Model); }
+<main class="page">
+    <h1>Arkiv</h1>
+    <p class="muted">Arkiverade uppdrag syns inte på tavlan. Återställ ett uppdrag för att få tillbaka det.</p>
+    <input class="search" placeholder="Sök uppdragsnummer, titel eller kund" aria-label="Sök arkiverade uppdrag" @bind="archive.Search" @bind:event="oninput" />
+    @if (archive.Error is { } error)
+    {
+        <p class="danger" role="alert">@error</p>
+    }
+    <div class="card list-card">
+        @if (archive.Jobs.Count == 0) { <p class="muted">Inga arkiverade uppdrag.</p> }
+        @foreach (var job in Watch(archive.Jobs))
+        {
+            <div class="line">
+                <span class="num muted">@job.Number</span>
+                <div class="grow">
+                    <button class="link" title="Öppna uppdraget" @onclick="() => archive.OpenJobCommand.Execute(job)">@job.Title</button>
+                    <div class="muted">@job.CustomerName</div>
+                </div>
+                <button @onclick="() => archive.RestoreCommand.ExecuteAsync(job)">Återställ</button>
+            </div>
+        }
+    </div>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public ArchiveViewModel Model { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync();
+}

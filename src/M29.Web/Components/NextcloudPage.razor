@@ -1,0 +1,49 @@
+@inherits ObservingComponent
+@inject BrowserFiles Files
+
+@{ var nextcloud = Watch(Model); }
+<main class="page">
+    <h1>Nextcloud</h1>
+    <p class="muted">Bläddra i M29 ERP-mappen. Klicka på en mapp för att öppna den och på en fil för att ladda ner den.</p>
+    <div class="actions">
+        <button title="Gå upp en nivå" aria-label="Gå upp en nivå" disabled="@(!nextcloud.UpCommand.CanExecute(null))" @onclick="() => nextcloud.UpCommand.ExecuteAsync(null)"><Icon Name="ChevronUp" /> Upp</button>
+        <button title="Läs in mappen igen" aria-label="Uppdatera" @onclick="() => nextcloud.LoadCommand.ExecuteAsync(null)"><Icon Name="Refresh" /></button>
+        <strong aria-live="polite">@nextcloud.Location</strong>
+    </div>
+    @if (nextcloud.Error is { } error)
+    {
+        <p class="danger" role="alert">@error</p>
+    }
+    <div class="card list-card">
+        @if (nextcloud.Items.Count == 0) { <p class="muted">Mappen är tom.</p> }
+        @foreach (var item in Watch(nextcloud.Items))
+        {
+            <div class="line">
+                <Icon Name="@(item.IsFolder ? "Folder" : "Document")" />
+                <button class="link grow" title="@(item.IsFolder ? "Öppna mappen" : "Ladda ner filen")" @onclick="() => ClickAsync(item)">@item.Name</button>
+                @if (!item.IsFolder)
+                {
+                    <span class="muted caption">@DisplayText.FileSize(item.Size) · @item.ModifiedUtc.ToString("yyyy-MM-dd")</span>
+                }
+            </div>
+        }
+    </div>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public NextcloudViewModel Model { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync();
+
+    private async Task ClickAsync(StorageItemDto item)
+    {
+        if (item.IsFolder)
+        {
+            await Model.OpenCommand.ExecuteAsync(item);
+            return;
+        }
+
+        if (await Model.DownloadAsync(item) is not { } content) return;
+        if (!await Files.SaveAsync(item.Name, content)) Model.Error = BrowserFiles.SaveFailed;
+    }
+}

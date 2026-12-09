@@ -55,19 +55,16 @@ public partial class OffersViewModel(IApiClient api, JobDto job, bool isAdmin, A
         if (e.PropertyName == nameof(OfferEditViewModel.IsDirty)) UnsavedChanges.Set(HasUnsavedChanges);
     }
 
-    public void ConfirmLeave(Action proceed, Action? cancelled = null)
+    public Task<bool> ConfirmLeaveAsync()
     {
-        if (!HasUnsavedChanges)
-        {
-            proceed();
-            return;
-        }
-
+        if (!HasUnsavedChanges) return Task.FromResult(true);
+        var decision = new TaskCompletionSource<bool>();
         Prompt(() =>
         {
-            proceed();
+            decision.TrySetResult(true);
             return Task.CompletedTask;
-        }, cancelled);
+        }, () => decision.TrySetResult(false));
+        return decision.Task;
     }
 
     private void Prompt(Func<Task> proceed, Action? cancelled)

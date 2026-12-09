@@ -80,5 +80,7 @@ public partial class CustomerListViewModel(IApiClient api, Action<CustomerDto?> 
         {
             Customers.Add(customer);
         }
+
+        if (SelectedCustomer is { } selected && !Customers.Contains(selected)) SelectedCustomer = null;
     }
 }

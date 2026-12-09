@@ -59,6 +59,20 @@ public class CustomerViewModelTests
     }
 
     [Fact]
+    public async Task Selection_is_cleared_when_the_selected_customer_leaves_the_list()
+    {
+        var api = new FakeApiClient();
+        api.Customers.AddRange([new(1, 1001, "Alfa AB", null, null, null, null, null), new(2, 1002, "Beta AB", null, null, null, null, null)]);
+        var list = new CustomerListViewModel(api, _ => { }, (_, _) => { });
+        await list.LoadAsync();
+        list.SelectedCustomer = list.Customers[0];
+
+        list.Search = "Beta";
+
+        Assert.Null(list.SelectedCustomer);
+    }
+
+    [Fact]
     public async Task List_load_rejected_by_api_shows_error_instead_of_throwing()
     {
         var api = new FakeApiClient { NextError = new M29.Client.Api.ApiException(System.Net.HttpStatusCode.InternalServerError) };

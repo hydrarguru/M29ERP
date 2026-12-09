@@ -1,0 +1,18 @@
+<span class="badge @Class" title="@Tip" aria-label="@Title">
+    <span class="dot"></span>
+    <span class="badge-title">@Title</span>
+    @if (ShowState)
+    {
+        <span class="badge-state">@State</span>
+    }
+</span>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string State { get; set; } = "";
+    [Parameter] public string Tip { get; set; } = "";
+    [Parameter] public StatusLevel Level { get; set; }
+    [Parameter] public bool ShowState { get; set; } = true;
+
+    private string Class => Level switch { StatusLevel.Ok => "success", StatusLevel.Error => "danger", StatusLevel.Warning => "warning", _ => "" };
+}

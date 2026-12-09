@@ -1,0 +1,20 @@
+@if (HoursText is { } text)
+{
+    @if (Percent is { } percent)
+    {
+        <div class="bar" aria-label="Andel av budgeterad tid"><div class="fill @LevelClass" style="width:@percent.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
+    }
+    <div class="num strong @(Level == BudgetLevel.Over ? "danger" : Level == BudgetLevel.Warning ? "warning" : "")">
+        @if (Level == BudgetLevel.Over) { <Icon Name="Over" /> }
+        else if (Level == BudgetLevel.Warning) { <Icon Name="Warning" /> }
+        @text
+    </div>
+}
+
+@code {
+    [Parameter] public string? HoursText { get; set; }
+    [Parameter] public double? Percent { get; set; }
+    [Parameter] public string Level { get; set; } = BudgetLevel.None;
+
+    private string LevelClass => Level == BudgetLevel.Over ? "over" : Level == BudgetLevel.Warning ? "warning" : "";
+}

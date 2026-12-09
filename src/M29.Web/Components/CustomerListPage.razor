@@ -1,0 +1,52 @@
+@inherits ObservingComponent
+
+@{ var list = Watch(Model); }
+<main class="page">
+    <h1>Kunder</h1>
+    @if (list.Error is { } error)
+    {
+        <p class="danger" role="alert">@error</p>
+    }
+    <div class="split">
+        <section class="card list-card">
+            <input class="search" placeholder="Sök namn eller kundnummer" aria-label="Sök kund" @bind="list.Search" @bind:event="oninput" />
+            <div class="actions">
+                <button @onclick="() => list.NewCustomerCommand.Execute(null)"><Icon Name="Add" /> Ny kund</button>
+                <label class="check"><input type="checkbox" @bind="list.ShowArchived" /> Visa arkiverade</label>
+            </div>
+            <ul class="items" aria-label="Kunder">
+                @foreach (var customer in Watch(list.Customers))
+                {
+                    <li><button class="item @(customer == list.SelectedCustomer ? "selected" : "")" @onclick="() => list.SelectedCustomer = customer">
+                        <span class="num muted">@customer.Number</span> <span class="grow">@customer.Name</span>
+                        @if (customer.Archived) { <span class="caption muted">arkiverad</span> }
+                    </button></li>
+                }
+            </ul>
+        </section>
+        @if (list.SelectedCustomer is { } selected)
+        {
+            <section class="detail">
+                <h1>@selected.Name</h1>
+                <div class="actions">
+                    <button class="primary" @onclick="() => list.NewJobCommand.Execute(null)"><Icon Name="Add" /> Nytt uppdrag</button>
+                    <button @onclick="() => list.EditCustomerCommand.Execute(null)">Redigera kund</button>
+                </div>
+                <div class="card">
+                    <h2>Uppdrag</h2>
+                    @if (list.Jobs.Count == 0) { <p class="muted">Inga uppdrag än.</p> }
+                    @foreach (var job in Watch(list.Jobs))
+                    {
+                        <div class="line"><span class="num muted">@job.Number</span> <button class="link" title="Öppna uppdraget" @onclick="() => list.OpenJobCommand.Execute(job)">@job.Title</button></div>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public CustomerListViewModel Model { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync();
+}

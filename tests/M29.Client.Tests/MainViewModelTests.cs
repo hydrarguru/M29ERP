@@ -584,4 +584,68 @@ public class MainViewModelTests
 
         Assert.Equal(1, api.Live.Disposals);
     }
+
+    [Fact]
+    public async Task Go_to_job_opens_the_requested_tab_with_the_board_as_origin()
+    {
+        var (main, api) = await LoggedIn(Roles.Admin);
+        api.Jobs.Add(new JobDto(9, "1001-2611-01", 1, "Kund AB", "Jobb", null, null, 2, null, null, 10, 0, 3));
+
+        Assert.True(await main.GoToJobAsync("1001-2611-01", JobTab.Offers));
+
+        var offers = Assert.IsType<OffersViewModel>(main.CurrentPage);
+        offers.BackCommand.Execute(null);
+        Assert.IsType<BoardViewModel>(main.CurrentPage);
+    }
+
+    [Fact]
+    public async Task Go_to_unknown_job_shows_the_board_with_a_notice()
+    {
+        var (main, _) = await LoggedIn();
+
+        Assert.True(await main.GoToJobAsync("9999-0000-01", JobTab.Overview));
+
+        var board = Assert.IsType<BoardViewModel>(main.CurrentPage);
+        await board.LoadAsync();
+        Assert.Equal(MainViewModel.JobNotFoundNotice, board.Notice);
+    }
+
+    [Fact]
+    public async Task Go_to_section_is_refused_while_the_user_keeps_unsaved_rows()
+    {
+        var (main, api) = await LoggedIn(Roles.Admin);
+        var offers = await OpenDirtyOffers(main, api);
+
+        var going = main.GoToSectionAsync(NavSection.Customers);
+
+        Assert.False(going.IsCompleted);
+        Assert.True(offers.HasUnsavedPrompt);
+        offers.CancelPromptCommand.Execute(null);
+        Assert.False(await going);
+        Assert.Same(offers, main.CurrentPage);
+    }
+
+    [Fact]
+    public async Task Go_to_section_proceeds_after_the_user_discards_unsaved_rows()
+    {
+        var (main, api) = await LoggedIn(Roles.Admin);
+        var offers = await OpenDirtyOffers(main, api);
+
+        var going = main.GoToSectionAsync(NavSection.Customers);
+        await offers.DiscardAndContinueCommand.ExecuteAsync(null);
+
+        Assert.True(await going);
+        Assert.IsType<CustomerListViewModel>(main.CurrentPage);
+    }
+
+    [Fact]
+    public async Task Go_to_admin_as_employee_falls_back_to_the_board()
+    {
+        var (main, _) = await LoggedIn();
+        main.ShowTimeCommand.Execute(null);
+
+        Assert.True(await main.GoToSectionAsync(NavSection.Admin));
+
+        Assert.IsType<BoardViewModel>(main.CurrentPage);
+    }
 }
