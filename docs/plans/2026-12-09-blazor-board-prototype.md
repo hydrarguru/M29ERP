@@ -37,7 +37,7 @@ Notes on the numbers:
 
 - The Avalonia lines are the whole view including drag ghost, narrow-screen picker and styles. The Blazor board has no narrow layout and no drag ghost, so the gap overstates the saving. Theme tokens for the Blazor page are the 28-line `app.css`, a fraction of what Avalonia's `Tokens.axaml` and `Controls.axaml` hold.
 - The Avalonia baselines come from the task description, not re-measured, on possibly different data. The Blazor numbers are CDP `TaskDuration` deltas plus a `longtask` observer; the observer saw nothing (under 50 ms).
-- Localhost hides the real cost of Blazor Server: every click, keystroke in the search box and drag event is a WebSocket round trip, and opening a job costs the API calls plus one round trip. On a 30 ms office link expect roughly the localhost figures plus 30 to 60 ms per interaction. Not measured.
+- Localhost hides the real cost of Blazor Server: every click, keystroke in the search box and drag event is a WebSocket round trip, and opening a job costs the API calls plus one round trip. Measured under added latency in the next section.
 - Native features that depended on canvas workarounds (password manager, text selection, browser find, accessibility, copy and paste) are plain DOM here. The login form needed no overlay.
 
 ## Job edit page (second step)
@@ -73,6 +73,28 @@ Notes on the numbers:
 
 **Not verified:** actual delete and archive/restore; the card-level presence texts (`ViewersText`, `DragText`) appearing on another user's board (nothing calls `ViewAsync` from the Blazor job page, and the drag text was not asserted); the guard when using the browser's own back button; native date picker typing (the test set the value directly); create-new-job; the offers, files and follow-up tabs; behaviour over a slow network.
 
+## Network latency
+
+Measured in the main session, not in this one. The published Release build of this prototype against the AOT web image (`deploy/Dockerfile.web`), both behind Toxiproxy, which adds latency to every TCP byte in both directions (round trip split half up, half down) and caps download bandwidth. Blazor Server ran on the host with the API on the LAN behind it. Headless Chrome over CDP, cache disabled, 9 seeded jobs, median of 5 runs.
+
+Chrome's own `Network.emulateNetworkConditions` was rejected: at 100 ms it slowed Blazor's first load (216 to 548 ms) but not WebSocket messages (open job stayed 28 ms), so it hides Blazor Server's cost.
+
+"Done" differs per client. Blazor: the new DOM content appears (MutationObserver). AOT canvas: the last network response and the last long task after the action have finished, with no request in flight.
+
+| Blazor Server / AOT | LAN 0 ms | Office, 30 ms RTT, 50 Mbit | Slow, 100 ms RTT, 10 Mbit |
+|---|---|---|---|
+| First load | 208 ms / 1399 ms | 336 ms / 3306 ms | 935 ms / 11404 ms |
+| Open job | 25 / 134 ms | 111 / 280 ms | 339 / 644 ms |
+| Back to board | 27 / 139 ms | 94 / 285 ms | 234 / 601 ms |
+| Search keystroke | 3 ms / local | 37 ms / local | 112 ms / local |
+| Login to board (Blazor only) | 92 ms | 176 ms | 287 ms |
+| Download | 54 KB / 16.8 MB | same | same |
+
+- Blazor Server was faster on every profile except search, which costs about one round trip per keystroke: fine at 30 ms, a slight lag at 100 ms.
+- AOT's job open waits for several sequential API calls, so latency hurts it more than Blazor's single round trip.
+- No HTTPS, and Toxiproxy does not delay TCP connect, so real first loads are a little slower for both.
+- Not measured: dropped-connection and reconnect behaviour, and many concurrent circuits.
+
 ## Recommendation
 
 Replace the web client with Blazor, but decide Server vs WebAssembly first; the board result says the UI toolkit is the problem, not the view models.
@@ -81,7 +103,7 @@ Replace the web client with Blazor, but decide Server vs WebAssembly first; the 
 - Blazor Server fits this product: desktop-browser users on an office or home connection, a server that already runs, no 16 MB first load, no AOT build. Costs: every interaction needs a live connection (a dropped connection freezes the page until it reconnects), server memory per open circuit, and the circuit state is lost on a server restart or deploy, which auto-deploy would trigger. The Caddy config needs WebSocket support.
 - Blazor WebAssembly removes those costs but brings back a runtime download (about 2 to 3 MB gzip for the .NET runtime plus app, unverified) and a build that is far lighter than Avalonia's but not free. It needs the UI-free project split from point 1 above. Pick it only if offline or high-latency use matters.
 - Not decided by this prototype: the other 20 view models (forms, offers, files with upload, PDF download), the desktop client (it would stay on Avalonia only if it is still wanted), and touch support (none, by design).
-- The job edit port did not change the recommendation. Data entry, validation, optimistic concurrency and the unsaved guard all work with the existing view models and about a third less markup; the two seams found (control-to-object mapping in selects, change notification) are solved in under 40 lines. The guard maps cleanly to `NavigationLock`, and is simpler than the Avalonia browser glue. What is still open is the heavier views (offers editor, files, PDF download) and behaviour over real network latency, which is the main risk of Server.
+- The job edit port did not change the recommendation. Data entry, validation, optimistic concurrency and the unsaved guard all work with the existing view models and about a third less markup; the two seams found (control-to-object mapping in selects, change notification) are solved in under 40 lines. The guard maps cleanly to `NavigationLock`, and is simpler than the Avalonia browser glue. What is still open is the heavier views (offers editor, files, PDF download) and the Server-specific risks that the latency run did not cover: reconnect behaviour after a dropped connection or a deploy, and many concurrent circuits. Latency itself is no longer open: Blazor Server was faster than AOT on first load, job open and back at 0, 30 and 100 ms, and only search lags slightly at 100 ms (one round trip per keystroke, which a debounce would hide).
 
 ## How it was run
 
