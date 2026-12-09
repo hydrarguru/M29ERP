@@ -44,6 +44,7 @@ public class BusyTrackerTests
     [Theory]
     [InlineData("api/health")]
     [InlineData("api/status/storage")]
+    [InlineData("api/jobs/7/move")]
     public void Background_status_polls_do_not_count(string path)
     {
         var (tracker, _, http) = Create();

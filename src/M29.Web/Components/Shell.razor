@@ -64,8 +64,7 @@ else
                 @if (main.IsBusy)
                 {
                     <div class="busy" aria-live="polite">
-                        <progress max="100" value="@(main.HasBusyPercent ? main.BusyPercent : null)"></progress>
-                        <span class="busy-pill">@main.BusyText</span>
+                        <span class="busy-pill" role="status" aria-label="@main.BusyText"><span class="spinner"></span></span>
                     </div>
                 }
             </main>

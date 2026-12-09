@@ -142,7 +142,7 @@ public partial class MainViewModel : ViewModelBase
 
     public string CombinedStatusText => CombinedStatusLevel switch
     {
-        StatusLevel.Ok => "Allt fungerar",
+        StatusLevel.Ok => "Uppkopplad",
         StatusLevel.Error => "Problem",
         _ => "Kontrollera",
     };

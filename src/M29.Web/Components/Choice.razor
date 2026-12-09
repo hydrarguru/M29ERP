@@ -1,9 +1,13 @@
 @typeparam T where T : class
 
-<select value="@_index" disabled="@Disabled" aria-label="@Label" @onchange="OnChange">
+<select disabled="@Disabled" aria-label="@Label" @onchange="OnChange">
+    @if (_index < 0)
+    {
+        <option value="-1" disabled hidden selected="@(_index < 0)">Välj…</option>
+    }
     @for (var i = 0; i < _items.Count; i++)
     {
-        <option value="@i">@Text(_items[i])</option>
+        <option value="@i" selected="@(i == _index)">@Text(_items[i])</option>
     }
 </select>
 

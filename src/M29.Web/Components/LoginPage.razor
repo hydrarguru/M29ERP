@@ -1,17 +1,20 @@
 @inherits ObservingComponent
 
-<form class="login" @onsubmit="() => Watch(Model).LoginCommand.ExecuteAsync(null)">
-    <h1>M29 ERP</h1>
-    <label>Användarnamn <input @bind="Model.Username" @bind:event="oninput" autocomplete="username" /></label>
-    <label>Lösenord <input type="password" @bind="Model.Password" @bind:event="oninput" autocomplete="current-password" /></label>
-    <button class="primary" disabled="@(!Model.LoginCommand.CanExecute(null))">Logga in</button>
-    @if (Model.Error is { } error)
-    {
-        <p class="danger" role="alert">@error</p>
-    }
-    <p class="caption muted connection @(Model.IsConnected ? "ok" : Model.IsOffline ? "down" : "")">@Model.ConnectionText</p>
-    <p class="caption muted">@Model.VersionText</p>
-</form>
+<div class="login-page">
+    <form class="card login" @onsubmit="() => Watch(Model).LoginCommand.ExecuteAsync(null)">
+        <h1 aria-label="M29 Projektverktyg">M29</h1>
+        <p class="muted subtitle">Projektverktyg</p>
+        <label>Användarnamn <input @bind="Model.Username" @bind:event="oninput" autocomplete="username" /></label>
+        <label>Lösenord <input type="password" @bind="Model.Password" @bind:event="oninput" autocomplete="current-password" /></label>
+        @if (Model.Error is { } error)
+        {
+            <p class="danger error" role="alert"><Icon Name="Over" /> @error</p>
+        }
+        <p class="muted connection" aria-live="polite"><span class="dot @(Model.IsConnected ? "success" : Model.IsOffline ? "danger" : "warning")">●</span> @Model.ConnectionText</p>
+        <button class="primary" disabled="@(!Model.LoginCommand.CanExecute(null))">Logga in</button>
+        <p class="caption muted version-text" aria-label="Programversion">@Model.VersionText</p>
+    </form>
+</div>
 
 @code {
     [Parameter, EditorRequired] public LoginViewModel Model { get; set; } = null!;
