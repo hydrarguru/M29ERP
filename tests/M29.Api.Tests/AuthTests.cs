@@ -21,23 +21,42 @@ public class AuthTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
-    public async Task Repeated_logins_from_one_client_ip_are_throttled()
+    public async Task Clients_forwarded_by_a_trusted_proxy_are_throttled_separately()
     {
-        var attacker = Fixture.CreateClient();
-        attacker.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.9");
-        var other = Fixture.CreateClient();
-        other.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.10");
-        var wrong = new LoginRequest(ApiFixture.AdminUsername, "wrong");
+        var server = Fixture.WithServices(PeerAddress.FromHeader);
+        var attacker = PeerAddress.Client(server, "10.9.0.5", forwardedFor: "203.0.113.9");
+        var other = PeerAddress.Client(server, "10.9.0.5", forwardedFor: "203.0.113.10");
 
-        var statuses = new List<HttpStatusCode>();
-        for (var i = 0; i <= M29.Api.Auth.AuthSetup.LoginAttemptsPerMinute; i++)
-        {
-            statuses.Add((await attacker.PostAsJsonAsync("/api/auth/login", wrong, Ct)).StatusCode);
-        }
+        var statuses = await FailLoginsAsync(attacker, M29.Api.Auth.AuthSetup.LoginAttemptsPerMinute + 1);
 
         var fromOther = await other.PostAsJsonAsync("/api/auth/login", new LoginRequest(ApiFixture.AdminUsername, ApiFixture.AdminPassword), Ct);
         Assert.All(statuses[..^1], s => Assert.Equal(HttpStatusCode.Unauthorized, s));
         Assert.Equal((HttpStatusCode.TooManyRequests, HttpStatusCode.OK), (statuses[^1], fromOther.StatusCode));
+    }
+
+    [Fact]
+    public async Task A_forwarded_address_from_an_untrusted_peer_does_not_escape_the_limit()
+    {
+        var server = Fixture.WithServices(PeerAddress.FromHeader);
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i <= M29.Api.Auth.AuthSetup.LoginAttemptsPerMinute; i++)
+        {
+            var spoofer = PeerAddress.Client(server, "198.51.100.7", forwardedFor: $"203.0.113.{i + 20}");
+            statuses.AddRange(await FailLoginsAsync(spoofer, 1));
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[^1]);
+    }
+
+    private static async Task<List<HttpStatusCode>> FailLoginsAsync(HttpClient client, int count)
+    {
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < count; i++)
+        {
+            statuses.Add((await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(ApiFixture.AdminUsername, "wrong"), Ct)).StatusCode);
+        }
+
+        return statuses;
     }
 
     [Fact]

@@ -82,6 +82,8 @@ else
 }
 
 @code {
+    [CascadingParameter(Name = "ClientAddress")] public string? ClientAddress { get; set; }
+
     private WebApp? _app;
     private bool _accountOpen;
     private bool _routed;
@@ -91,7 +93,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         var api = new Uri(Configuration["ApiUrl"]!);
-        _app = await WebApp.CreateAsync(api, Js, ProtectedStorage, action => InvokeAsync(action));
+        _app = await WebApp.CreateAsync(api, ClientAddress, Js, ProtectedStorage, action => InvokeAsync(action));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

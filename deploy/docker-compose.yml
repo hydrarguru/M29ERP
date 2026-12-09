@@ -1,4 +1,7 @@
 name: m29erp
+# The Compose network; MariaDB grants and the trusted proxy setting depend on it.
+x-subnet: &subnet 172.28.0.0/16
+
 services:
   api:
     image: ghcr.io/hydrarguru/m29erp-api:${M29_TAG:-latest}
@@ -8,6 +11,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
+      TrustedProxyNetwork: *subnet
       ConnectionStrings__Default: "Server=${DB_HOST:?Set DB_HOST in deploy/.env};Port=${DB_PORT:-3306};Database=${DB_NAME:?Set DB_NAME in deploy/.env};User ID=${DB_USER:?Set DB_USER in deploy/.env};Password=${DB_PASSWORD:?Set DB_PASSWORD in deploy/.env}"
     networks: [m29]
     extra_hosts:
@@ -42,6 +46,8 @@ services:
       dockerfile: deploy/Dockerfile.web
     restart: unless-stopped
     networks: [m29]
+    environment:
+      TrustedProxyNetwork: *subnet
     volumes:
       # Blazor's protected session storage is encrypted with this key ring, so losing it logs everyone out.
       - web_keys:/keys
@@ -68,7 +74,7 @@ networks:
   m29:
     ipam:
       config:
-        - subnet: 172.28.0.0/16
+        - subnet: *subnet
 
 volumes:
   db_data:

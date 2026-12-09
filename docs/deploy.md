@@ -126,7 +126,7 @@ Inloggningen sparas krypterad i webbläsarens `localStorage`. Nyckelringen som k
 
 Varje öppen flik har en anslutning (en krets) till webbcontainern. En deploy eller omstart av `web` stänger alla kretsar: användarna ser rutan för återanslutning och sidan laddas om. Osparade ändringar i ett formulär går då förlorade, så deploya helst när ingen arbetar.
 
-Alla anrop till API:t kommer nu från webbcontainern, så inloggningsspärren (10 försök per minut och klient-IP) delas av alla användare. Detta är inte åtgärdat.
+Inloggningsspärren (10 försök per minut) räknas per webbläsarens IP-adress. Caddy skickar adressen vidare i `X-Forwarded-For`, och webbklienten lägger den på sina anrop till API:t. Både `api` och `web` litar bara på den rubriken från nätet i `TrustedProxyNetwork`, som compose-filen sätter till Compose-nätverket (`x-subnet`). Byts intervallet ändras det på ett ställe. Utan inställningen litar de bara på `localhost`, och då delar alla användare en gräns.
 
 ### Byte från WASM-klienten
 
