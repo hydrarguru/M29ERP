@@ -1,0 +1,35 @@
+@inherits ObservingComponent
+
+@{ var customer = Watch(Model); }
+<main class="page narrow-form">
+    <h1>@customer.Heading</h1>
+    <form class="card form" @onsubmit="() => customer.SaveCommand.ExecuteAsync(null)">
+        <label>Namn * <input maxlength="200" aria-label="Namn" @bind="customer.Name" @bind:event="oninput" /></label>
+        <label>Organisationsnummer <input maxlength="20" aria-label="Organisationsnummer" @bind="customer.OrgNo" @bind:event="oninput" /></label>
+        <label>Kontaktperson <input maxlength="200" aria-label="Kontaktperson" @bind="customer.ContactPerson" @bind:event="oninput" /></label>
+        <label>E-post <input maxlength="254" aria-label="E-post" @bind="customer.Email" @bind:event="oninput" /></label>
+        <label>Telefon <input maxlength="50" aria-label="Telefon" @bind="customer.Phone" @bind:event="oninput" /></label>
+        <label>Adress <textarea rows="3" maxlength="500" aria-label="Adress" @bind="customer.Address" @bind:event="oninput"></textarea></label>
+        @if (customer.Error is { } error)
+        {
+            <p class="danger" role="alert">@error</p>
+        }
+        <div class="actions">
+            <button class="primary" disabled="@(!customer.SaveCommand.CanExecute(null))">Spara</button>
+            <button type="button" @onclick="() => customer.CancelCommand.Execute(null)">Avbryt</button>
+        </div>
+        @if (customer.IsArchived)
+        {
+            <p class="muted">Kunden är arkiverad och visas inte i kundlistan eller när man skapar uppdrag.</p>
+        }
+        <div class="actions">
+            @if (customer.CanArchive) { <button type="button" @onclick="() => customer.ArchiveCommand.ExecuteAsync(null)">Arkivera</button> }
+            @if (customer.IsArchived) { <button type="button" @onclick="() => customer.RestoreCommand.ExecuteAsync(null)">Återställ</button> }
+            @if (customer.CanDelete) { <button type="button" class="danger" @onclick="() => customer.DeleteCommand.ExecuteAsync(null)">@customer.DeleteLabel</button> }
+        </div>
+    </form>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public CustomerEditViewModel Model { get; set; } = null!;
+}

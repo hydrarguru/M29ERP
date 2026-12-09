@@ -150,3 +150,19 @@ button.onrail:hover:not(:disabled) { background: var(--m29-rail-selected); color
   .form { width: 640px; }
   .time { width: 360px; }
 }
+
+.narrow-form .form { max-width: 560px; }
+.split { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.list-card { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 640px; margin-top: 8px; }
+.list-card .search { max-width: none; flex: none; }
+.items { list-style: none; margin: 0; padding: 0; }
+.item { display: flex; gap: 8px; width: 100%; background: transparent; border: 0; border-radius: 6px; text-align: left; }
+.item.selected, .item:hover { background: var(--m29-selected); }
+.grow { flex: 1; min-width: 0; }
+.line { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-top: 1px solid var(--m29-border); }
+.check { display: flex; align-items: center; gap: 6px; }
+.detail { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; width: 100%; }
+@container content (min-width: 720px) {
+  .split { flex-direction: row; }
+  .list-card { width: 360px; flex: none; }
+}
