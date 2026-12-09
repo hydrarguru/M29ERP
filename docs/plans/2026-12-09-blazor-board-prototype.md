@@ -97,13 +97,23 @@ Chrome's own `Network.emulateNetworkConditions` was rejected: at 100 ms it slowe
 
 ## Recommendation
 
-Replace the web client with Blazor, but decide Server vs WebAssembly first; the board result says the UI toolkit is the problem, not the view models.
+Replace the web client with Blazor Server. The full port confirms the board result: the UI toolkit was the problem, not the view models. Switching production and deleting `src/M29.Client.Browser` are the next PR; mount a data-protection key volume and enable WebSockets in Caddy there.
 
 - The view models were reused unchanged, so the investment in `M29.Client` mostly survives. The work that remains is the Razor views (about a third of the AXAML size for the board) and the host glue listed above.
 - Blazor Server fits this product: desktop-browser users on an office or home connection, a server that already runs, no 16 MB first load, no AOT build. Costs: every interaction needs a live connection (a dropped connection freezes the page until it reconnects), server memory per open circuit, and the circuit state is lost on a server restart or deploy, which auto-deploy would trigger. The Caddy config needs WebSocket support.
 - Blazor WebAssembly removes those costs but brings back a runtime download (about 2 to 3 MB gzip for the .NET runtime plus app, unverified) and a build that is far lighter than Avalonia's but not free. It needs the UI-free project split from point 1 above. Pick it only if offline or high-latency use matters.
-- Not decided by this prototype: the other 20 view models (forms, offers, files with upload, PDF download), the desktop client (it would stay on Avalonia only if it is still wanted), and touch support (none, by design).
+- Now decided by the full port: every view model works unchanged apart from the changes in the port plan, including forms, offers, files with upload and PDF download. Still open: whether the desktop client stays on Avalonia, and touch support (none, by design).
 - The job edit port did not change the recommendation. Data entry, validation, optimistic concurrency and the unsaved guard all work with the existing view models and about a third less markup; the two seams found (control-to-object mapping in selects, change notification) are solved in under 40 lines. The guard maps cleanly to `NavigationLock`, and is simpler than the Avalonia browser glue. What is still open is the heavier views (offers editor, files, PDF download) and the Server-specific risks that the latency run did not cover: reconnect behaviour after a dropped connection or a deploy, and many concurrent circuits. Latency itself is no longer open: Blazor Server was faster than AOT on first load, job open and back at 0, 30 and 100 ms, and only search lags slightly at 100 ms (one round trip per keystroke, which a debounce would hide).
+
+## Full port (final step)
+
+Every view of the web client is now a Blazor page in `src/M29.Web` on the same view models: login, board, job edit, customers, archive, files, Nextcloud, offers with the editor and supplier quotes, follow-up, time report and admin. Pages are ported to Razor at roughly a third to a half of the AXAML line count; they were checked in headless Chrome against a throwaway stack (CRUD, validation, concurrency messages, uploads up to the 25 MB limit, PDF and file downloads, the unsaved guard from the rail, Back and a reload, narrow layout).
+
+- View-model changes and reasons are listed in [the port plan](2026-12-09-blazor-web-port.md#view-model-changes-as-made). None touches Avalonia-specific code; `tests/M29.Client.Tests` passes.
+- Per-page URLs work with `MainViewModel` as the navigator. Back, Forward, a pasted link and a refresh go through the unsaved guard; a cancelled Back keeps the address; an unknown job opens the board with a notice. Route mapping and the guard are unit-tested.
+- Reconnect, previously unchecked: stopping the server shows the Swedish overlay while retrying, and after the restart the circuit is rejected and the overlay offers "Ladda om"; the reload lands on the board with the session intact.
+- Not covered: many concurrent circuits and server memory per circuit; a slow-network upload run (the 7 MB upload took about 0.3 s on localhost); the Esc key on the offer move dialog (the buttons work); keyboard drag alternatives on the board beyond the existing move buttons.
+- Known leftovers: the web project still references `M29.Client` with its Avalonia packages and calls `DisplayText` and `ThemeService`; moving them into a UI-free project is a cleanup for after the switch.
 
 ## How it was run
 

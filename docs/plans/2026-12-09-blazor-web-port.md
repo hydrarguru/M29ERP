@@ -7,7 +7,7 @@ Out of scope for this PR: switching production (Docker image, Caddy WebSocket ro
 ## Shape
 
 - New project `src/M29.Web` (Blazor Server, .NET 10), promoted from `tools/M29.BlazorBoardPrototype`, which is deleted in the same commit. Added to `M29ERP.slnx`, so CI builds it. New test project `tests/M29.Web.Tests` for non-Razor logic.
-- Navigation stays view-model driven, as in the current web client: one route, and `MainViewModel` keeps owning nav items, section selection, job origin and tabs, the 30 s status polling, busy state and logout on 401. A `PageHost` component maps `MainViewModel.CurrentPage` to a page component, the way `ViewLocator` does for Avalonia. Reason: it reuses the navigation and leave-guard logic and its tests instead of duplicating them in routes. Consequence, same as today: no per-page URLs, and the browser's Back button leaves the app. URLs per page can be added later without changing the page components.
+- Navigation stays view-model driven, as in the current web client: one route, and `MainViewModel` keeps owning nav items, section selection, job origin and tabs, the 30 s status polling, busy state and logout on 401. A `PageHost` component maps `MainViewModel.CurrentPage` to a page component, the way `ViewLocator` does for Avalonia. Reason: it reuses the navigation and leave-guard logic and its tests instead of duplicating them in routes. Per-page URLs are a thin layer on top (last step below): `MainViewModel` stays the navigator and the address follows it, and an incoming address maps to a `MainViewModel` navigation through the same leave guard.
 - The prototype's routed pages (`/`, `/job/{id}`, `/login`) are replaced by this host; the board, job edit and login components keep their markup.
 - Styling: plain CSS, no framework. `wwwroot/theme.css` holds the tokens from `src/M29.Client/Theme/Tokens.axaml` as CSS custom properties (light default, `[data-theme=dark]`, and `prefers-color-scheme` when the choice is System). Controls follow `Controls.axaml`. A test parses both files and fails if a token differs, so the two clients cannot drift. Icons from `Icons.axaml` become one `Icon` component with inline SVG paths.
 - Narrow layout (phones, read-only look-ups): container-query CSS equivalent to the Avalonia ones: board shows one column at a time behind a column picker, nav collapses to a toggle, tables become stacked rows.
@@ -25,7 +25,8 @@ Each step is one commit or a small group, followed by `dotnet build M29ERP.slnx 
 6. FollowUp (status reports, claims, extra work, status images, PDF).
 7. TimeReport.
 8. Admin (users, categories, activities, columns incl. reorder, settings, logo upload).
-9. Report update, sweep for parity against the AXAML list, remaining tests.
+9. Per-page URLs: `/`, `/customers`, `/archive`, `/time`, `/nextcloud`, `/admin` and `/job/{number}/{overview|offers|files|followup}`. A page change updates the address (push); Back, Forward, bookmarks, pasted links and refresh map to `MainViewModel.GoToSectionAsync` / `GoToJobAsync`, which ask the unsaved guard first. When the user cancels, the navigation is prevented and the address stays. An unknown or removed job opens the board with a notice. No URLs for filters, scroll or dialogs; customer edit and new job keep the address of the page they came from.
+10. Report update, sweep for parity against the AXAML list, remaining tests.
 
 ## Cross-cutting pieces
 
@@ -41,11 +42,15 @@ Each step is one commit or a small group, followed by `dotnet build M29ERP.slnx 
 
 **Other host pieces.** `BusyTracker` goes in the per-circuit `HttpClient` handler chain and feeds `MainViewModel.ShowBusy`. `IBoardLive` comes from `IApiClient.CreateBoardLive()`, as in the prototype; the job page announces the viewed job with `ViewAsync`, which the prototype did not. The API client, session store, theme and `MainViewModel` are scoped per circuit. `AppVersion` shows in the login view and shell as today.
 
-## View-model changes expected (recorded in the report as they happen)
+## View-model changes (as made)
 
-1. `IUnsavedGuard` to `Task<bool> ConfirmLeaveAsync()`; `MainViewModel.Leave` and `OffersViewModel` adapted; tests updated.
-2. Dirty tracking added to `JobEditViewModel`, with `IUnsavedGuard`, replacing the prototype subclass.
-3. Anything else found while porting is listed with its reason. View models import nothing from Avalonia, so none is expected beyond these. `ThemeService` does import `Avalonia.Styling.ThemeVariant`; the web project keeps referencing `M29.Client` and its Avalonia packages, and splitting a UI-free project out is a later cleanup, not done here.
+1. `IUnsavedGuard.ConfirmLeave(Action, Action?)` became `Task<bool> ConfirmLeaveAsync()`, so the shell and the URL layer can await the answer. An extension method keeps the callback form for `MainViewModel` and the existing tests. `OffersViewModel` completes a `TaskCompletionSource` from its existing prompt.
+2. `JobEditViewModel` implements `IUnsavedGuard`: dirty tracking over the form fields, `HasLeavePrompt`, `LeaveAnywayCommand`, `StayCommand`. Avalonia's `JobEditView` got the matching prompt card. Before this only offers had a guard.
+3. `MainViewModel.Shutdown()` unsubscribes and stops polling and live updates when a circuit ends (an Avalonia app never needed it).
+4. `MainViewModel.GoToSectionAsync` and `GoToJobAsync` (guarded, awaitable navigation for the URL layer), with `ShowJobTab` split into a guarded and an unguarded part. `BoardViewModel.NoticeOnLoad` carries the "job not found" notice across the first load.
+5. `CustomerListViewModel.ApplySearch` clears `SelectedCustomer` when it leaves the list; the stale selection showed after deleting a customer in the browser.
+6. `Icons.axaml` ArrowRight path fixed (it drew a dash in both clients).
+7. `ThemeService` still imports `Avalonia.Styling.ThemeVariant`; the web project keeps referencing `M29.Client` and `DisplayText` from `M29.Client.Views`. Splitting a UI-free project is a later cleanup, not done here.
 
 ## Tests
 
@@ -55,5 +60,5 @@ Each step is one commit or a small group, followed by `dotnet build M29ERP.slnx 
 
 ## Decisions that may need the user
 
-- URLs per page and working browser Back: not required for parity, so not done. Say if wanted.
-- Anything that cannot work the same in a browser: the Avalonia save-file dialog becomes a normal browser download (no folder choice). Expected and acceptable; listed here so it is not a surprise.
+- Settled with the user: browser download replaces the Avalonia save-file dialog (no folder choice); per-page URLs are included, as the last step.
+- Open for the deploy PR: the data-protection key volume (otherwise each deploy logs everyone out), WebSocket support in Caddy, and deleting `src/M29.Client.Browser`.
